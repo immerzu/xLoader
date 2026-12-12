@@ -1,0 +1,72 @@
+// findActionBar: neues X-DOM (Zahlen im aria-label, erste group = Video) und
+// altes X-DOM (Leiste ohne aria-label) muessen beide erkannt werden.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+const { test } = require('node:test');
+
+const SRC_PATH = process.argv[2] || path.join(__dirname, '..', 'xLoader.user.js');
+const source = fs.readFileSync(SRC_PATH, 'utf8');
+
+function load() {
+  const start = source.indexOf('function findActionBar(');
+  const end = source.indexOf('function createButton(');
+  assert.ok(start > -1 && end > start, 'findActionBar nicht gefunden');
+  const ctx = { CONFIG: { actionBarSelector: 'div[role="group"]', btnAttribute: 'data-xloader' } };
+  vm.createContext(ctx);
+  vm.runInContext(source.slice(start, end), ctx);
+  return ctx;
+}
+
+// Minimaler DOM-Mock: nur die von findActionBar genutzten Methoden.
+function group({ ariaLabel = null, buttons = 0, ownButton = false }) {
+  return {
+    getAttribute(name) { return name === 'aria-label' ? ariaLabel : null; },
+    querySelectorAll(sel) {
+      if (sel === 'button') return Array.from({ length: buttons }, () => ({}));
+      if (sel === 'button[data-xloader]') return ownButton ? [{}] : [];
+      return [];
+    },
+    querySelector(sel) {
+      if (sel === 'button[data-xloader]') return ownButton ? {} : null;
+      return null;
+    }
+  };
+}
+
+function tweet(groups) {
+  return { querySelectorAll: () => groups };
+}
+
+test('neues DOM: Engagement-Leiste mit Zahlen wird gewaehlt, Video-Gruppe nicht', () => {
+  const ctx = load();
+  const video = group({ ariaLabel: 'Video', buttons: 3 });
+  const engagement = group({ ariaLabel: '1 Antwort', buttons: 5 });
+  assert.strictEqual(ctx.findActionBar(tweet([video, engagement])), engagement);
+});
+
+test('altes DOM: Leiste ohne aria-label dient als Fallback', () => {
+  const ctx = load();
+  const bar = group({ buttons: 5 });
+  assert.strictEqual(ctx.findActionBar(tweet([bar])), bar);
+});
+
+test('altes DOM: einzelner Button ohne Leiste wird nicht als Leiste missbraucht', () => {
+  const ctx = load();
+  const solo = group({ buttons: 1 });
+  assert.strictEqual(ctx.findActionBar(tweet([solo])), null);
+});
+
+test('bereits eingefuegter xLoader-Button wird nicht erneut gewaehlt', () => {
+  const ctx = load();
+  const done = group({ ariaLabel: '1 Antwort', buttons: 5, ownButton: true });
+  const next = group({ ariaLabel: '2 Antworten', buttons: 5 });
+  assert.strictEqual(ctx.findActionBar(tweet([done, next])), next);
+});
+
+test('keine Leiste vorhanden: null', () => {
+  const ctx = load();
+  assert.strictEqual(ctx.findActionBar(tweet([])), null);
+});

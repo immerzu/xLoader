@@ -16,6 +16,7 @@ const fnBlock = SRC.slice(start, end);
 
 // ---- CONFIG-Mock (nur die vom Block benötigten Teile) ----
 const CONFIG = {
+  tweetSelector: 'article',
   mediaSelectors: ['img', 'video', 'source'],
   containerSelector: [
     '[data-testid="videoPlayer"]',

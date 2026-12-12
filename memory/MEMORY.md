@@ -5,10 +5,13 @@ Dieses Verzeichnis ist das Gedächtnis für die Arbeit am xLoader-Userscript
 Downloader). Angelegt am 05.09.2026 — nach dem Projekt-Umzug (v1.0.22) fehlte
 der `memory/`-Ordner, den alle Nachbarprojekte besitzen.
 
+- [AGENT_STATUS.md](../AGENT_STATUS.md) – laufender Arbeitsstand (bei Sitzungsbeginn zuerst lesen)
 - [Lolo (Benutzer)](user_lolo.md) – Sprache, Tools, Präferenzen und projektübergreifende Arbeitsregeln
 - [Fakten](FACT.md) – dauerhaftes Projektwissen: Kerndaten, Architektur, Fallback-Kette, Release-Ablauf, Fallstricke
 - [Arbeitsjournal](JOURNAL.jsonl) – kurze chronologische Arbeitsnotizen und wichtige Sitzungsereignisse
 - [Browser-Neustartfehler und verbindliche Lösung](BROWSER_STARTUP_2026-10-21.md) – **Pflichtlektüre vor Browserarbeiten**: persistentes Profil, dauerhafte Tampermonkey-Installation, Herkunftssperre 12, gültige Startpfade und Neustart-Abnahme. Ersetzt ältere Empfehlungen, Tampermonkey per `--load-extension` zu starten.
+- [HANDOVER v1.0.45](HANDOVER_v1.0.45.md) – lokale Testfassung 2026-12-12: Aktionsleiste im alten und neuen X-DOM (findActionBar-Fallback); nicht veröffentlicht.
+- [HANDOVER v1.0.44](HANDOVER_v1.0.44.md) – lokale Testfassung 2026-12-12 zum X-Update (neues DOM ohne data-testid, Syndication-Medienpfad); nicht veröffentlicht.
 - [HANDOVER v1.0.43](HANDOVER_v1.0.43.md) – aktueller Release-Stand: Dateiauswahl bei zitierten Videos, keine 0-Byte-Dateien.
 - [HANDOVER v1.0.42](HANDOVER_v1.0.42.md) – vorheriger Release-Stand: ansichtsunabhängige Timeline-Auflösung, frische Videoquellen und Prozentfortschritt.
 - [HANDOVER v1.0.39](HANDOVER_v1.0.39.md) – historischer Release-Stand: Härtung, Mehrfachmedien, Fortschrittsbindung und Veröffentlichungsnachweise.

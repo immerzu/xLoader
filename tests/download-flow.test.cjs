@@ -46,11 +46,19 @@ test('picker cancellation is not retried as legacy download',async()=>{const f=c
 test('video player of a quoted tweet does not belong to the outer tweet',()=>{
  const fn=source.slice(source.indexOf('function playerBelongsToTweet('),source.indexOf('function getCookies('));
  assert.ok(fn.includes('playerBelongsToTweet'),'playerBelongsToTweet nicht gefunden');
- const ctx={};vm.createContext(ctx);vm.runInContext(fn,ctx);
- const link=href=>({closest:()=>href===null?null:{getAttribute:()=>href}});
- assert.equal(ctx.playerBelongsToTweet(link('/author/status/123/video/1'),'123'),true);
- assert.equal(ctx.playerBelongsToTweet(link('/other/status/999/video/1'),'123'),false);
- assert.equal(ctx.playerBelongsToTweet(link(null),'123'),false);
+ const ctx={CONFIG:{tweetSelector:'article'},getTweetId:identity=>identity.id};
+ vm.createContext(ctx);vm.runInContext(fn,ctx);
+ const player=({href=null,quote=false,host=null}={})=>({closest(sel){
+   if(sel==='[data-slot="embedded-tweet-frame"]')return quote?{}:null;
+   if(sel==='a[href*="/status/"]')return href?{getAttribute:()=>href}:null;
+   if(sel===ctx.CONFIG.tweetSelector)return host;
+   return null;
+ }});
+ assert.equal(ctx.playerBelongsToTweet(player({href:'/author/status/123/video/1'}),'123'),true);
+ assert.equal(ctx.playerBelongsToTweet(player({href:'/other/status/999/video/1'}),'123'),false);
+ assert.equal(ctx.playerBelongsToTweet(player(),'123'),false);
+ assert.equal(ctx.playerBelongsToTweet(player({quote:true,host:{id:'123'}}),'123'),false);
+ assert.equal(ctx.playerBelongsToTweet(player({host:{id:'123'}}),'123'),true);
 });
 test('rejected .mp4 picker keeps running with the correct extension',async()=>{
  const f=clickFixture({cached:true,picker:true});

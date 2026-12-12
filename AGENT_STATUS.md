@@ -1,0 +1,143 @@
+# AGENT_STATUS — xLoader
+
+Laufender Arbeitsstand. Bei Sitzungsbeginn zuerst diese Datei lesen, danach
+`memory/MEMORY.md` (Projekt-Index; eine `memory/README.md` gibt es hier nicht)
+und `memory/FACT.md`. Marker: `[V]` verifiziert, `[M]` manuell/Nutzerbestätigung,
+`[S]` unsicher oder ungeprüft.
+
+Stand: 2026-12-12
+
+## Gesamtziel
+
+xLoader (Tampermonkey-Userscript für X.com/Twitter) stabil und dokumentiert
+halten: veröffentlichte Version v1.0.43, lokale Tests grün, Doku/Git/Online-Stand
+konsistent. Releases, Tags, Pushes und Löschungen nur mit Auftrag/Freigabe.
+
+## Aktueller Auftrag
+
+xLoader nach dem X-Update vom 2026-12-12 wieder benutzbar machen (Download wie vor
+dem Update). Lokale Testfassung v1.0.44 gebaut und im Playwright-Profil geprüft;
+Veröffentlichung ausdrücklich nicht beauftragt.
+
+## Erledigt
+
+- 2026-12-12: Ursache des Ausfalls belegt — X hat sein Frontend auf „x-web“
+  umgestellt: `article[data-testid="tweet"]` existiert nicht mehr (0 von 11),
+  Tweets jetzt `article` / `div[role="article"][data-href]`, `data-testid`
+  praktisch entfallen, `<time>` weg. Zusätzlich abgeschaltet:
+  `/i/api/2/timeline/conversation/<id>.json` → HTTP 404 code 34 und
+  `abs.twimg.com/responsive-web/client-web/main.js` → 404 (Live-Bearer).
+  Syndication (`cdn.syndication.twimg.com/tweet-result?id=…&token=…`) liefert
+  weiterhin mediaDetails. [V]
+- 2026-12-12: Lokale Testfassung v1.0.44 (183.569 Bytes, SHA-256
+  `B09271C3B138E96D184DA2D1767E5DEF8D4FD579313274ABB4547D90006F8CC5`)
+  gebaut: `tweetSelector` auf `article`, Aktionsleiste über Engagement-Label
+  (`findActionBar`, erstes `role="group"` ist die Video-Gruppe), Handle/ID aus
+  Status-Links, Syndication als primärer Medienpfad, `video[poster]`-Poster,
+  Quote-Artikel übersprungen. `node --check` OK; 128/128 Subtests grün
+  (11/16/41/23/18/19), zwei Test-Mocks an das neue DOM angepasst. [V]
+- 2026-12-12: v1.0.45 (184.347 Bytes, SHA-256
+  `6418BC4DB03DB3BE144E778362116F5830D0178B3607A934AAC1497B232C1216`):
+  `findActionBar` fällt auf Leisten ohne `aria-label` zurück (altes X-DOM),
+  Video-Resolver nutzt kein `div[role="group"]` mehr als Player. 5 neue
+  Subtests (`tests/action-bar.test.cjs`). Im Profil installiert und auf
+  `euroboma/status/2131806349180952596` (2 Buttons stabil) sowie
+  `AISafetyMemes/status/2112387283538313469` (3 Buttons) geprüft. [V]
+- 2026-12-12: v1.0.44 per Tampermonkey-Dateiimport im Playwright-Profil
+  installiert (vorher 1.0.42, aktiv). Auf
+  `https://x.com/AISafetyMemes/status/2112387283538313469`: Startprotokoll
+  v1.0.44, „Initialer Scan: 8 Tweet(s)“, 3 sichtbare
+  `button[data-xloader]`, Prefetch über Syndication erfolgreich
+  („1 Medium“). Screenshot: `Ausgabe/xloader-1.0.44-button.png`. [V]
+
+- 2026-12-01: GitHub-„About“-Beschreibung neu gesetzt: Englisch, Deutsch und
+  Russisch mit Bildern/Videos/GIFs/HLS, frühzeitigem Speichern-Dialog, Fortschritt
+  und Abbruch; das bisherige Feld ersetzt. Remote geprüft. [V]
+- 2026-12-01: GitHub-Repo `immerzu/xLoader` geprüft: `README.md` vollständig und
+  identisch mit `origin/main`; Homepage-URL leer, keine Topics; Wiki vorhanden,
+  aber ohne projektgepflegte Inhalte. [V]
+
+- 2026-11-25: Ordnereingang erneut geprüft (Struktur, Git, Doku, Tests). Quelle
+  unverändert (`FEFDD396…D26F`), 128/128 Subtests grün, `main` = `origin/main` =
+  `8c40129`. Die drei Dateien aus der Status-Einführung sind weiterhin
+  uncommittet (siehe Offene Aufgaben). [V]
+
+- v1.0.43 veröffentlicht und geprüft: Commit `4ffe39d`, Tag `v1.0.43`,
+  GitHub-Release, Greasy Fork 1.0.43. [V] [M]
+- Doku-Abgleich 2026-11-19: README/FACT/MEMORY/CLEANUP auf v1.0.43; Commit
+  `48cdbd8`, gepusht. [V]
+- Projektpflege 2026-11-22: Online-Abgleich (GitHub-Raw = Quelle, Release
+  v1.0.43, GF 1.0.43 inhaltlich identisch); README-Testlauf 2026-11-22 /
+  Node.js 22.23.5; neue Übergabe `memory/UEBERGABE_2026-11-22.md`; Commit
+  `1636b43`, gepusht. [V]
+- Bereinigung 2026-11-22 nach Freigabe: drei `_tmp_*`-Profilordner
+  (15.346 Dateien, 2.700.914.373 Bytes), `Ausgabe/!old/` (126 Dateien,
+  90.378.397 Bytes) und Stash `13d788b0…` entfernt; SHA-256-Inventar unter
+  `Ausgabe/!old-file-inventory-2026-11-22.txt`; Commit `8c40129`, gepusht. [V] [M]
+
+## Offene Aufgaben
+
+- Nutzer-Klicktest von v1.0.45 (echter Download inkl. Speichern-Dialog) steht
+  aus; automatisierbar ist er nicht (nativer Picker). Offen ist außerdem, ob
+  der gemeldete Timing-Fall (Button fehlt direkt nach dem Öffnen, nach
+  Navigation sichtbar) damit vollständig behoben ist.
+- Veröffentlichung von v1.0.45 (Commit, Tag, GitHub-Release, Greasy-Fork-Sync)
+  nur auf ausdrücklichen Auftrag.
+- Uncommittet seit 2026-11-22: `AGENT_STATUS.md` (neu), `memory/MEMORY.md`,
+  `memory/JOURNAL.jsonl`; zusätzlich `xLoader.user.js` (v1.0.44) und die
+  beiden Testdateien. Commit/Push nur auf ausdrücklichen Auftrag.
+- Keine offene Pflichtaufgabe aus dem letzten Auftrag.
+- Optional, nicht beauftragt: GitHub-Homepage (Greasy Fork) und Repository-Topics
+  setzen; beides ist derzeit leer.
+- Vorgefunden und nicht angefasst: `xcodex-costs.user.js` (34.638 Bytes,
+  2026-11-28) im Projektstamm; gehört nicht zu xLoader.
+- Bewusst erhalten: `ru-board_xloader_post.md` (historischer Entwurf v1.0.24,
+  nicht posten).
+- Nicht durchgeführt: Browser-/Tampermonkey-Lauf und Profiländerung (nicht
+  beauftragt; für reine Doku-/Skriptpflege nicht nötig).
+
+## Entscheidungen
+
+- Versionsstand veröffentlicht bleibt v1.0.43; v1.0.44 ist lokale
+  Testfassung (nicht committet, nicht veröffentlicht). Doku-Pflege erhöht
+  keine Version.
+- `memory/MEMORY.md` ist der Projekt-Index; keine zusätzliche
+  `memory/README.md` angelegt.
+- Löschungen nur nach ausdrücklicher Freigabe; erteilte Freigabe am 2026-11-22
+  vollständig umgesetzt.
+
+## Nächster konkreter Schritt
+
+Nutzer testet den Download auf x.com mit v1.0.45. Danach – nur nach Auftrag –
+Version veröffentlichen: `git status` → Commit/Push → Tag `v1.0.45` →
+GitHub-Release → GF-Webhook/Inhalt prüfen.
+
+## Belege
+
+- Ursache 2026-12-12: DOM-Analyse im Playwright-Profil (0/11
+  `data-testid="tweet"`, neue `article`/`role="article"`-Struktur,
+  `div[role="group"][aria-label="Video"]` vor der Engagement-Leiste);
+  `conversation.json` 404 code 34, `main.js` 404. [V]
+- Testfassung: `Ausgabe/xLoader-v1.0.45.user.js`, 184.347 Bytes, SHA-256
+  `6418BC4DB03DB3BE144E778362116F5830D0178B3607A934AAC1497B232C1216`
+  (v1.0.44: 183.569 Bytes, `B09271C3…6F8CC5`). [V]
+- Browser-Nachweis: Konsole `[xLoader] xLoader v1.0.44 aktiv`, „Initialer
+  Scan: 8 Tweet(s)“, 3 Download-Buttons, „Prefetch abgeschlossen … (1
+  Medium)“; Screenshot `Ausgabe/xloader-1.0.44-button.png`. [V]
+- Tests 2026-12-12: `node --check` OK; 128/128 Subtests (dom-media 11,
+  fixes 16, download-flow 41, hardening 23, progressive-media 18,
+  watchdog 19), Node.js 22.24.0. [V]
+
+- Quelle: `xLoader.user.js`, `@version 1.0.45`, 184.347 Bytes, SHA-256
+  `6418BC4DB03DB3BE144E778362116F5830D0178B3607A934AAC1497B232C1216`
+  (veröffentlicht ist weiterhin v1.0.43, 178.364 Bytes,
+  `FEFDD396DC93C4243818DFF68CC217C15285C90B986EDC317FA6A95C7871D26F`).
+- Tests 2026-11-25: `node --check` OK; 128/128 Subtests
+  (dom-media 11, fixes 16, download-flow 41, hardening 23,
+  progressive-media 18, watchdog 19), Node.js 22.23.5. [V]
+- Git: `main` = `origin/main` = `8c40129`; Arbeitsbaum sauber, kein Stash. [V]
+- Online: GitHub-Raw byteidentisch zur Quelle; GitHub-Release `v1.0.43` kein
+  Entwurf; Greasy Fork 1.0.43 (178.340 Bytes) nach Entfernen der GF-eigenen
+  `@updateURL`/`@downloadURL`-Zeilen identisch. [V]
+- Details: `memory/HANDOVER_v1.0.43.md`, `memory/UEBERGABE_2026-11-22.md`,
+  `memory/CLEANUP_2026-10-21.md`, `memory/JOURNAL.jsonl`.

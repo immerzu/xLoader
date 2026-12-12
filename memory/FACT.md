@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.43, 2026-11-09; Doku-Abgleich 2026-11-22)
+# xLoader — FACT SHEET (Stand: v1.0.43 veröffentlicht / v1.0.45 lokale Testfassung, 2026-12-12)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -18,6 +18,36 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
 ## Aktueller Arbeits- und Release-Stand (v1.0.43)
+
+- **Lokale Testfassung v1.0.45, 2026-12-12 (nicht veröffentlicht):** Ergänzt
+  v1.0.44 um den Fallback für das ALTE X-DOM: Dort hat die Antwortleiste kein
+  `aria-label`; `findActionBar` nimmt dann die erste `div[role="group"]` mit
+  mindestens zwei Buttons. Der Video-Resolver nutzt kein `div[role="group"]`
+  mehr als Player (im alten DOM die Antwortleiste). 184.347 Bytes, SHA-256
+  `6418BC4DB03DB3BE144E778362116F5830D0178B3607A934AAC1497B232C1216`,
+  5 neue Subtests in `tests/action-bar.test.cjs`, alle Suiten grün. Im
+  Playwright-Profil installiert; `euroboma/status/2131806349180952596`
+  (2 Buttons stabil) und `AISafetyMemes/status/2112387283538313469`
+  (3 Buttons) geprüft. Details: `HANDOVER_v1.0.45.md`.
+
+- **Lokale Testfassung v1.0.44, 2026-12-12 (nicht veröffentlicht):** X hat sein
+  Frontend auf „x-web“ umgestellt. `article[data-testid="tweet"]` existiert nicht
+  mehr; Tweets sind nackte `article` bzw. `div[role="article"][data-href]`,
+  `<time>` fehlt, und das ERSTE `div[role="group"]` im Tweet ist die
+  Video-Gruppe (`aria-label="Video"`), nicht die Antwortleiste. Zusätzlich
+  abgeschaltet: `/i/api/2/timeline/conversation/<id>.json` (HTTP 404, code 34)
+  und `abs.twimg.com/responsive-web/client-web/main.js` (404, Quelle des
+  Live-Bearers). Weiter verfügbar: `cdn.syndication.twimg.com/tweet-result?id=…&token=…`
+  mit `mediaDetails` (Token = `((id/1e15)*PI).toString(36)` ohne `0`/`.`).
+  v1.0.44: `tweetSelector: 'article'`, `findActionBar` über Engagement-Label,
+  Handle/Status-ID aus Status-Links, Syndication als primärer Medienpfad
+  (Legacy-Conversation bleibt Fallback), `video[poster]` als Posterquelle,
+  eingebettete `[data-slot="embedded-tweet-frame"]`-Artikel übersprungen.
+  183.569 Bytes, SHA-256 `B09271C3B138E96D184DA2D1767E5DEF8D4FD579313274ABB4547D90006F8CC5`,
+  128/128 Subtests grün. Im Playwright-Profil installiert und auf
+  `https://x.com/AISafetyMemes/status/2112387283538313469` geprüft (Scan 8
+  Tweets, 3 Buttons, Syndication-Prefetch 1 Medium). Nutzer-Klicktest und
+  Veröffentlichung offen.
 
 - **v1.0.43, 2026-11-09:** Ein Video-Player im zitierten Tweet wurde dem äußeren Post zugeordnet (X rendert Quotes im selben `article`). Dadurch öffnete xLoader eine frühe `.mp4`-Dateiauswahl, obwohl der Post nur Bilder hat; nach der Auflösung brach der Lauf mit `Videokarte ohne Videodatei` ab und hinterließ eine 0-Byte-Datei. Neu: `playerBelongsToTweet` prüft den Status-Link des Players; unpassende frühe Auswahlen werden verworfen und `GM_download` übernimmt mit korrekter Endung. 128 lokale Subtests erfolgreich. Veröffentlicht: Commit `4ffe39d`, Tag `v1.0.43`, GitHub-Release mit Asset 178.364 Bytes / SHA-256 `FEFDD396…D26F`; Greasy Fork liefert 1.0.43 (178.340 Bytes) und ist nach Entfernung der GF-eigenen URL-Zeilen inhaltlich identisch. Nutzer bestätigte den gemeldeten Fall am 2026-11-09 („Alles korrekt"). Details: `HANDOVER_v1.0.43.md`.
 

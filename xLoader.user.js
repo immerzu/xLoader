@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.43
+// @version      1.0.45
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,25 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.45 (Aktionsleiste auch im alten X-DOM)
+ *  - findActionBar hat einen Fallback fuer Leisten ohne aria-label (altes
+ *    Frontend). Die 1.0.44-Erkennung nur ueber Zahlen im aria-label liess
+ *    dort jeden Download-Button ausbleiben.
+ *  - Der Video-Resolver klickt nicht mehr auf div[role="group"] — das ist im
+ *    alten Frontend die Antwortleiste, nicht der Player.
+ * ---------------------------------------------------------------------------
+ * xLoader v1.0.44 (neues X-Web-Frontend und Syndication-Medienpfad)
+ *  - Erkennt Tweets auch im neuen X-Frontend ohne data-testid (nacktes
+ *    article, div[role="article"][data-href]). Die Aktionsleiste wird anhand
+ *    ihres Engagement-Labels gefunden; das erste role="group" ist dort die
+ *    Video-Gruppe und nicht mehr die Antwortleiste.
+ *  - Handle/Status-ID werden aus den Status-Links gelesen; das time-Element
+ *    fehlt im neuen DOM.
+ *  - Medien kommen primaer aus der oeffentlichen Syndication-API; die von X
+ *    abgeschaltete conversation.json (HTTP 404) bleibt Legacy-Fallback.
+ *  - Video-Poster (video[poster]) werden auch ohne die alten Player-Testids
+ *    erkannt; Player im eingebetteten Tweet bleiben ausgeschlossen.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.43 (Dateiauswahl und zitierte Videos)
  *  - Ein Video-Player im selben article wird nur noch dem Tweet zugeordnet,
  *    wenn sein Status-Link auf dessen eigene ID zeigt. Ein Video aus einem
@@ -411,7 +430,10 @@
     // ============================ Konfiguration ============================
 
     const CONFIG = {
-        tweetSelector: 'article[data-testid="tweet"]',
+        // Neues X-Web-Frontend (Dez 2026) rendert Tweets als nacktes <article>
+        // (teils in div[role="article"][data-href]); das alte data-testid ist
+        // dort vollstaendig entfernt. Beide Formen liegen als <article> vor.
+        tweetSelector: 'article',
         actionBarSelector: 'div[role="group"]',
         // Kandidaten für Medien-URLs im DOM (Fallback für Bilder)
         mediaSelectors: ['img', 'video', 'source'],
@@ -1205,7 +1227,7 @@
             // liegen auch die Medien (tweetPhoto/videoPlayer); ein Filter auf
             // div[data-testid="tweet"] würde ALLE Medien des eigenen Tweets
             // verwerfen und den DOM-Fallback/mergeDomItems lahmlegen.
-            if (el.closest('article[data-testid="tweet"]') !== tweet) continue;
+            if (el.closest(CONFIG.tweetSelector) !== tweet) continue;
 
             if (el.tagName === 'IMG') {
                 add(bestImageUrl(el));
@@ -1223,7 +1245,7 @@
         var containers = tweet.querySelectorAll(CONFIG.containerSelector);
         for (var c = 0; c < containers.length; c++) {
             var box = containers[c];
-            if (box.closest('article[data-testid="tweet"]') !== tweet) continue;
+            if (box.closest(CONFIG.tweetSelector) !== tweet) continue;
             var bgUrls = urlsFromStyle(box);
             for (var b = 0; b < bgUrls.length; b++) add(bgUrls[b]);
             for (var d = 0; d < CONFIG.dataUrlAttrs.length; d++) {
@@ -1267,9 +1289,15 @@
      * verworfen (0-Byte-Datei).
      */
     function playerBelongsToTweet(player, tweetId) {
-        var link = player && player.closest ? player.closest('a[href*="/status/"]') : null;
+        if (!player || !player.closest) return false;
+        // Player in einem zitierten Tweet gehören nie zum äußeren Post.
+        if (player.closest('[data-slot="embedded-tweet-frame"]')) return false;
+        var link = player.closest('a[href*="/status/"]');
         var match = link ? (link.getAttribute('href') || '').match(/\/status\/(\d+)/) : null;
-        return !!match && match[1] === String(tweetId);
+        if (match) return match[1] === String(tweetId);
+        // Neues X-DOM: Der Player liegt ohne Status-Link direkt im Tweet.
+        var host = player.closest(CONFIG.tweetSelector);
+        return !!host && getTweetId(host) === String(tweetId);
     }
 
     // ============================ X-API (Video-/GIF-URLs) =================
@@ -1362,6 +1390,20 @@
      * x-twitter-active-user, ggf. x-guest-token.
      */
     async function fetchTweetData(statusId, signal) {
+        // Neues X-Web-Frontend (Dez 2026): conversation.json ist abgeschaltet
+        // (HTTP 404, code 34) und main.js (Quelle des Live-Bearers) ebenfalls.
+        // Die öffentliche Syndication-Antwort liefert dieselben mediaDetails
+        // anhand der Status-ID und braucht keinen Bearer. Die alte API bleibt
+        // als Legacy-Fallback erhalten.
+        try {
+            var syndicated = await fetchSyndicationData(statusId, signal);
+            ensureNotCancelled(signal);
+            if (parseApiData(syndicated, statusId).media.length) return syndicated;
+        } catch (syndicationErr) {
+            ensureNotCancelled(signal);
+            log.warn('Syndication-Metadaten nicht verfügbar: ' + syndicationErr.message);
+        }
+
         var url = CONFIG.api.endpoint(statusId);
         var cookies = getCookies();
         var headers = {
@@ -1938,12 +1980,18 @@
         // liefert ebenfalls die ID des eingebetteten Tweets). Ein closest() auf
         // div[data-testid="User-Name"] greift nicht — dort liegen keine Medien.
         var mediaEl = findMediaElement(tweet);
-        var mediaArticle = mediaEl ? mediaEl.closest('article[data-testid="tweet"]') : null;
+        var mediaArticle = mediaEl ? mediaEl.closest(CONFIG.tweetSelector) : null;
         var scope = (mediaArticle && mediaArticle !== tweet) ? mediaArticle : tweet;
         var userLink = scope.querySelector('div[data-testid="User-Name"] a[href^="/"]');
         var href = userLink ? (userLink.getAttribute('href') || '') : '';
         var m = href.match(/^\/([^/?#]+)/);
-        return m ? m[1] : 'unknown';
+        if (m) return m[1];
+        // Neues X-DOM: kein data-testid="User-Name" mehr — der Status-Link
+        // (/handle/status/<id>) nennt denselben Autor.
+        var statusLink = scope.querySelector('a[href*="/status/"]');
+        var statusHref = statusLink ? (statusLink.getAttribute('href') || '') : '';
+        var statusMatch = statusHref.match(/^\/([^/?#]+)\/status\/\d+/);
+        return statusMatch ? statusMatch[1] : 'unknown';
     }
 
     function getTweetId(tweet) {
@@ -1958,6 +2006,11 @@
             var mm0 = mediaLink ? (mediaLink.getAttribute('href') || '').match(/\/status\/(\d+)/) : null;
             if (mm0) return mm0[1];
         }
+
+        // 0b) Neues X-DOM: data-href am umgebenden role="article"-Container.
+        var hostHref = tweet.closest ? tweet.closest('[data-href]') : null;
+        var hostMatch = hostHref ? (hostHref.getAttribute('data-href') || '').match(/\/status\/(\d+)/) : null;
+        if (hostMatch) return hostMatch[1];
 
         // 1) Zeitstempel-Link: zeigt garantiert auf die Haupt-Tweet-ID
         var timeEl = tweet.querySelector('time');
@@ -2687,9 +2740,10 @@
 
     function findPosterElementByMediaId(tweet, mediaId) {
         if (!mediaId) return null;
-        var imgs = tweet.querySelectorAll('img');
+        var imgs = tweet.querySelectorAll('img, video[poster]');
         for (var i = 0; i < imgs.length; i++) {
-            var src = (imgs[i].getAttribute('src') || '') + ' ' + (imgs[i].getAttribute('srcset') || '');
+            var src = (imgs[i].getAttribute('src') || '') + ' ' + (imgs[i].getAttribute('srcset') || '') +
+                ' ' + (imgs[i].getAttribute('poster') || '');
             if (src.indexOf('_thumb/' + mediaId) !== -1) return imgs[i];
         }
         return null;
@@ -2709,13 +2763,17 @@
             var mediaId = mediaIds[i];
             var posterEl = findPosterElementByMediaId(tweet, mediaId);
             if (!posterEl || !posterEl.isConnected) continue;
-            var src = (posterEl.getAttribute('src') || '') + ' ' + (posterEl.getAttribute('srcset') || '');
+            var src = (posterEl.getAttribute('src') || '') + ' ' + (posterEl.getAttribute('srcset') || '') +
+                ' ' + (posterEl.getAttribute('poster') || '');
             // Nur für amplify/ext_tw-Poster — tweet_video_thumb (GIFs) sind schon
             // in echte MP4-URLs umgebaut (normalizeMediaUrl).
             if (src.indexOf('tweet_video_thumb') !== -1) continue;
-            var player = posterEl.closest('[data-testid="videoPlayer"], [data-testid="videoComponent"], div[role="button"]') || posterEl.parentElement;
+            // Neues X-DOM: Poster sitzt am video-Element. Kein div[role="group"]
+            // als Player verwenden — das ist im alten Frontend die Antwortleiste.
+            var player = posterEl.tagName === 'VIDEO' ? posterEl :
+                (posterEl.closest('[data-testid="videoPlayer"], [data-testid="videoComponent"], div[role="button"]') || posterEl.parentElement);
             if (!player) continue;
-            var video = player.querySelector('video');
+            var video = posterEl.tagName === 'VIDEO' ? posterEl : player.querySelector('video');
             var directUrls = video ? collectVideoUrls(video) : [];
             var directUrl = null;
             for (var du = 0; du < directUrls.length; du++) {
@@ -3236,15 +3294,37 @@
      * übernommen — kein eigenständiger, fest dimensionierter Button mehr.
      * Nur das Icon wird ersetzt, der Zähler per CSS ausgeblendet.
      */
+    /**
+     * Liefert die Engagement-Leiste (Antworten/Repost/Gefällt mir/Teilen).
+     * Neues X-DOM: Antwortleiste trägt Zahlen im aria-label, das erste
+     * div[role="group"] ist die Video-Gruppe. Altes X-DOM: Die Leiste hat
+     * KEIN aria-label — dort dient sie als Fallback (mehrere Buttons im
+     * Container), damit die Version auf beiden Frontends funktioniert.
+     */
+    function findActionBar(tweet) {
+        var bars = tweet.querySelectorAll(CONFIG.actionBarSelector);
+        var fallback = null;
+        for (var i = 0; i < bars.length; i++) {
+            if (bars[i].querySelector('button[' + CONFIG.btnAttribute + ']')) continue;
+            var label = bars[i].getAttribute('aria-label') || '';
+            if (/\d/.test(label)) return bars[i];
+            if (!fallback && bars[i].querySelectorAll('button').length >= 2) fallback = bars[i];
+        }
+        return fallback;
+    }
+
     function createButton(tweet) {
-        var actionBar = tweet.querySelector(CONFIG.actionBarSelector);
+        var actionBar = findActionBar(tweet);
         if (!actionBar) return null;
         if (actionBar.querySelector('button[' + CONFIG.btnAttribute + ']')) return null;
 
+        // Altes X-DOM: ein Wrapper je Button. Neues X-DOM: der letzte
+        // Teilen-Container buendelt zwei Buttons — deshalb den letzten
+        // Wrapper mit GENAU einem Button klonen (sonst doppelter Klon).
         var wrappers = Array.prototype.slice.call(actionBar.querySelectorAll(':scope > div'));
         var source = null;
         for (var i = wrappers.length - 1; i >= 0; i--) {
-            if (wrappers[i].querySelector('button')) {
+            if (wrappers[i].querySelectorAll('button').length === 1) {
                 source = wrappers[i];
                 break;
             }
@@ -3259,6 +3339,24 @@
         // Icon ersetzen — das geklonte <svg> behält seine X.com-Größenklassen
         var icon = clone.querySelector('svg');
         if (icon) icon.innerHTML = SVG_ICON_INNER;
+
+        // Neues X-DOM: Zähler/Label neben dem Icon im Pill-Container entfernen,
+        // damit nur das Download-Icon sichtbar bleibt.
+        var pill = clone.querySelector('.x-engagement-pill');
+        if (pill) {
+            var pillKids = Array.prototype.slice.call(pill.childNodes);
+            for (var pk = 0; pk < pillKids.length; pk++) {
+                var kid = pillKids[pk];
+                if (kid.nodeType === 1) {
+                    var kidTag = String(kid.tagName || '').toLowerCase();
+                    if (kidTag === 'svg' || (kid.querySelector && kid.querySelector('svg'))) continue;
+                } else if (kid.nodeType === 3 && !String(kid.textContent || '').trim()) {
+                    continue;
+                }
+                if (kid.remove) kid.remove();
+                else if (kid.parentNode) kid.parentNode.removeChild(kid);
+            }
+        }
 
         // X.com-Test-Attribute entfernen (der Klon darf nicht als echter
         // Leisten-Button behandelt werden) und eigene Markierung setzen
@@ -3356,6 +3454,9 @@
 
     function processTweet(tweet) {
         if (!tweet || !tweet.isConnected) return;
+        // Zitierte Tweets haben keine eigene Engagement-Leiste; ihr Medien-
+        // Status wird über den äußeren Post abgewickelt (wie bisher).
+        if (tweet.closest && tweet.closest('[data-slot="embedded-tweet-frame"]')) return;
         var existingButton = tweet.querySelector('button[' + CONFIG.btnAttribute + ']');
         if (existingButton) {
             // X recycelt häufig nur Teile eines Tweets: Der xLoader-Button
@@ -3463,7 +3564,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.43 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.45 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {
