@@ -51,8 +51,10 @@ Frontend ist das die Antwortleiste.
 
 ## Offen
 
-- Ob der Nutzer-Fall (Button fehlt direkt nach dem Öffnen, nach Navigation da)
-  damit vollständig behoben ist, muss der Nutzer mit 1.0.45 prüfen. Ursache des
-  Timing-Effekts nicht reproduziert; die 1.0.45 behebt die Aktionsleisten-
-  Erkennung, nicht zwingend jedes späte Rendern.
-- Echter Download inkl. nativem Speichern-Dialog bleibt ein manueller Test.
+- Timing-Fall (Button fehlt direkt nach dem Öffnen, nach Navigation sichtbar)
+  wurde seit v1.0.45 nicht erneut gemeldet; Ursache nicht reproduziert.
+- Der Playwright-Testbrowser kann den nativen Speichern-Dialog nicht bedienen:
+  Ein Klick bleibt in der Dateiauswahl stehen (Konsole endet nach
+  „Cache-Treffer“, kein Download-Eintrag, keine Datei). Umgebungsgrenze, kein
+  Skriptfehler — im echten Chrome hat der Nutzer v1.0.45 bestätigt
+  („da funktioniert alles“).

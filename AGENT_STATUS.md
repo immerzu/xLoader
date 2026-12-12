@@ -21,6 +21,11 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-12: Nutzer bestätigt v1.0.45 im eigenen Chrome („da funktioniert
+  alles“). Im Testbrowser bleibt der Klick am nativen Speichern-Dialog stehen
+  (Konsole endet nach „Cache-Treffer“, kein Download-Eintrag, keine Datei);
+  Playwright kann den OS-Dialog nicht bedienen. [V] [M]
+
 - 2026-12-12: v1.0.45 veröffentlicht: Commit `9d7ef7f` auf `main`, Tag
   `v1.0.45`, GitHub-Release (Asset 184.347 Bytes, Hash = Quelle),
   GitHub-Raw byteidentisch, Greasy Fork 1.0.45 inhaltlich identisch.
@@ -81,10 +86,10 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- Nutzer-Klicktest von v1.0.45 (echter Download inkl. Speichern-Dialog) steht
-  aus; automatisierbar ist er nicht (nativer Picker). Offen ist außerdem, ob
-  der gemeldete Timing-Fall (Button fehlt direkt nach dem Öffnen, nach
-  Navigation sichtbar) damit vollständig behoben ist.
+- Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
+  alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
+  bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)
+  — Umgebungsgrenze, kein Skriptfehler.
 - Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Keine offene Pflichtaufgabe aus dem letzten Auftrag.
 - Optional, nicht beauftragt: GitHub-Homepage (Greasy Fork) und Repository-Topics
