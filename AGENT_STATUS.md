@@ -15,12 +15,16 @@ konsistent. Releases, Tags, Pushes und Löschungen nur mit Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-xLoader nach dem X-Update vom 2026-12-12 wieder benutzbar machen (Download wie vor
-dem Update). Lokale Testfassung v1.0.44 gebaut und im Playwright-Profil geprüft;
-Veröffentlichung ausdrücklich nicht beauftragt.
+xLoader nach dem X-Update vom 2026-12-12 wieder benutzbar machen und
+veröffentlichen. [V] erledigt: v1.0.45 veröffentlicht (Commit `9d7ef7f`,
+Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-12: v1.0.45 veröffentlicht: Commit `9d7ef7f` auf `main`, Tag
+  `v1.0.45`, GitHub-Release (Asset 184.347 Bytes, Hash = Quelle),
+  GitHub-Raw byteidentisch, Greasy Fork 1.0.45 inhaltlich identisch.
+  Vor dem Push geprüft: 0 Workflows im Repo → kein CI-Lauf. [V]
 - 2026-12-12: Ursache des Ausfalls belegt — X hat sein Frontend auf „x-web“
   umgestellt: `article[data-testid="tweet"]` existiert nicht mehr (0 von 11),
   Tweets jetzt `article` / `div[role="article"][data-href]`, `data-testid`
@@ -81,11 +85,7 @@ Veröffentlichung ausdrücklich nicht beauftragt.
   aus; automatisierbar ist er nicht (nativer Picker). Offen ist außerdem, ob
   der gemeldete Timing-Fall (Button fehlt direkt nach dem Öffnen, nach
   Navigation sichtbar) damit vollständig behoben ist.
-- Veröffentlichung von v1.0.45 (Commit, Tag, GitHub-Release, Greasy-Fork-Sync)
-  nur auf ausdrücklichen Auftrag.
-- Uncommittet seit 2026-11-22: `AGENT_STATUS.md` (neu), `memory/MEMORY.md`,
-  `memory/JOURNAL.jsonl`; zusätzlich `xLoader.user.js` (v1.0.44) und die
-  beiden Testdateien. Commit/Push nur auf ausdrücklichen Auftrag.
+- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Keine offene Pflichtaufgabe aus dem letzten Auftrag.
 - Optional, nicht beauftragt: GitHub-Homepage (Greasy Fork) und Repository-Topics
   setzen; beides ist derzeit leer.
@@ -98,9 +98,8 @@ Veröffentlichung ausdrücklich nicht beauftragt.
 
 ## Entscheidungen
 
-- Versionsstand veröffentlicht bleibt v1.0.43; v1.0.44 ist lokale
-  Testfassung (nicht committet, nicht veröffentlicht). Doku-Pflege erhöht
-  keine Version.
+- Veröffentlichter Stand ist v1.0.45 (vorher v1.0.43; v1.0.44 war nur lokale
+  Testfassung). Doku-Pflege erhöht keine Version.
 - `memory/MEMORY.md` ist der Projekt-Index; keine zusätzliche
   `memory/README.md` angelegt.
 - Löschungen nur nach ausdrücklicher Freigabe; erteilte Freigabe am 2026-11-22
@@ -108,9 +107,10 @@ Veröffentlichung ausdrücklich nicht beauftragt.
 
 ## Nächster konkreter Schritt
 
-Nutzer testet den Download auf x.com mit v1.0.45. Danach – nur nach Auftrag –
-Version veröffentlichen: `git status` → Commit/Push → Tag `v1.0.45` →
-GitHub-Release → GF-Webhook/Inhalt prüfen.
+Nutzer testet den Download auf x.com mit v1.0.45. Bei verbleibendem Timing-Fall
+(Button fehlt direkt nach dem Öffnen) gezielt mit der Browser-Konsole prüfen;
+sonst keine offene Arbeit. Neue Versionen nur nach Auftrag (Build-Regeln in
+`memory/FACT.md`).
 
 ## Belege
 
@@ -130,7 +130,7 @@ GitHub-Release → GF-Webhook/Inhalt prüfen.
 
 - Quelle: `xLoader.user.js`, `@version 1.0.45`, 184.347 Bytes, SHA-256
   `6418BC4DB03DB3BE144E778362116F5830D0178B3607A934AAC1497B232C1216`
-  (veröffentlicht ist weiterhin v1.0.43, 178.364 Bytes,
+  (veröffentlichter Stand; vorher v1.0.43, 178.364 Bytes,
   `FEFDD396DC93C4243818DFF68CC217C15285C90B986EDC317FA6A95C7871D26F`).
 - Tests 2026-11-25: `node --check` OK; 128/128 Subtests
   (dom-media 11, fixes 16, download-flow 41, hardening 23,

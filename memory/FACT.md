@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.43 veröffentlicht / v1.0.45 lokale Testfassung, 2026-12-12)
+# xLoader — FACT SHEET (Stand: v1.0.45 veröffentlicht, 2026-12-12)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,7 +17,30 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.43)
+## Aktueller Arbeits- und Release-Stand (v1.0.45)
+
+- **v1.0.45, 2026-12-12 (veröffentlicht):** X hat sein Frontend auf „x-web“
+  umgestellt. `article[data-testid="tweet"]` existiert nicht mehr; Tweets sind
+  nackte `article` bzw. `div[role="article"][data-href]`, `<time>` fehlt, und
+  das ERSTE `div[role="group"]` im Tweet ist die Video-Gruppe
+  (`aria-label="Video"`), nicht die Antwortleiste. Zusätzlich abgeschaltet:
+  `/i/api/2/timeline/conversation/<id>.json` (HTTP 404, code 34) und
+  `abs.twimg.com/responsive-web/client-web/main.js` (404, Live-Bearer).
+  Weiter verfügbar: `cdn.syndication.twimg.com/tweet-result?id=…&token=…` mit
+  `mediaDetails` (Token = `((id/1e15)*PI).toString(36)` ohne `0`/`.`).
+  Umsetzung: `tweetSelector: 'article'`; `findActionBar` bevorzugt Leisten mit
+  Zahlen im `aria-label` (neues DOM) und fällt auf die Leiste mit ≥ 2 Buttons
+  zurück (altes DOM ohne `aria-label`); Handle/Status-ID aus Status-Links;
+  Syndication als primärer Medienpfad (Legacy-Conversation nur Fallback);
+  `video[poster]` als Posterquelle; eingebettete
+  `[data-slot="embedded-tweet-frame"]`-Artikel werden übersprungen.
+  184.347 Bytes, SHA-256
+  `6418BC4DB03DB3BE144E778362116F5830D0178B3607A934AAC1497B232C1216`,
+  133/133 Subtests grün (neu: `tests/action-bar.test.cjs`, 5).
+  Veröffentlicht: Commit `9d7ef7f`, Tag `v1.0.45`, GitHub-Release (Asset
+  hashgleich), GitHub-Raw byteidentisch, Greasy Fork 1.0.45 (180 KB) nach
+  Entfernen der GF-eigenen URL-Zeilen inhaltlich identisch; vor dem Push
+  0 Actions-Workflows im Repo geprüft. Details: `HANDOVER_v1.0.45.md`.
 
 - **Lokale Testfassung v1.0.45, 2026-12-12 (nicht veröffentlicht):** Ergänzt
   v1.0.44 um den Fallback für das ALTE X-DOM: Dort hat die Antwortleiste kein

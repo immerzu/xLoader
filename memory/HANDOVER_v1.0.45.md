@@ -1,6 +1,7 @@
 # HANDOVER v1.0.45 — Aktionsleiste im alten und neuen X-DOM
 
-Stand: 2026-12-12. **Nicht veröffentlicht.** Veröffentlicht ist v1.0.43.
+Stand: 2026-12-12. **Veröffentlicht als v1.0.45** (Commit `9d7ef7f`, Tag `v1.0.45`,
+GitHub-Release, Greasy Fork 1.0.45).
 
 ## Anlass
 
@@ -35,10 +36,23 @@ Frontend ist das die Antwortleiste.
 - Regression `x.com/AISafetyMemes/status/2112387283538313469`: 3 Buttons stabil,
   Prefetch 1 Medium.
 
+## Veröffentlichung (2026-12-12)
+
+- Commit `9d7ef7f` auf `main`, gepusht; Tag `v1.0.45` am selben Commit.
+- GitHub-Release `v1.0.45` (kein Entwurf) mit Asset `xLoader-v1.0.45.user.js`
+  (184.347 Bytes); Asset neu geladen, SHA-256
+  `6418BC4D…2C1216` = Quelle.
+- `raw.githubusercontent.com/…/main/xLoader.user.js` byteidentisch zur Quelle.
+- Greasy Fork: Version 1.0.45, letzte Aktualisierung 12.12.2026, 180 KB;
+  Rohdatei nach Entfernen der GF-eigenen `@updateURL`/`@downloadURL`-Zeilen
+  inhaltlich identisch (3574 Zeilen beiderseits).
+- Vor dem Push geprüft: `actions/permissions` → `enabled: true`, aber
+  `actions/workflows` → 0 Workflows; kein CI-Lauf ausgelöst.
+
 ## Offen
 
 - Ob der Nutzer-Fall (Button fehlt direkt nach dem Öffnen, nach Navigation da)
   damit vollständig behoben ist, muss der Nutzer mit 1.0.45 prüfen. Ursache des
   Timing-Effekts nicht reproduziert; die 1.0.45 behebt die Aktionsleisten-
   Erkennung, nicht zwingend jedes späte Rendern.
-- Veröffentlichung (Commit, Tag, Release, GF-Sync) nur auf Auftrag.
+- Echter Download inkl. nativem Speichern-Dialog bleibt ein manueller Test.
