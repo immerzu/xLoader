@@ -21,6 +21,21 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-18: Fehler „Klick auf Video-Vorschaubild öffnet Download“ (Yandex, frisch
+  geladener Tweet) als Ursache belegt: Fehlt beim ersten Render kurz das
+  `aria-label` der Engagement-Leiste, wählte `findActionBar` (v1.0.45) im
+  Fallback die erste Gruppe mit ≥ 2 Buttons — die Video-Gruppe
+  (`role="group"`, `aria-label="Video"`, `data-press-control`). Der Button
+  landete im Video-Overlay; Klick aufs Bild traf den Download-Button. Im Browser
+  nachgestellt (`oldLogicPicksVideoGroup: true`). [V]
+- 2026-12-18: v1.0.46 gebaut (185.579 Bytes, SHA-256 `7D17D70A…52BFFB`):
+  `findActionBar` überspringt Gruppen mit `video`/`data-press-control`, Fallback
+  ist die LETZTE Gruppe mit ≥ 2 Buttons; Video-Resolver pausiert auch direkt
+  gestartete `video`-Elemente. 3 neue Tests (action-bar 8), gesamt 136 grün.
+  Im Playwright-Profil installiert und geprüft: Button in der Engagement-Leiste
+  (x=802/y=562), Klick aufs Vorschaubild spielt ab (`blob:`, `paused: false`).
+  Nicht veröffentlicht. [V]
+
 - 2026-12-12: Nutzer bestätigt v1.0.45 im eigenen Chrome („da funktioniert
   alles“). Im Testbrowser bleibt der Klick am nativen Speichern-Dialog stehen
   (Konsole endet nach „Cache-Treffer“, kein Download-Eintrag, keine Datei);
@@ -86,6 +101,10 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
+- v1.0.46 ist lokale Testfassung; Veröffentlichung (Commit, Tag, Release,
+  Greasy-Fork-Sync) nur auf Auftrag. Nutzer muss sie im Yandex installieren.
+- Uncommittet: `xLoader.user.js` (1.0.46), `tests/action-bar.test.cjs`, Doku;
+  außerdem `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)

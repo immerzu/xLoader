@@ -10,7 +10,8 @@ der `memory/`-Ordner, den alle Nachbarprojekte besitzen.
 - [Fakten](FACT.md) – dauerhaftes Projektwissen: Kerndaten, Architektur, Fallback-Kette, Release-Ablauf, Fallstricke
 - [Arbeitsjournal](JOURNAL.jsonl) – kurze chronologische Arbeitsnotizen und wichtige Sitzungsereignisse
 - [Browser-Neustartfehler und verbindliche Lösung](BROWSER_STARTUP_2026-10-21.md) – **Pflichtlektüre vor Browserarbeiten**: persistentes Profil, dauerhafte Tampermonkey-Installation, Herkunftssperre 12, gültige Startpfade und Neustart-Abnahme. Ersetzt ältere Empfehlungen, Tampermonkey per `--load-extension` zu starten.
-- [HANDOVER v1.0.45](HANDOVER_v1.0.45.md) – lokale Testfassung 2026-12-12: Aktionsleiste im alten und neuen X-DOM (findActionBar-Fallback); nicht veröffentlicht.
+- [HANDOVER v1.0.46](HANDOVER_v1.0.46.md) – lokale Testfassung 2026-12-18: Button nie im Video-Overlay (findActionBar schließt Video-Gruppen aus, Fallback = letzte Gruppe); nicht veröffentlicht.
+- [HANDOVER v1.0.45](HANDOVER_v1.0.45.md) – lokale Testfassung 2026-12-12: Aktionsleiste im alten und neuen X-DOM (findActionBar-Fallback); seit 12.12.2026 veröffentlicht.
 - [HANDOVER v1.0.44](HANDOVER_v1.0.44.md) – lokale Testfassung 2026-12-12 zum X-Update (neues DOM ohne data-testid, Syndication-Medienpfad); nicht veröffentlicht.
 - [HANDOVER v1.0.43](HANDOVER_v1.0.43.md) – aktueller Release-Stand: Dateiauswahl bei zitierten Videos, keine 0-Byte-Dateien.
 - [HANDOVER v1.0.42](HANDOVER_v1.0.42.md) – vorheriger Release-Stand: ansichtsunabhängige Timeline-Auflösung, frische Videoquellen und Prozentfortschritt.

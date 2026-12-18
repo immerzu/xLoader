@@ -31,11 +31,11 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 2. Установите скрипт: откройте [xLoader.user.js](https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js) — Tampermonkey предложит установку. (Альтернатива: склонируйте репозиторий и импортируйте файл через панель Tampermonkey.)
 3. Откройте [x.com](https://x.com) — под каждым твитом с медиа появится кнопка загрузки в панели действий.
 
-## What's new in v1.0.45 / Neu in v1.0.45 / Новое в v1.0.45
+## What's new in v1.0.46 / Neu in v1.0.46 / Новое в v1.0.46
 
-- **EN:** X switched to a new frontend (no `data-testid` attributes) and shut down the old conversation API. xLoader now recognises posts via `article`/`role="article"`, finds the action bar in both the new and the old layout, and loads media through the public Syndication API.
-- **DE:** X hat sein Frontend umgestellt (keine `data-testid`-Attribute mehr) und die alte Conversation-API abgeschaltet. xLoader erkennt Posts jetzt über `article`/`role="article"`, findet die Aktionsleiste im neuen UND alten Layout und lädt Medien über die öffentliche Syndication-API.
-- **RU:** X перешёл на новый фронтенд (без `data-testid`) и отключил старый conversation API. xLoader теперь находит посты через `article`/`role="article"`, определяет панель действий в новом И старом оформлении и загружает медиа через публичный Syndication API.
+- **EN:** Clicking a video thumbnail plays the video again. When the action bar temporarily had no `aria-label`, the download button could slip into X's video group and a thumbnail click started a download. The button is now always placed in the engagement bar (video groups are skipped, fallback is the last multi-button group).
+- **DE:** Ein Klick aufs Video-Vorschaubild spielt wieder ab. Fehlte der Antwortleiste kurz das `aria-label`, konnte der Download-Button in X' Video-Gruppe rutschen, und ein Klick aufs Bild startete einen Download. Der Button sitzt jetzt immer in der Engagement-Leiste (Video-Gruppen werden übersprungen, Fallback ist die letzte Gruppe mit mehreren Buttons).
+- **RU:** Клик по обложке видео снова воспроизводит видео. Если у панели действий временно не было `aria-label`, кнопка загрузки могла попасть в видеогруппу X, и клик по обложке запускал загрузку. Теперь кнопка всегда размещается в панели действий (видеогруппы пропускаются, резерв — последняя группа с несколькими кнопками).
 
 ## Features / Funktionen / Возможности
 
@@ -76,7 +76,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 
 ## Version history / Versionshistorie / История версий
 
-**English 🇬🇧:** Latest version: **v1.0.45** — the full changelog lives in the comment at the top of `xLoader.user.js`.
+**English 🇬🇧:** Latest version: **v1.0.46** — the full changelog lives in the comment at the top of `xLoader.user.js`.
+
+- **v1.0.46** — the download button is never placed in X's video group: a click on a video thumbnail plays the video again instead of starting a download.
 
 - **v1.0.45** — support for X's new frontend: post detection via `article`/`role="article"`, action bar in both layouts, handle/ID from status links, media via the public Syndication API (the old conversation API returns 404).
 
@@ -111,7 +113,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — Tampermonkey menu (save-as mode, clear cache), robust tweet-ID extraction.
 - **v1.0.6** — renamed to "xLoader" (previously "Downloadhilfe").
 
-**Deutsch 🇩🇪:** Neueste veröffentlichte Version: **v1.0.45** — der vollständige Changelog steht im Kommentar oben in `xLoader.user.js`.
+**Deutsch 🇩🇪:** Neueste veröffentlichte Version: **v1.0.46** — der vollständige Changelog steht im Kommentar oben in `xLoader.user.js`.
+
+- **v1.0.46** — der Download-Button landet nie in X' Video-Gruppe: Ein Klick aufs Video-Vorschaubild spielt wieder ab, statt einen Download zu starten.
 
 - **v1.0.45** — Unterstützung für X' neues Frontend: Post-Erkennung über `article`/`role="article"`, Aktionsleiste in beiden Layouts, Handle/ID aus Status-Links, Medien über die öffentliche Syndication-API (die alte Conversation-API liefert 404).
 
@@ -146,7 +150,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — Tampermonkey-Menü (Speichern-Modus, Cache leeren), robustere Tweet-ID-Extraktion.
 - **v1.0.6** — Umbenennung auf „xLoader“ (zuvor „Downloadhilfe“).
 
-**Русский 🇷🇺:** Последняя версия: **v1.0.45** — полный журнал изменений находится в комментарии в начале `xLoader.user.js`.
+**Русский 🇷🇺:** Последняя версия: **v1.0.46** — полный журнал изменений находится в комментарии в начале `xLoader.user.js`.
+
+- **v1.0.46** — кнопка загрузки больше никогда не попадает в видеогруппу X: клик по обложке видео снова воспроизводит его вместо запуска загрузки.
 
 - **v1.0.45** — поддержка нового фронтенда X: определение постов через `article`/`role="article"`, панель действий в обеих вёрстках, handle/ID из ссылок на статус, медиа через публичный Syndication API (старый conversation API возвращает 404).
 
@@ -181,17 +187,17 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — меню Tampermonkey (режим сохранения, очистка кэша), надёжное извлечение ID твита.
 - **v1.0.6** — переименование в «xLoader» (ранее «Downloadhilfe»).
 
-Git tags / Git-Tags / теги: v1.0.6 – v1.0.12, v1.0.15, v1.0.16, v1.0.21, v1.0.22, v1.0.23, v1.0.24, v1.0.26, v1.0.33, v1.0.39, v1.0.42, v1.0.43, v1.0.45 (v1.0.25 was local only / war nur lokal / была только локальной; v1.0.13/v1.0.14 never published / wurden nie veröffentlicht / никогда не публиковались; v1.0.17–v1.0.20 were documentation-only updates without a tag / waren reine Beschreibungs-Updates ohne Tag / были только обновлениями описания без тега). Latest release on [GitHub](https://github.com/immerzu/xLoader/releases) and [Greasy Fork](https://greasyfork.org/de/scripts/589456-xloader).
+Git tags / Git-Tags / теги: v1.0.6 – v1.0.12, v1.0.15, v1.0.16, v1.0.21, v1.0.22, v1.0.23, v1.0.24, v1.0.26, v1.0.33, v1.0.39, v1.0.42, v1.0.43, v1.0.45, v1.0.46 (v1.0.25 was local only / war nur lokal / была только локальной; v1.0.13/v1.0.14 never published / wurden nie veröffentlicht / никогда не публиковались; v1.0.17–v1.0.20 were documentation-only updates without a tag / waren reine Beschreibungs-Updates ohne Tag / были только обновлениями описания без тега). Latest release on [GitHub](https://github.com/immerzu/xLoader/releases) and [Greasy Fork](https://greasyfork.org/de/scripts/589456-xloader).
 
 ## Development / Entwicklung / Разработка
 
-Published source / veröffentlichte Quelle: **v1.0.45**. It keeps the v1.0.42 timeline fallback and the v1.0.43 quoted-video fix and adds support for X's new frontend plus the Syndication media path; see [HANDOVER v1.0.45](memory/HANDOVER_v1.0.45.md). Earlier test builds remain historical local archives.
+Published source / veröffentlichte Quelle: **v1.0.46**. It keeps the v1.0.45 X-frontend support and fixes the download button slipping into the video group; see [HANDOVER v1.0.46](memory/HANDOVER_v1.0.46.md). Earlier test builds remain historical local archives.
 
-**English 🇬🇧:** Edit [xLoader.user.js](xLoader.user.js); its opening comment is the authoritative changelog. There is no compilation step or npm dependency installation. Tests use Node.js built-ins and run per file from the project root — `node --test tests/` does not drive these harnesses. Last full run 2026-12-12 (Node.js 22.24.0): 133 passing subtests in seven files, 0 failures. Archives and evidence belong in ignored `Ausgabe/`. Release steps require explicit permission; see [FACT.md](memory/FACT.md).
+**English 🇬🇧:** Edit [xLoader.user.js](xLoader.user.js); its opening comment is the authoritative changelog. There is no compilation step or npm dependency installation. Tests use Node.js built-ins and run per file from the project root — `node --test tests/` does not drive these harnesses. Last full run 2026-12-18 (Node.js 22.24.0): 136 passing subtests in eight files, 0 failures. Archives and evidence belong in ignored `Ausgabe/`. Release steps require explicit permission; see [FACT.md](memory/FACT.md).
 
-**Deutsch 🇩🇪:** Arbeitsdatei ist [xLoader.user.js](xLoader.user.js); der Kommentar am Anfang enthält den maßgeblichen Changelog. Kein Kompilieren oder Installieren von npm-Abhängigkeiten nötig. Tests verwenden Node.js-Bordmittel und werden im Projektstamm einzeln ausgeführt — `node --test tests/` startet diese Harnesses nicht. Letzter vollständiger Lauf 2026-12-12 (Node.js 22.24.0): 133 bestandene Subtests in sieben Dateien, 0 Fehler. Versionsarchive und Prüfnachweise gehören nach `Ausgabe/` (ignoriert). Release-Schritte benötigen ausdrückliche Freigabe; Ablauf in [FACT.md](memory/FACT.md).
+**Deutsch 🇩🇪:** Arbeitsdatei ist [xLoader.user.js](xLoader.user.js); der Kommentar am Anfang enthält den maßgeblichen Changelog. Kein Kompilieren oder Installieren von npm-Abhängigkeiten nötig. Tests verwenden Node.js-Bordmittel und werden im Projektstamm einzeln ausgeführt — `node --test tests/` startet diese Harnesses nicht. Letzter vollständiger Lauf 2026-12-18 (Node.js 22.24.0): 136 bestandene Subtests in acht Dateien, 0 Fehler. Versionsarchive und Prüfnachweise gehören nach `Ausgabe/` (ignoriert). Release-Schritte benötigen ausdrückliche Freigabe; Ablauf in [FACT.md](memory/FACT.md).
 
-**Русский 🇷🇺:** Исходник — [xLoader.user.js](xLoader.user.js); основной журнал изменений находится в начальном комментарии. Компиляция и установка npm-зависимостей не нужны. Тесты используют встроенные модули Node.js и запускаются пофайлово из корня проекта — `node --test tests/` эти harnesses не запускает. Последний полный прогон 2026-12-12 (Node.js 22.24.0): 133 успешных подтеста в семи файлах, 0 ошибок. Архивы и результаты проверок хранятся в игнорируемом `Ausgabe/`. Публикация требует явного разрешения; порядок — в [FACT.md](memory/FACT.md).
+**Русский 🇷🇺:** Исходник — [xLoader.user.js](xLoader.user.js); основной журнал изменений находится в начальном комментарии. Компиляция и установка npm-зависимостей не нужны. Тесты используют встроенные модули Node.js и запускаются пофайлово из корня проекта — `node --test tests/` эти harnesses не запускает. Последний полный прогон 2026-12-18 (Node.js 22.24.0): 136 успешных подтеста в восьми файлах, 0 ошибок. Архивы и результаты проверок хранятся в игнорируемом `Ausgabe/`. Публикация требует явного разрешения; порядок — в [FACT.md](memory/FACT.md).
 
 ```powershell
 node --check xLoader.user.js
@@ -204,9 +210,9 @@ node tests/progressive-media.test.cjs
 node tests/watchdog.test.cjs
 ```
 
-Passing subtests per file (2026-12-12): action-bar 5, dom-media 11, fixes 16, download-flow 41, hardening 23, progressive-media 18, watchdog 19.
+Passing subtests per file (2026-12-18): action-bar 8, dom-media 11, fixes 16, download-flow 41, hardening 23, progressive-media 18, watchdog 19.
 
-The v1.0.34-dev hardening and later fixes remain documented in their handovers. v1.0.45 passed the full local suite; the missing button in X's older frontend was reported by the user and fixed with regression tests. Publication evidence is recorded in [HANDOVER v1.0.45](memory/HANDOVER_v1.0.45.md); earlier evidence remains in the historical handovers.
+The v1.0.34-dev hardening and later fixes remain documented in their handovers. v1.0.46 passed the full local suite; the download button slipping into the video group was reported by the user and fixed with regression tests. Publication evidence is recorded in [HANDOVER v1.0.46](memory/HANDOVER_v1.0.46.md); earlier evidence remains in the historical handovers.
 
 | Path / Pfad / Путь | Purpose / Zweck / Назначение |
 |---|---|

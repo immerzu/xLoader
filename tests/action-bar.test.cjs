@@ -21,9 +21,13 @@ function load() {
 }
 
 // Minimaler DOM-Mock: nur die von findActionBar genutzten Methoden.
-function group({ ariaLabel = null, buttons = 0, ownButton = false }) {
+function group({ ariaLabel = null, buttons = 0, ownButton = false, video = false, press = false }) {
   return {
-    getAttribute(name) { return name === 'aria-label' ? ariaLabel : null; },
+    getAttribute(name) {
+      if (name === 'aria-label') return ariaLabel;
+      if (name === 'data-press-control') return press ? '' : null;
+      return null;
+    },
     querySelectorAll(sel) {
       if (sel === 'button') return Array.from({ length: buttons }, () => ({}));
       if (sel === 'button[data-xloader]') return ownButton ? [{}] : [];
@@ -31,6 +35,7 @@ function group({ ariaLabel = null, buttons = 0, ownButton = false }) {
     },
     querySelector(sel) {
       if (sel === 'button[data-xloader]') return ownButton ? {} : null;
+      if (sel === 'video') return video ? {} : null;
       return null;
     }
   };
@@ -69,4 +74,26 @@ test('bereits eingefuegter xLoader-Button wird nicht erneut gewaehlt', () => {
 test('keine Leiste vorhanden: null', () => {
   const ctx = load();
   assert.strictEqual(ctx.findActionBar(tweet([])), null);
+});
+
+test('Video-Gruppe zuerst, Antwortleiste noch ohne aria-label: Antwortleiste gewinnt', () => {
+  const ctx = load();
+  const video = group({ ariaLabel: 'Video', buttons: 2, video: true, press: true });
+  const engagement = group({ buttons: 5 });
+  assert.strictEqual(ctx.findActionBar(tweet([video, engagement])), engagement);
+});
+
+test('nur Video-Gruppe vorhanden: niemals als Aktionsleiste nehmen', () => {
+  const ctx = load();
+  const video = group({ ariaLabel: 'Video', buttons: 3, video: true, press: true });
+  assert.strictEqual(ctx.findActionBar(tweet([video])), null);
+  const press = group({ buttons: 3, press: true });
+  assert.strictEqual(ctx.findActionBar(tweet([press])), null);
+});
+
+test('mehrere Gruppen ohne Label: die letzte (unter dem Inhalt) gewinnt', () => {
+  const ctx = load();
+  const first = group({ buttons: 3 });
+  const last = group({ buttons: 5 });
+  assert.strictEqual(ctx.findActionBar(tweet([first, last])), last);
 });

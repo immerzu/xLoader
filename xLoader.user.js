@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.45
+// @version      1.0.46
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,14 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.46 (Button nie im Video-Overlay)
+ *  - findActionBar schliesst Video-Gruppen aus (enthalten video bzw.
+ *    data-press-control) und nimmt als Fallback die LETZTE Gruppe mit
+ *    mehreren Buttons. Fehlte beim ersten Render kurz das aria-label der
+ *    Antwortleiste, landete der Button zuvor in der Video-Gruppe — ein Klick
+ *    aufs Vorschaubild loeste dann einen Download aus statt abzuspielen.
+ *  - Der Video-Resolver pausiert auch ein direkt gestartetes video-Element.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.45 (Aktionsleiste auch im alten X-DOM)
  *  - findActionBar hat einen Fallback fuer Leisten ohne aria-label (altes
  *    Frontend). Die 1.0.44-Erkennung nur ueber Zahlen im aria-label liess
@@ -2830,7 +2838,7 @@
             // Nur vom Resolver gestartete Wiedergaben wieder anhalten. Bereits
             // laufende Nutzervideos dürfen unverändert weiterlaufen.
             for (var v = 0; v < targets.length; v++) {
-                var startedVideo = targets[v].player.querySelector('video');
+                var startedVideo = targets[v].player.tagName === 'VIDEO' ? targets[v].player : targets[v].player.querySelector('video');
                 if (startedVideo && targets[v].startedByResolver) {
                     startedVideo.muted = true;
                     startedVideo.pause();
@@ -3305,10 +3313,19 @@
         var bars = tweet.querySelectorAll(CONFIG.actionBarSelector);
         var fallback = null;
         for (var i = 0; i < bars.length; i++) {
-            if (bars[i].querySelector('button[' + CONFIG.btnAttribute + ']')) continue;
-            var label = bars[i].getAttribute('aria-label') || '';
-            if (/\d/.test(label)) return bars[i];
-            if (!fallback && bars[i].querySelectorAll('button').length >= 2) fallback = bars[i];
+            var bar = bars[i];
+            if (bar.querySelector('button[' + CONFIG.btnAttribute + ']')) continue;
+            // Video-Overlay-Gruppen NIE als Aktionsleiste verwenden: Fehlt im
+            // ersten Render kurz das aria-label der Antwortleiste, wuerde der
+            // Button sonst mitten ins Vorschaubild wandern und ein Klick aufs
+            // Bild einen Download ausloesen (statt das Video abzuspielen).
+            if (bar.querySelector('video')) continue;
+            if (bar.getAttribute('data-press-control') !== null) continue;
+            var label = bar.getAttribute('aria-label') || '';
+            if (/\d/.test(label)) return bar;
+            // Altes DOM bzw. noch fehlendes Label: die Antwortleiste ist die
+            // LETZTE Gruppe mit mehreren Buttons (sie steht unter dem Inhalt).
+            if (bar.querySelectorAll('button').length >= 2) fallback = bar;
         }
         return fallback;
     }
@@ -3564,7 +3581,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.45 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.46 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {
