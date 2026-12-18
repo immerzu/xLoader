@@ -1,6 +1,7 @@
 # HANDOVER v1.0.46 — Button nie im Video-Overlay
 
-Stand: 2026-12-18. **Lokale Testfassung, nicht veröffentlicht** (veröffentlicht ist v1.0.45).
+Stand: 2026-12-18. **Veröffentlicht als v1.0.46** (Commit `0c85a05`, Tag `v1.0.46`,
+GitHub-Release, Greasy Fork 1.0.46).
 
 ## Fehlerbild
 
@@ -44,7 +45,17 @@ reproduzierbar („jetzt funktioniert es komischerweise“).
   Button bei x=802/y=562 in der Engagement-Leiste (nicht in der Video-Gruppe),
   echter Klick auf das Vorschaubild → Video spielt (`blob:`, `paused: false`).
 
+## Veröffentlichung (2026-12-18)
+
+- Commit `0c85a05` auf `main`, gepusht; Tag `v1.0.46` am selben Commit.
+- GitHub-Release `v1.0.46` (kein Entwurf), Asset `xLoader-v1.0.46.user.js`
+  185.579 Bytes; neu geladen, SHA-256 `7D17D70A…52BFFB` = Quelle;
+  `raw.githubusercontent.com/…/main/xLoader.user.js` byteidentisch.
+- Greasy Fork 1.0.46; Rohdatei nach Entfernen der GF-eigenen
+  `@updateURL`/`@downloadURL`-Zeilen identisch (3591 Zeilen beiderseits).
+- Vor dem Push: `actions/workflows` = 0 → kein CI-Lauf.
+
 ## Offen
 
-- Veröffentlichung von v1.0.46 (Commit, Tag, Release, Greasy-Fork-Sync) nur auf
-  Auftrag; der Nutzer muss die neue Fassung im Yandex installieren.
+- Nutzer muss v1.0.46 im Yandex installieren (Auto-Update oder Dateiimport) und
+  den Video-Klick bestätigen.

@@ -21,6 +21,10 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-18: v1.0.46 auf Auftrag veröffentlicht: Commit `0c85a05` auf `main`,
+  Tag `v1.0.46`, GitHub-Release (Asset 185.579 Bytes, Hash = Quelle),
+  GitHub-Raw byteidentisch, Greasy Fork 1.0.46 inhaltlich identisch
+  (3591 Zeilen); vor dem Push 0 Workflows geprüft. [V]
 - 2026-12-18: Fehler „Klick auf Video-Vorschaubild öffnet Download“ (Yandex, frisch
   geladener Tweet) als Ursache belegt: Fehlt beim ersten Render kurz das
   `aria-label` der Engagement-Leiste, wählte `findActionBar` (v1.0.45) im
@@ -101,10 +105,9 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- v1.0.46 ist lokale Testfassung; Veröffentlichung (Commit, Tag, Release,
-  Greasy-Fork-Sync) nur auf Auftrag. Nutzer muss sie im Yandex installieren.
-- Uncommittet: `xLoader.user.js` (1.0.46), `tests/action-bar.test.cjs`, Doku;
-  außerdem `xcodex-costs.user.js` (fremd, nicht angefasst).
+- Nutzer muss v1.0.46 im Yandex installieren und den Video-Klick bestätigen
+  (Klick aufs Vorschaubild spielt ab, Download nur über den Button).
+- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)

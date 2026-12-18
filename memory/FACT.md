@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.45 veröffentlicht / v1.0.46 lokale Testfassung, 2026-12-18)
+# xLoader — FACT SHEET (Stand: v1.0.46 veröffentlicht, 2026-12-18)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,17 +17,20 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.45 / v1.0.46-dev)
+## Aktueller Arbeits- und Release-Stand (v1.0.46)
 
-- **Lokale Testfassung v1.0.46, 2026-12-18 (nicht veröffentlicht):** Der
-  xLoader-Button landete bei kurz fehlendem `aria-label` der Antwortleiste in der
-  Video-Gruppe (`div[role="group"][aria-label="Video"]`, enthält `video` und
+- **v1.0.46, 2026-12-18 (veröffentlicht):** Der xLoader-Button landete bei kurz
+  fehlendem `aria-label` der Antwortleiste in der Video-Gruppe
+  (`div[role="group"][aria-label="Video"]`, enthält `video` und
   `data-press-control`) — ein Klick aufs Vorschaubild öffnete deshalb einen
   Download. `findActionBar` überspringt jetzt Video-Gruppen und nimmt als
   Fallback die LETZTE Gruppe mit ≥ 2 Buttons; der Video-Resolver pausiert auch
   ein direkt gestartetes `video`. 185.579 Bytes, SHA-256
   `7D17D70AF820230A58A7CD925E84D0FCAACE3381FC33B0D7AB58EC2D1752BFFB`;
-  136 Subtests grün (action-bar 8). Details: `HANDOVER_v1.0.46.md`.
+  136 Subtests grün (action-bar 8). Veröffentlicht: Commit `0c85a05`, Tag
+  `v1.0.46`, GitHub-Release (Asset hashgleich), GitHub-Raw byteidentisch,
+  Greasy Fork 1.0.46 inhaltlich identisch; 0 Workflows vor dem Push geprüft.
+  Details: `HANDOVER_v1.0.46.md`.
 
 - **v1.0.45, 2026-12-12 (veröffentlicht):** X hat sein Frontend auf „x-web“
   umgestellt. `article[data-testid="tweet"]` existiert nicht mehr; Tweets sind
