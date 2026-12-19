@@ -1,6 +1,17 @@
 # HANDOVER v1.0.49 — Medien zitierter Tweets wieder herunterladbar
 
-Stand: 2026-12-19. **Lokale Testfassung, nicht veröffentlicht** (veröffentlicht ist v1.0.48).
+Stand: 2026-12-19. **Veröffentlicht als v1.0.49** (Commit `848bf65`, Tag
+`v1.0.49`, GitHub-Release, Greasy Fork 1.0.49).
+
+## Veröffentlichung (2026-12-19)
+
+- Commit `848bf65` auf `main`, gepusht; Tag `v1.0.49` am selben Commit.
+- GitHub-Release `v1.0.49` (kein Entwurf), Asset `xLoader-v1.0.49.user.js`
+  192.291 Bytes, SHA-256 `1F42833A…E924BD8`; Asset = Quelle; GitHub-Raw
+  byteidentisch.
+- Greasy Fork 1.0.49; Rohdatei nach Entfernen der GF-eigenen URL-Zeilen
+  identisch (3708 Zeilen beiderseits).
+- Vor dem Push: `actions/workflows` = 0 → kein CI-Lauf.
 
 ## Fehlerbilder (Nutzer, 2026-12-19)
 

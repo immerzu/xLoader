@@ -21,6 +21,20 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: v1.0.49 veröffentlicht (Commit `848bf65`, Tag `v1.0.49`,
+  GitHub-Release mit Asset 192.291 Bytes / `1F42833A…E924BD8`, GitHub-Raw
+  byteidentisch, Greasy Fork 1.0.49 inhaltlich identisch 3708 Zeilen; 0
+  Workflows vor dem Push). Doku-Abschluss nachgezogen. [V]
+- 2026-12-19: v1.0.50 (Badge-Fix): Prozent-Badge hing am 122-px-Wrapper über
+  leerer Fläche (Button 44 px); Klick traf den Wrapper statt den Button → keine
+  Abbruch-Abfrage. Badge jetzt im Button (`span`, `pointer-events:auto`,
+  Klick → `btn.click()`). 4 neue `progress-badge`-Tests, gesamt 151 grün in 10
+  Dateien. Reale Downloads im Profil (OPFS-Picker statt nativem Dialog):
+  SHomburg-Video 4.651.994 B (1920×1080, 18,49 s, abspielbar), oida-Bild
+  159.971 B (JPEG), welt-Bild im Zitat 74.400 B (JPEG), 2 PNGs (848.954 B OPFS
+  + 807.492 B GM_download-Artefakt), GIF 31.431 B (200×200, 2,26 s), KarlKautabak
+  Video 68.916.883 B; Badge-Klick per Maus öffnet „Download abbrechen?“,
+  „Nein“ setzt fort. [V]
 - 2026-12-19: Medien zitierter Tweets wieder herunterladbar (v1.0.49, 192.291
   Bytes, SHA-256 `1F42833A…E924BD8`): Im neuen X-DOM ist ein Zitat ein eigenes
   `<article>` innerhalb des äußeren Tweets (ohne Aktionsleiste);
@@ -144,11 +158,14 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- v1.0.49 ist lokale Testfassung; Veröffentlichung (Commit, Tag, Release,
-  Greasy-Fork-Sync) nur auf Auftrag. Nutzer muss in Yandex installieren und
-  bestätigen (Bilder/Videos in zitierten Tweets, snicklink-Video).
-- Uncommittet: `xLoader.user.js` (1.0.49), `tests/dom-media.test.cjs`, Doku;
-  außerdem `xcodex-costs.user.js` (fremd, nicht angefasst).
+- v1.0.50 ist lokaler Stand (nicht veröffentlicht, nicht gepusht); 1.0.49 ist
+  veröffentlicht (Commit `848bf65`, Tag `v1.0.49`, GitHub-Release, Greasy Fork
+  1.0.49 identisch, 3708 Zeilen).
+- Nächster Schritt: 20-Beiträge-Prüfung aus der Timeline (Folgeauftrag).
+- Debug-Harness: Debug-Kopie 1.0.50.1 im Playwright-Profil (OPFS-Picker statt
+  nativem Dialog); nach den realen Tests finale 1.0.50 installieren.
+- Uncommittet: `xLoader.user.js` (1.0.50), `tests/progress-badge.test.cjs`,
+  Doku; außerdem `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)

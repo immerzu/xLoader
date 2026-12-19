@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.49
+// @version      1.0.50
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,15 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.50 (Fortschritts-Badge: Klick oeffnet Abbruch-Abfrage wieder)
+ *  - Im neuen X-DOM ist der Button-Wrapper (min-w-0 flex-1, ~122 px) breiter
+ *    als der Button (44 px); das Prozent-Badge hing am rechten Rand des
+ *    Wrappers ueber leerer Flaeche. Mit pointer-events:none traf ein Klick
+ *    auf die Prozentanzeige den Wrapper statt den Button — die Download-
+ *    Abbruch-Abfrage erschien nicht. Das Badge sitzt jetzt IM Button
+ *    (position:relative), hat pointer-events:auto und leitet Klicks per
+ *    btn.click() an den Download-Button weiter.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.49 (Medien zitierter Tweets wieder herunterladbar)
  *  - Im neuen X-DOM ist ein zitierter Tweet ein eigenes <article> innerhalb
  *    des aeusseren Tweets (data-slot "embedded-tweet-frame", ohne eigene
@@ -560,7 +569,8 @@
         '  line-height: 18px;',
         '  text-align: center;',
         '  z-index: 5;',
-        '  pointer-events: none;',
+        '  pointer-events: auto;',
+        '  cursor: pointer;',
         '  box-sizing: border-box;',
         '}'
     ].join('\n');
@@ -2680,10 +2690,20 @@
         if (!wrap.style.position) wrap.style.position = 'relative';
         var badge = wrap.querySelector('.xloader-progress');
         if (!badge) {
-            badge = document.createElement('div');
+            badge = document.createElement('span');
             badge.className = 'xloader-progress';
-            wrap.appendChild(badge);
+            badge.setAttribute('aria-hidden', 'true');
+            // Klick auf die Prozentanzeige muss die Abbruch-Abfrage ausloesen.
+            // Das Badge sitzt im Button (der Wrapper ist im neuen X-DOM
+            // breiter als der Button) und leitet den Klick an ihn weiter.
+            badge.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                btn.click();
+            });
         }
+        if (badge.parentNode !== btn) btn.appendChild(badge);
+        if (!btn.style.position || btn.style.position === 'static') btn.style.position = 'relative';
         badge.textContent = (typeof value === 'number') ? value + '%' : (value || '…');
         badge.style.display = 'block';
     }
@@ -3698,7 +3718,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.49 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.50 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

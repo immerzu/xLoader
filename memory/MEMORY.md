@@ -10,7 +10,8 @@ der `memory/`-Ordner, den alle Nachbarprojekte besitzen.
 - [Fakten](FACT.md) – dauerhaftes Projektwissen: Kerndaten, Architektur, Fallback-Kette, Release-Ablauf, Fallstricke
 - [Arbeitsjournal](JOURNAL.jsonl) – kurze chronologische Arbeitsnotizen und wichtige Sitzungsereignisse
 - [Browser-Neustartfehler und verbindliche Lösung](BROWSER_STARTUP_2026-10-21.md) – **Pflichtlektüre vor Browserarbeiten**: persistentes Profil, dauerhafte Tampermonkey-Installation, Herkunftssperre 12, gültige Startpfade und Neustart-Abnahme. Ersetzt ältere Empfehlungen, Tampermonkey per `--load-extension` zu starten.
-- [HANDOVER v1.0.49](HANDOVER_v1.0.49.md) – lokale Testfassung 2026-12-19: Medien zitierter Tweets wieder herunterladbar (elementBelongsToTweet), Handle aus absoluten Status-Links/data-href; nicht veröffentlicht.
+- [HANDOVER v1.0.50](HANDOVER_v1.0.50.md) – lokaler Stand 2026-12-19: Fortschritts-Badge im Button, Klick öffnet Abbruch-Abfrage wieder; nicht veröffentlicht.
+- [HANDOVER v1.0.49](HANDOVER_v1.0.49.md) – veröffentlicht 2026-12-19: Medien zitierter Tweets wieder herunterladbar (elementBelongsToTweet), Handle aus absoluten Status-Links/data-href.
 - [HANDOVER v1.0.48](HANDOVER_v1.0.48.md) – veröffentlicht 2026-12-19: HLS-Segmente mit mehreren moof/mdat-Paaren.
 - [HANDOVER v1.0.47](HANDOVER_v1.0.47.md) – lokale Testfassung 2026-12-19: Syndication-API 403, Videoquellen aus HLS (Play-Button starten, Master-Playlist bevorzugen); durch v1.0.48 fortgeführt.
 - [HANDOVER v1.0.46](HANDOVER_v1.0.46.md) – veröffentlicht 2026-12-18: Button nie im Video-Overlay (findActionBar schließt Video-Gruppen aus, Fallback = letzte Gruppe).

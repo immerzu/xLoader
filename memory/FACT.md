@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.48 veröffentlicht / v1.0.49 lokale Testfassung, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.50 lokal, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,9 +17,22 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.48 / v1.0.49-dev)
+## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.50 lokal)
 
-- **Lokale Testfassung v1.0.49, 2026-12-19 (nicht veröffentlicht):** Im neuen
+- **Lokaler Stand v1.0.50, 2026-12-19 (nicht veröffentlicht):** Prozent-Badge
+  hing am rechten Rand des 122-px-Wrappers (Button nur 44 px) über leerer
+  Fläche; mit `pointer-events:none` traf ein Klick auf die Prozentanzeige den
+  Wrapper statt den Button → Abbruch-Abfrage erschien nicht. Badge sitzt jetzt
+  IM Button (`position:relative`, `pointer-events:auto`, Klick → `btn.click()`).
+  193.563 Bytes, SHA-256
+  `A6040CBD9CD70C67C88E26F796CECC9EB3CC252E380746349A82594E23CA16F8`;
+  151 Subtests grün in 10 Dateien (progress-badge 4). Reale Download-Prüfung
+  gegen echtes FileSystemWritableFileStream (OPFS-Picker statt nativem Dialog):
+  Video 4.651.994 B (1920×1080, 18,49 s), Bilder JPEG/PNG, 2 PNGs, GIF-MP4
+  31.431 B, Video 68.916.883 B; Badge-Klick (Maus) öffnet „Download abbrechen?“.
+  Details: `HANDOVER_v1.0.50.md`.
+
+- **v1.0.49, 2026-12-19 (veröffentlicht):** Im neuen
   X-DOM ist ein zitierter Tweet ein eigenes `<article>` innerhalb des äußeren
   Tweets (`data-slot="embedded-tweet-frame"`, ohne Aktionsleiste). Dessen
   Medien verwarfen `extractDomMedia`/`performanceHlsFromTweet`, weil das
