@@ -11,6 +11,7 @@ const vm=require('node:vm');
 const crypto=require('node:crypto');
 const source=require('node:fs').readFileSync(path.join(__dirname,'../xLoader.user.js'),'utf8');
 const functions=source.slice(source.indexOf('async function selectDownloadFile('),source.indexOf('function downloadUrl('));
+const earlyDom=source.slice(source.indexOf('function firstDomMediaExtension('),source.indexOf('async function onDownloadClick('));
 const click=source.slice(source.indexOf('function pruneTaskButtons('),source.indexOf('function normBase('))+
  source.slice(source.indexOf('async function onDownloadClick('),source.indexOf('// ============================ Button-Injektion'));
 function fixture(){
@@ -33,10 +34,10 @@ function fixture(){
 }
 function clickFixture({cached=true,all=false,picker=true,cancel=false,mergeError=false,pending=false,detail=false}={}){
  const f=fixture(),{context:c,state:s,file}=f;let accept;
- Object.assign(c,{location:{pathname:detail?'/author/status/123':'/home'},isMediaUrl(){return true},hlsUrl(){return false},mediaIdOf(url){const m=String(url).match(/(?:amplify_video|ext_tw_video|tweet_video)[^/]*\/([A-Za-z0-9_-]+)/);return m?m[1]:null},renderedTweetMedia(){return []},broadcastFromDom(){return null},saveAsMode:all?'all':'first',CONFIG:{progressBadgeMinBytes:5e6},runningDownloads:new WeakMap(),runningDownloadsByTweet:new Map(),showCancelPopup(){},closeCancelPopup(){},setBusy(b,v){b.disabled=v},getTweetId(){return '123'},getHandle(){return 'author'},sanitizeFilenamePart(v){return v},formatFilename(t,d){return '@'+d.handle+'_'+d.id+'_'+d.index+'.'+d.ext},getFilenameTemplate(){return ''},getCachedItems(){return cached?[{url:'first',ext:'mp4'}]:null},mediaCache:new Map(),prefetchSeen:new Set(),prefetchSeenAt:new Map(),setCachedItems(){},async loadItemsLive(){s.events.push('metadata');return {items:[{url:'first',ext:'mp4'}]}},async mergeDomItems(t,items){s.events.push('merge');if(mergeError)throw Error('merge');return [...items,{url:'second',ext:'png'}]},async downloadUrl(url,name,saveAs,onProgress){s.events.push({legacy:true,url,name,saveAs});if(c.__progressEvent&&onProgress)onProgress(c.__progressEvent)},hideProgress(){s.progress.push('hidden')},showProgress(b,value){s.progress.push(value)},flashError(b,msg){s.error=true;s.errorMessage=msg}});
- c.selectDownloadFile=async name=>{s.events.push('picker');if(cancel){const e=Error();e.name='AbortError';throw e}if(pending)return new Promise(r=>accept=r);return picker?file:null};
+ Object.assign(c,{location:{pathname:detail?'/author/status/123':'/home'},isMediaUrl(){return true},hlsUrl(){return false},mediaIdOf(url){const m=String(url).match(/(?:amplify_video|ext_tw_video|tweet_video)[^/]*\/([A-Za-z0-9_-]+)/);return m?m[1]:null},renderedTweetMedia(){return []},extractDomMedia(){return []},broadcastFromDom(){return null},saveAsMode:all?'all':'first',CONFIG:{progressBadgeMinBytes:5e6},runningDownloads:new WeakMap(),runningDownloadsByTweet:new Map(),showCancelPopup(){},closeCancelPopup(){},setBusy(b,v){b.disabled=v},getTweetId(){return '123'},getHandle(){return 'author'},sanitizeFilenamePart(v){return v},formatFilename(t,d){return '@'+d.handle+'_'+d.id+'_'+d.index+'.'+d.ext},getFilenameTemplate(){return ''},getCachedItems(){return cached?[{url:'first',ext:'mp4'}]:null},mediaCache:new Map(),prefetchSeen:new Set(),prefetchSeenAt:new Map(),setCachedItems(){},async loadItemsLive(){s.events.push('metadata');return {items:[{url:'first',ext:'mp4'}]}},async mergeDomItems(t,items){s.events.push('merge');if(mergeError)throw Error('merge');return [...items,{url:'second',ext:'png'}]},async downloadUrl(url,name,saveAs,onProgress){s.events.push({legacy:true,url,name,saveAs});if(c.__progressEvent&&onProgress)onProgress(c.__progressEvent)},hideProgress(){s.progress.push('hidden')},showProgress(b,value){s.progress.push(value)},flashError(b,msg){s.error=true;s.errorMessage=msg},extFromUrl(url){const m=/[?&]format=([a-z0-9]+)/i.exec(url)||/\.(mp4|gif|webp|png|jpe?g)(?:\?|#|$)/i.exec(url);return m?(m[1].toLowerCase()==='jpeg'?'jpg':m[1].toLowerCase()):'jpg'}});
+ c.selectDownloadFile=async name=>{s.events.push('picker');(s.pickerNames=s.pickerNames||[]).push(name);if(cancel){const e=Error();e.name='AbortError';throw e}if(pending)return new Promise(r=>accept=r);return picker?file:null};
  c.downloadSelectedFile=async(url,handle)=>{assert.equal(handle,file);s.events.push({selected:true,url})};
- vm.runInContext(click,c);return {...f,accept:()=>accept(file)};
+ vm.runInContext(earlyDom,c);vm.runInContext(click,c);return {...f,accept:()=>accept(file)};
 }
 test('picker uses native receiver, preserves name and starts no transfer',async()=>{const f=fixture();await f.context.selectDownloadFile('a.mp4');assert.deepEqual(f.state.events,['picker']);assert.equal(f.state.suggested,'a.mp4');assert.equal(f.state.requests,0)});
 test('missing File System Access API uses legacy fallback',async()=>{const f=fixture();f.context.window={};assert.equal(await f.context.selectDownloadFile('a'),null)});
@@ -74,6 +75,93 @@ test('rejected .mp4 picker keeps running with the correct extension',async()=>{
  assert.equal(legacy.length,1);
  assert.ok(/\.jpg$/.test(legacy[0].name),'GM_download nutzt die korrigierte Endung');
  assert.equal(btn.disabled,false);
+});
+test('firstDomMediaExtension erkennt Bild-, Video-/GIF-Poster und video.twimg.com synchron; Karten/Broadcast bleiben unsicher',()=>{
+ const f=clickFixture(),tweet={querySelectorAll(){return[]}};
+ f.context.hlsUrl=u=>/\.m3u8$/i.test(u);
+ const ext=urls=>{f.context.extractDomMedia=()=>urls;return f.context.firstDomMediaExtension(tweet)};
+ assert.equal(ext(['https://pbs.twimg.com/media/HZ?format=jpg&name=large']),'jpg');
+ assert.equal(ext(['https://pbs.twimg.com/media/HZ?format=png&name=large']),'png');
+ assert.equal(ext(['https://pbs.twimg.com/media/HZ?format=webp&name=large']),'webp');
+ assert.equal(ext(['https://pbs.twimg.com/amplify_video_thumb/1/img/x?format=webp&name=medium']),'mp4');
+ assert.equal(ext(['https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/x?format=jpg']),'mp4');
+ assert.equal(ext(['https://pbs.twimg.com/tweet_video_thumb/abc?format=jpg']),'mp4');
+ assert.equal(ext(['https://video.twimg.com/tweet_video/abc.mp4']),'mp4');
+ assert.equal(ext(['https://video.twimg.com/amplify_video/1/pl/abc.m3u8']),'mp4');
+ assert.equal(ext(['https://pbs.twimg.com/card_img/1/abc?format=jpg&name=small']),null);
+ assert.equal(ext(['https://video.pscp.tv/i/abc.m3u8']),null);
+ assert.equal(ext([]),null);
+ assert.equal(f.context.firstDomMediaExtension({}),null);
+});
+test('Cache-Miss Bild-zuerst: früher Picker schlägt .jpg vor und lädt Bild plus Video vollständig',async()=>{
+ const f=clickFixture({cached:false}),tweet={querySelectorAll(){return[]}};
+ const jpg={url:'https://pbs.twimg.com/media/HZ?format=jpg&name=orig',ext:'jpg'},mp4={url:'https://video.twimg.com/amplify_video/1/vid/1x1/a.mp4',ext:'mp4'};
+ f.context.extractDomMedia=()=>['https://pbs.twimg.com/media/HZ?format=jpg&name=large','https://pbs.twimg.com/amplify_video_thumb/1/img/x?format=webp&name=medium'];
+ f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[jpg,mp4]}};
+ f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
+ const btn={};await f.context.onDownloadClick(tweet,btn);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ assert.deepEqual(f.state.events.slice(0,3),['picker','metadata','merge']);
+ assert.equal(f.state.events.find(e=>e&&e.selected).url,jpg.url);
+ const legacy=f.state.events.filter(e=>e&&e.legacy);assert.equal(legacy.length,1);assert.equal(legacy[0].url,mp4.url);assert.equal(legacy[0].name,'@author_123_2.mp4');
+ assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
+});
+test('Cache-Miss Video-zuerst: früher Picker schlägt .mp4 vor und lädt Video plus Bild vollständig',async()=>{
+ const f=clickFixture({cached:false}),tweet={querySelectorAll(){return[]}};
+ const mp4={url:'https://video.twimg.com/amplify_video/1/vid/1x1/a.mp4',ext:'mp4'},jpg={url:'https://pbs.twimg.com/media/HZ?format=jpg&name=orig',ext:'jpg'};
+ f.context.extractDomMedia=()=>['https://pbs.twimg.com/amplify_video_thumb/1/img/x?format=webp&name=medium','https://pbs.twimg.com/media/HZ?format=jpg&name=large'];
+ f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[mp4,jpg]}};
+ f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
+ const btn={};await f.context.onDownloadClick(tweet,btn);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.mp4']);
+ assert.equal(f.state.events.find(e=>e&&e.selected).url,mp4.url);
+ const legacy=f.state.events.filter(e=>e&&e.legacy);assert.equal(legacy.length,1);assert.equal(legacy[0].url,jpg.url);assert.equal(legacy[0].name,'@author_123_2.jpg');
+ assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
+});
+test('Cache-Miss Einzelbild: früher Picker schlägt .jpg vor und schreibt das Bild in die gewählte Datei',async()=>{
+ const f=clickFixture({cached:false}),tweet={querySelectorAll(){return[]}};
+ const jpg={url:'https://pbs.twimg.com/media/HZ?format=jpg&name=orig',ext:'jpg'};
+ f.context.extractDomMedia=()=>['https://pbs.twimg.com/media/HZ?format=jpg&name=large'];
+ f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[jpg]}};
+ f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
+ const btn={};await f.context.onDownloadClick(tweet,btn);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ assert.equal(f.state.events.find(e=>e&&e.selected).url,jpg.url);
+ assert.equal(f.state.events.some(e=>e&&e.legacy),false);
+ assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
+});
+test('Cache-Miss GIF: früher Picker schlägt für tweet_video .mp4 vor und lädt den GIF-Stream',async()=>{
+ const f=clickFixture({cached:false}),tweet={querySelectorAll(){return[]}};
+ const gif={url:'https://video.twimg.com/tweet_video/HZ4ljt6boAEaJfD.mp4',ext:'mp4'};
+ f.context.extractDomMedia=()=>[gif.url];
+ f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[gif]}};
+ f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
+ const btn={};await f.context.onDownloadClick(tweet,btn);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.mp4']);
+ assert.equal(f.state.events.find(e=>e&&e.selected).url,gif.url);
+ assert.equal(f.state.events.some(e=>e&&e.legacy),false);
+ assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
+});
+test('Abbruch des frühen Speicherdialogs (Bild-zuerst) startet keine Metadaten, keinen Download und keinen Fallback',async()=>{
+ const f=clickFixture({cached:false,cancel:true}),tweet={querySelectorAll(){return[]}},btn={};
+ f.context.extractDomMedia=()=>['https://pbs.twimg.com/media/HZ?format=jpg&name=large'];
+ await f.context.onDownloadClick(tweet,btn);
+ assert.deepEqual(f.state.events,['picker']);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
+});
+test('Abweichende aufgelöste Reihenfolge: gewählte Bildendung wird bedient, kein zweiter Picker und kein Platzhalter',async()=>{
+ const f=clickFixture({cached:false}),tweet={querySelectorAll(){return[]}},btn={};
+ const jpg={url:'https://pbs.twimg.com/media/HZ?format=jpg&name=orig',ext:'jpg'},mp4={url:'https://video.twimg.com/amplify_video/1/vid/1x1/a.mp4',ext:'mp4'};
+ f.context.extractDomMedia=()=>['https://pbs.twimg.com/media/HZ?format=jpg&name=large'];
+ f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[mp4,jpg]}};
+ f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
+ await f.context.onDownloadClick(tweet,btn);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ assert.equal(f.state.events.filter(e=>e==='picker').length,1);
+ assert.equal(f.state.events.find(e=>e&&e.selected).url,jpg.url);
+ const legacy=f.state.events.filter(e=>e&&e.legacy);assert.equal(legacy.length,1);assert.equal(legacy[0].url,mp4.url);assert.equal(legacy[0].name,'@author_123_2.mp4');
+ assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
 });
 test('HEAD size probe supplies a missing stream total without downloading media',async()=>{
  const f=fixture();let options,size=0;

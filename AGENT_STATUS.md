@@ -21,6 +21,38 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: **v1.0.57 (lokale Testfassung, nicht veröffentlicht): falsche/verfrühte
+  Dateitypauswahl beseitigt, keine 0-Byte-Platzhalter mehr.**
+  - **Ursache:** v1.0.56 öffnete bei Cache-Miss pauschal einen `.mp4`-Picker, sobald
+    ein eigener Video-Player im Tweet lag – vor der Medienauflösung. Bei
+    `freiformation/2134203393883443357` ist das erste Medium ein JPEG; die
+    zurückgelassene `.mp4`-Auswahl blieb als 0-Byte-Datei liegen.
+  - **Fix:** `firstDomMediaExtension` (`xLoader.user.js:3411`) bestimmt synchron aus
+    der DOM-Reihenfolge die erste Endung (jpg/png/webp/gif für `pbs…/media/`;
+    mp4 für Video-/GIF-Poster und `video.twimg.com`; `card_img`/pscp bewusst nicht)
+    und öffnet nur damit den frühen Picker innerhalb der Benutzeraktivierung
+    (`3484`). Weicht die aufgelöste Reihenfolge ab, wird ein Medium mit passender
+    Endung zuerst verwendet (`3550–3572`); sonst bestehender GM_download-Fallback.
+    Dialogabbruch bleibt Abbruch ohne Download. **211.980 Bytes**, SHA-256
+    `6F8F994FFFEB9F8AC72FCD27B5F161A21E18848B893FE4E867A0E4B286C1241A`.
+  - **Tests:** `node --check` OK; **177/177** in 12 Dateien grün, `download-flow`
+    42→49 (+7: Endungsmatrix, Bild-zuerst, Video-zuerst, Einzelbild, GIF,
+    Dialogabbruch, abweichende Reihenfolge). [V]
+  - **Externer Chrome, finale v1.0.57, Profilkopie, echte native Dialoge, kein
+    Debug/Hook:** #15 Bild-zuerst → Dialog `@freiformation…_1.jpg`, 8/8 Medien
+    (3 JPEG + 5×4K-MP4), kein 0-Byte-Rest; #14 Video-zuerst → Dialog
+    `@InsidConflict…_1.mp4`, 4/4; Einzelbild oida 159.971 B (SHA `44CB6B77…`);
+    Einzelvideo Jonas 18.050.844 B (SHA `11E9BF70…`); 2 GIFs 436.881/318.742 B.
+    **16 Dateien** in `Ausgabe/dl-test-v1.0.57`, 0 Nullbyte, alle 10 MP4 komplett
+    + bis `ended`, alle 6 JPEG dekodiert, Hashes identisch mit v1.0.56-Referenzen.
+    Echter Dialogabbruch per Escape bei #15 und Jonas: `busy:null`, keine Datei,
+    kein Fallback, keine Reste in `E:\Downloads\!rar`. Profilkopie/Cookies/History
+    gelöscht, externer Chrome beendet. Details: `memory/HANDOVER_v1.0.57.md`. [V]
+  - **Offen:** Profiltest nur mit Kopie (nicht Original/Yandex); Playwright fängt
+    Dialoge weiter ab; `card_img`/Broadcast erhalten bewusst keinen frühen Picker;
+    bei komplett nicht auflösbarer Videoquelle bleibt der GM_download-Fallback
+    (keine nachträgliche Löschung bereits angelegter Dateien). [S]
+
 - 2026-12-19: **Normaler Browser, finale unveränderte v1.0.56 (externer Chrome,
   Profilkopie, echter nativer Speicherdialog, kein Playwright/Debug/Hook):**
   - **30 vorab festgelegte Videobeiträge:** **29 erfolgreich**, #18

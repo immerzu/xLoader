@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.56 lokal, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.57 lokal, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,23 +17,33 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.56 lokal)
+## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.57 lokal)
+
+- **Lokaler Stand v1.0.57, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
+  - **Frühe Dateitypauswahl an tatsächlicher Medienart/Reihenfolge:** v1.0.56 öffnete
+    bei Cache-Miss pauschal einen `.mp4`-Dialog, sobald ein eigener Video-Player im
+    Tweet lag. Bei `freiformation/2134203393883443357` (erstes Medium JPEG) blieb
+    dadurch eine leere `.mp4`-Platzhalterdatei zurück. v1.0.57: `firstDomMediaExtension`
+    (`xLoader.user.js:3411`) bestimmt synchron aus `extractDomMedia(tweet)[0]` die
+    Endung (Tweet-Foto jpg/png/webp/gif; Video-/GIF-Poster und video.twimg.com mp4;
+    `card_img`/pscp bewusst `null`) und öffnet nur damit den frühen Picker innerhalb
+    der transienten Benutzeraktivierung (`3484`). Weicht die später aufgelöste
+    Reihenfolge ab, wird ein Medium mit passender Endung nach vorn gezogen; fehlt
+    eines, bleibt der bisherige GM_download-Fallback. **211.980 Bytes**, SHA-256
+    `6F8F994FFFEB9F8AC72FCD27B5F161A21E18848B893FE4E867A0E4B286C1241A`;
+    **177/177 Tests** in 12 Dateien (`download-flow` 42→49; +7 Regressionen:
+    Endungsmatrix, Bild-zuerst, Video-zuerst, Einzelbild, GIF, Dialogabbruch,
+    abweichende Reihenfolge). Details: `HANDOVER_v1.0.57.md`.
+  - **Externer Chrome (finale v1.0.57, Profilkopie, echter Dialog, kein Debug/Hook):**
+    #15 Bild-zuerst zeigt jetzt `…_1.jpg`, 8/8 Medien (3 JPEG + 5×4K-MP4) ohne
+    0-Byte-Rest; #14 Video-zuerst 4/4 (2 MP4 + 2 JPEG); Einzelbild oida 159.971 B
+    SHA `44CB6B77…`; Einzelvideo Jonas 18.050.844 B SHA `11E9BF70…`; 2 GIF-MP4
+    436.881/318.742 B. 16 Dateien in `Ausgabe/dl-test-v1.0.57`, 0 Nullbyte, alle
+    10 MP4 komplett + bis `ended`, alle 6 JPEG dekodiert, alle Hashes identisch mit
+    v1.0.56-Referenzen. Echter Dialogabbruch (Escape) bei #15 und Jonas: `busy:null`,
+    keine Datei, kein Fallback, keine Reste in `E:\Downloads\!rar`.
 
 - **Lokaler Stand v1.0.56, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
-  - **Normaler Browser (externer Chrome mit Profilkopie, finale v1.0.56,
-    kein Debug/Hook, echte native Speicherdialoge):** 30 vorab festgelegte
-    Videobeiträge geprüft → **29 erfolgreich**, #18
-    (`Conflict_Radar/2134196542412148920`) extern HTTP 404/„Post nicht
-    gefunden“ (kein Produktfehler, kein Ersatz). 38 eindeutige Beitragsvideos +
-    10 Bilder geladen; Mehrfachmedien #12–#15 (2/3 Videos, 5 4K-Videos) und
-    große Videos (2,32 GB, 1,25 GB, 445 MB, 107 MB) vollständig. Regressionen
-    im externen Chrome: oida-Bild 159.971 B, 2 GIF-MP4 436.881/318.742 B
-    byteidentisch. Gesamt 52 Dateien in `Ausgabe/dl-test` (41 MP4, 11 JPEG);
-    alle MP4 `complete=true, bad=0`, per HTTP-Range bis `ended`; alle JPEG
-    per `<img>` dekodiert. 170/170 Tests grün. #15 hinterließ beim frühen
-    .mp4-Picker eine 0-B-Platzhalterdatei (danach 8/8 Medien geladen, Datei
-    von Hand entfernt) – offener UX-Nebeneffekt, keine Codeänderung.
-    Details: `HANDOVER_v1.0.56_externer-chrome.md`.
   - v1.0.54: `AbortError` mit `/intercept|abgefangen/i` (Playwright
     `Page.setInterceptFileChooserDialog`) gilt nicht mehr als Nutzerabbruch →
     Blob-Fallback; behebt JonasToegel/2134209499397304606 (18.050.844 B, SHA
@@ -57,8 +67,12 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
     entfernt). Alle vier + Jonas + 2 Shinsho per HTTP-Range bis `ended`.
   - Regressionen: oida-Bild 159.971 B (SHA `44CB6B77…`), 2 GIFs 436.881 B /
     318.742 B – unverändert. Details: `HANDOVER_v1.0.56.md`.
-  - Tab-Verlust der Vorserie nicht mit Crash-Log belegt; Speicherdruck
-    (bis 6,1 GB WS bei 2,32 GB) plausibel; mit v1.0.56 einzeln kein Absturz.
+  - Normaler Browser (externer Chrome, Profilkopie, finale v1.0.56, kein Debug/Hook):
+    30 vorab festgelegte Beiträge → 29 erfolgreich, #18
+    (`Conflict_Radar/2134196542412148920`) extern HTTP 404; 52 Dateien in
+    `Ausgabe/dl-test` (41 MP4/11 JPEG), alle MP4 komplett und bis `ended`, alle
+    JPEG dekodiert. #15 hinterließ beim frühen `.mp4`-Picker eine 0-Byte-Datei
+    (mit v1.0.57 behoben). Details: `HANDOVER_v1.0.56_externer-chrome.md`.
 
 - **Lokaler Stand v1.0.53, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
   HLS-/Broadcast-Downloads hingen zwingend an `showSaveFilePicker`

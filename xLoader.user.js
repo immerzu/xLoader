@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.56
+// @version      1.0.57
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,23 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.57 (keine falsche/verfrühte Dateitypauswahl mehr)
+ *  - Gemischte Beiträge mit Bild als erstem Medium (belegt:
+ *    freiformation/2134203393883443357) öffneten bei Cache-Miss einen
+ *    .mp4-Dialog, obwohl das erste Medium ein JPEG war. Nach dem Speichern
+ *    blieb eine leere Platzhalterdatei zurück, weil die Auswahl verworfen
+ *    wurde. Ursache: pauschale ownPlayers-Erkennung vor der Medienauflösung.
+ *  - Neu: firstDomMediaExtension leitet synchron aus der DOM-Reihenfolge die
+ *    Endung des ersten Mediums ab (Tweet-Foto jpg/png/webp/gif, Video-/GIF-
+ *    Poster und video.twimg.com-Streams mp4). Nur dann öffnet der frühe
+ *    Picker (weiterhin innerhalb der transienten Benutzeraktivierung); ohne
+ *    sichere Erkennung bleibt er aus und der bestehende GM_download-Weg
+ *    übernimmt. Weicht die spätere Medienreihenfolge ab, wird ein Medium mit
+ *    passender Endung zuerst verwendet; fehlt eines, greift GM_download mit
+ *    korrigierter Endung. Abbruch des Dialogs bleibt Abbruch ohne Download.
+ *  - Tests: +7 download-flow-Regressionen (Bild-zuerst, Video-zuerst, Bild,
+ *    GIF, Abbruch, abweichende Reihenfolge, Endungserkennung).
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.56 (grosse Videos ohne RAM-Puffer: temporaere OPFS-Datei)
  *  - Auch Blob-Teile (v1.0.55) liessen den Chromium-Browser-Prozess mit der
  *    Dateigroesse wachsen (Messung MarioNawfal/2133683914808168921,
@@ -3382,6 +3399,39 @@
     }
 
     /**
+     * Bestimmt synchron aus der DOM-Medienreihenfolge die Endung des ersten
+     * Mediums, bevor der Speicherdialog geöffnet wird. Der Picker darf nur
+     * innerhalb der transienten Benutzeraktivierung aufgerufen werden; die
+     * Endung muss deshalb schon vor dem asynchronen Metadatenabruf feststehen.
+     * Konservativ: Tweet-Fotos (media) liefern ihre Bildendung, Video-/GIF-
+     * Poster und video.twimg.com-Streams liefern mp4. Karten- oder
+     * Broadcast-Medien (z. B. card_img, pscp) sind hier absichtlich nicht
+     * enthalten und fallen in den normalen Weg ohne verfrühten Dialog.
+     */
+    function firstDomMediaExtension(tweet) {
+        if (!tweet || typeof tweet.querySelectorAll !== 'function') return null;
+        var urls;
+        try { urls = extractDomMedia(tweet); } catch (e) { return null; }
+        if (!urls || !urls.length) return null;
+        var url = urls[0], parsed;
+        try { parsed = new URL(url); } catch (e) { return null; }
+        if (parsed.protocol !== 'https:') return null;
+        if (parsed.hostname === 'pbs.twimg.com') {
+            if (/^\/(?:amplify_video_thumb|ext_tw_video_thumb|tweet_video_thumb)\//.test(parsed.pathname)) return 'mp4';
+            if (/^\/media\//.test(parsed.pathname)) {
+                var ext = String(extFromUrl(url) || '').toLowerCase();
+                if (ext === 'jpeg') ext = 'jpg';
+                return /^(?:jpg|png|webp|gif)$/.test(ext) ? ext : null;
+            }
+            return null;
+        }
+        if (parsed.hostname === 'video.twimg.com') {
+            return (isProgressiveVideoUrl(url) || hlsUrl(url)) ? 'mp4' : null;
+        }
+        return null;
+    }
+
+    /**
      * Klick-Fluss: 1) Cache prüfen (Treffer -> sofortiger Download, kein
      * API-Call). 2) Cache-Miss -> Live-Fallback. 3) DOM-Poster/Standbilder
      * genau einmal ergänzen. 4) Download pro Medium mit saveAs nach Modus.
@@ -3425,15 +3475,18 @@
             var domBroadcast = broadcastFromDom(tweet);
             if ((!cached || !cached.length) && domBroadcast) cached = [domBroadcast];
             if ((!cached || !cached.length) && tweet.querySelectorAll) {
-                var ownPlayers = tweet.querySelectorAll('video, [data-testid="videoPlayer"], [data-testid="videoComponent"]');
-                for (var pv = 0; pv < ownPlayers.length; pv++) {
-                    if (!elementBelongsToTweet(ownPlayers[pv], tweet)) continue;
-                    if (!playerBelongsToTweet(ownPlayers[pv], tweetId)) continue;
+                // Keinen pauschalen .mp4-Dialog mehr öffnen: Die tatsächliche
+                // Medienreihenfolge kann mit einem Foto beginnen (#15). Die
+                // synchron erkennbare erste DOM-Endung verhindert, dass
+                // showSaveFilePicker eine falsche 0-Byte-Datei anlegt. Ohne
+                // sichere Erkennung bleibt der Dialog aus; nach dem
+                // Metadatenabruf greift dann der bestehende GM_download-Weg.
+                var earlyExt = firstDomMediaExtension(tweet);
+                if (earlyExt) {
                     selectedFilename = sanitizeFilenamePart(formatFilename(getFilenameTemplate(), {
-                        handle: handle, id: tweetId, index: 1, ext: 'mp4'
+                        handle: handle, id: tweetId, index: 1, ext: earlyExt
                     }));
                     selectedFile = await selectDownloadFile(selectedFilename);
-                    break;
                 }
             }
             if (cached && cached.length) {
@@ -3487,15 +3540,37 @@
             // sonst fehlen Medien, die die API (bzw. der Prefetch) nicht liefert.
             items = await mergeDomItems(tweet, items, task.signal);
             ensureNotCancelled(task.signal);
-            if (selectedFile && items.length && items[0].ext !== 'mp4' && selectedFilename && /\.mp4$/i.test(selectedFilename)) {
-                // Die früh gewählte .mp4-Datei passt nicht zum ersten Medium
-                // (z. B. Poster eines zitierten Tweets). Die leere Zieldatei
-                // nicht weiterverwenden und den Lauf nicht abbrechen: ohne
-                // Dateiauswahl übernimmt GM_download den korrekten Namen.
-                log.warn('Dateiauswahl (.mp4) passt nicht zum Medium (' + items[0].ext + '); verwende GM_download.');
-                selectedFile = null;
-                selectedFilename = null;
-                pickerRejected = true;
+            if (selectedFile && items.length && selectedFilename) {
+                // Die früh gewählte Endung muss zum ersten Medium passen.
+                // Falls die aufgelöste Reihenfolge anders beginnt, ein Medium
+                // mit passender Endung zuerst verwenden (keine Datei mit
+                // falscher Endung schreiben); existiert keines, den leeren
+                // Picker-Rest verwerfen und GM_download mit korrigierter
+                // Endung übernehmen.
+                var pickedExt = (String(selectedFilename).match(/\.([a-z0-9]+)$/i) || [null, ''])[1].toLowerCase();
+                if (pickedExt === 'jpeg') pickedExt = 'jpg';
+                var firstExt = String(items[0].ext || '').toLowerCase();
+                if (firstExt === 'jpeg') firstExt = 'jpg';
+                if (pickedExt && firstExt !== pickedExt) {
+                    var matchIndex = -1;
+                    for (var mi = 0; mi < items.length; mi++) {
+                        var candidateExt = String(items[mi].ext || '').toLowerCase();
+                        if (candidateExt === 'jpeg') candidateExt = 'jpg';
+                        if (candidateExt === pickedExt) { matchIndex = mi; break; }
+                    }
+                    if (matchIndex > 0) {
+                        var matchedItem = items.splice(matchIndex, 1)[0];
+                        items.unshift(matchedItem);
+                        log.info('Dateiauswahl (.' + pickedExt + ') passt zu Medium ' + (matchIndex + 1) +
+                            '; verwende es zuerst.');
+                    } else {
+                        log.warn('Dateiauswahl (.' + pickedExt + ') passt nicht zum Medium (' + firstExt +
+                            '); verwende GM_download.');
+                        selectedFile = null;
+                        selectedFilename = null;
+                        pickerRejected = true;
+                    }
+                }
             }
 
             ensureNotCancelled(task.signal);
@@ -3967,7 +4042,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.56 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.57 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {
