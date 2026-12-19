@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.46
+// @version      1.0.48
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,27 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.48 (HLS-Segmente mit mehreren moof/mdat-Paaren)
+ *  - X-Web-HLS-Segmente enthalten bei Keyframe-Wechseln mehrere moof/mdat-
+ *    Paare (styp + moof + mdat + moof + mdat). mp4ValidateFragment verlangte
+ *    genau EIN moof und brach mit "HLS: unvollstaendiges MP4-Medienfragment"
+ *    ab — der in v1.0.47 eingefuehrte HLS-Download scheiterte nach wenigen
+ *    Segmenten. Jetzt werden alle Paare validiert (Track-IDs, Zeiten,
+ *    Sample-Anzahl ueber alle mdats); decodeTime ist das Minimum.
+ * ---------------------------------------------------------------------------
+ * xLoader v1.0.47 (Videoquellen ohne Medien-API: Player starten + HLS)
+ *  - X hat cdn.syndication.twimg.com/tweet-result abgeschaltet (HTTP 403 fuer
+ *    alle Tweets, auch ohne Token). Das neue X-Web liefert Videos nur noch
+ *    als HLS (.m3u8-Playlist + .m4s-Segmente) statt direkter MP4-URLs.
+ *  - resolvePosterVideoUrls startet die Wiedergabe ueber den sichtbaren
+ *    Abspielen-Button der Video-Gruppe (<video>.click() bewirkt nichts) und
+ *    findet im Performance-Buffer auch HLS: bevorzugt die Master-Playlist
+ *    .../pl/<id>.m3u8 (enthaelt die getrennte Audiospur), sonst die
+ *    Video-Variante .../pl/avc1/...; reine Audiospuren werden ignoriert.
+ *  - performanceHlsFromTweet waehlt ebenso Master vor Variante.
+ *  - Live-Token-Retry nur noch bei 401/403 (der tote 404-Endpunkt wird nicht
+ *    mehr sinnlos wiederholt).
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.46 (Button nie im Video-Overlay)
  *  - findActionBar schliesst Video-Gruppen aus (enthalten video bzw.
  *    data-press-control) und nimmt als Fallback die LETZTE Gruppe mit
@@ -738,30 +759,36 @@
         var boxes = mp4Boxes(bytes);
         var moofs = boxes.filter(function (b) { return b.type === 'moof'; });
         var mdats = boxes.filter(function (b) { return b.type === 'mdat'; });
-        if (moofs.length !== 1 || !mdats.length || !mdats.some(function (b) { return b.end - b.start > b.head; }))
+        // X-Web packt bei Keyframe-Wechseln mehrere moof/mdat-Paare in EIN
+        // Segment (z. B. styp + moof + mdat + moof + mdat). Ein Segment braucht
+        // mindestens ein Paar; jedes moof braucht ein mdat.
+        if (!moofs.length || !mdats.length || mdats.length < moofs.length ||
+            !mdats.some(function (b) { return b.end - b.start > b.head; }))
             throw new Error('HLS: unvollständiges MP4-Medienfragment');
         var mediaBytes = mdats.reduce(function (sum, b) { return sum + b.end - b.start - b.head; }, 0);
-        var trafs = mp4Children(bytes, moofs[0]).filter(function (b) { return b.type === 'traf'; });
-        if (!trafs.length) throw new Error('HLS: Fragment ohne Track');
+        var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         var sampleCount = 0, decodeTimes = [];
-        trafs.forEach(function (traf) {
-            var parts = mp4Children(bytes, traf);
-            var tfhd = parts.find(function (b) { return b.type === 'tfhd'; });
-            var tfdt = parts.find(function (b) { return b.type === 'tfdt'; });
-            var truns = parts.filter(function (b) { return b.type === 'trun'; });
-            if (!tfhd || !tfdt || !truns.length) throw new Error('HLS: Fragment ohne tfhd/tfdt/trun');
-            var id = mp4GetId(bytes, tfhd, 12);
-            if (allowedIds.indexOf(id) === -1) throw new Error('HLS: unbekannte Fragment-Track-ID');
-            var tfdtView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-            var version = bytes[tfdt.start + 8];
-            var time = version === 1 ? tfdtView.getUint32(tfdt.start + 12) * 4294967296 +
-                tfdtView.getUint32(tfdt.start + 16) : tfdtView.getUint32(tfdt.start + 12);
-            if (!Number.isSafeInteger(time) || time < 0) throw new Error('HLS: ungültige Fragmentzeit');
-            decodeTimes.push(time);
-            truns.forEach(function (trun) {
-                var count = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(trun.start + 12);
-                if (!count) throw new Error('HLS: Fragment ohne Samples');
-                sampleCount += count;
+        moofs.forEach(function (moof) {
+            var trafs = mp4Children(bytes, moof).filter(function (b) { return b.type === 'traf'; });
+            if (!trafs.length) throw new Error('HLS: Fragment ohne Track');
+            trafs.forEach(function (traf) {
+                var parts = mp4Children(bytes, traf);
+                var tfhd = parts.find(function (b) { return b.type === 'tfhd'; });
+                var tfdt = parts.find(function (b) { return b.type === 'tfdt'; });
+                var truns = parts.filter(function (b) { return b.type === 'trun'; });
+                if (!tfhd || !tfdt || !truns.length) throw new Error('HLS: Fragment ohne tfhd/tfdt/trun');
+                var id = mp4GetId(bytes, tfhd, 12);
+                if (allowedIds.indexOf(id) === -1) throw new Error('HLS: unbekannte Fragment-Track-ID');
+                var version = bytes[tfdt.start + 8];
+                var time = version === 1 ? view.getUint32(tfdt.start + 12) * 4294967296 +
+                    view.getUint32(tfdt.start + 16) : view.getUint32(tfdt.start + 12);
+                if (!Number.isSafeInteger(time) || time < 0) throw new Error('HLS: ungültige Fragmentzeit');
+                decodeTimes.push(time);
+                truns.forEach(function (trun) {
+                    var count = view.getUint32(trun.start + 12);
+                    if (!count) throw new Error('HLS: Fragment ohne Samples');
+                    sampleCount += count;
+                });
             });
         });
         if (!sampleCount) throw new Error('HLS: Fragment ohne Samples');
@@ -1942,7 +1969,8 @@
     function failPrefetch(tweetId, reason, status, generation) {
         generation = generation == null ? cacheGeneration : generation;
         if (generation !== cacheGeneration) return;
-        if (status === 401 || status === 403 || status === 429) {
+        // 404 (abgeschalteter Endpunkt) wird durch Wiederholung ebenfalls nicht besser.
+        if (status === 401 || status === 403 || status === 404 || status === 429) {
             prefetchRetries.delete(tweetId);
             prefetchSeen.delete(tweetId);
             prefetchSeenAt.delete(tweetId);
@@ -2765,6 +2793,57 @@
      * verwarf jedes clearResourceTimings() die bereits geladenen Einträge der
      * vorherigen Poster. Die Wiedergabe wird in jedem Fall wieder gestoppt.
      */
+    function hlsMasterPlaylistUrl(url) {
+        try { return hlsUrl(url) && /\/pl\/[^\/]+\.m3u8$/i.test(new URL(url).pathname); } catch (e) { return false; }
+    }
+    function hlsVideoVariantUrl(url) {
+        try {
+            var p = new URL(url).pathname;
+            return hlsUrl(url) && /\/pl\/[^\/]+\/[^\/]+\/[^\/]+\.m3u8$/i.test(p) && !/\/pl\/mp4a\//i.test(p);
+        } catch (e) { return false; }
+    }
+    /**
+     * Sucht im Performance-Buffer Videoquellen einer Media-ID: progressive MP4
+     * (altes Frontend) oder HLS (neues X-Web liefert Master-Playlist
+     * .../pl/<id>.m3u8 und Varianten .../pl/avc1/<aufloesung>/<id>.m3u8 statt
+     * einer direkten MP4). Reine Audiospuren (.../pl/mp4a/...) werden ignoriert.
+     */
+    function collectVideoSourcesMap() {
+        var map = {};
+        if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return map;
+        var entries = performance.getEntriesByType('resource');
+        for (var i = 0; i < entries.length; i++) {
+            var u = entries[i] && entries[i].name;
+            if (!u) continue;
+            var id = mediaIdOf(u);
+            if (!id) continue;
+            var slot = map[id] || (map[id] = { progressive: null, master: null, variant: null });
+            if (!slot.progressive && isProgressiveVideoUrl(u)) { slot.progressive = u; continue; }
+            if (!hlsUrl(u)) continue;
+            if (hlsMasterPlaylistUrl(u)) { if (!slot.master) slot.master = u; }
+            else if (hlsVideoVariantUrl(u)) { if (!slot.variant) slot.variant = u; }
+        }
+        return map;
+    }
+    function findVideoSourcesInPerformance(mediaId) {
+        var map = collectVideoSourcesMap();
+        var slot = (mediaId && map[mediaId]) || null;
+        return slot || { progressive: null, master: null, variant: null };
+    }
+    function clickVideoPlayerToPlay(player) {
+        if (!player) return false;
+        if (player.tagName === 'VIDEO') {
+            // Neues X-Web-Frontend: <video>.click() startet nichts. Der sichtbare
+            // Abspielen-Button in der Video-Gruppe startet die Wiedergabe und
+            // fuellt den Performance-Buffer mit der HLS-Playlist.
+            var group = player.closest ? player.closest('div[role="group"]') : null;
+            var playBtn = group ? group.querySelector('button:not([aria-hidden="true"])') : null;
+            if (playBtn) { playBtn.click(); return true; }
+        }
+        player.click();
+        return true;
+    }
+
     async function resolvePosterVideoUrls(tweet, mediaIds, signal) {
         var targets = [];
         for (var i = 0; i < mediaIds.length; i++) {
@@ -2797,21 +2876,17 @@
 
         try {
             ensureNotCancelled(signal);
-            var initialEntries = performance.getEntriesByType('resource');
-            for (var ie = initialEntries.length - 1; ie >= 0; ie--) {
-                var initialUrl = initialEntries[ie].name;
-                if (!isProgressiveVideoUrl(initialUrl)) continue;
-                var initialId = mediaIdOf(initialUrl);
-                for (var it = 0; it < targets.length; it++) {
-                    if (!targets[it].url && initialId === targets[it].id) targets[it].url = initialUrl;
-                }
+            var preMap = collectVideoSourcesMap();
+            for (var it = 0; it < targets.length; it++) {
+                if (targets[it].url) continue;
+                var pre = preMap[targets[it].id];
+                targets[it].url = pre ? (pre.progressive || pre.master || pre.variant) : null;
             }
             for (var c = 0; c < targets.length; c++) {
                 // Ein laufender Player lädt bereits selbst. Ein Klick würde ihn
                 // pausieren und kann genau die gesuchte Netzwerkquelle verlieren.
                 if (!targets[c].url && !targets[c].wasPlaying) {
-                    targets[c].player.click();
-                    targets[c].startedByResolver = true;
+                    targets[c].startedByResolver = clickVideoPlayerToPlay(targets[c].player);
                 }
             }
 
@@ -2819,20 +2894,28 @@
             var open = targets.filter(function (target) { return !target.url; }).length;
             while (open > 0 && Date.now() < deadline) {
                 ensureNotCancelled(signal);
-                var entries = performance.getEntriesByType('resource');
-                for (var e = 0; e < entries.length; e++) {
-                    var u = entries[e].name;
-                    if (!isProgressiveVideoUrl(u)) continue;
-                    for (var t = 0; t < targets.length; t++) {
-                        if (!targets[t].url && mediaIdOf(u) === targets[t].id) {
-                            targets[t].url = u;
-                            open--;
-                        }
+                var roundMap = collectVideoSourcesMap();
+                for (var t = 0; t < targets.length; t++) {
+                    if (targets[t].url) continue;
+                    var found = roundMap[targets[t].id];
+                    var pick = found ? (found.progressive || found.master) : null;
+                    if (pick) {
+                        targets[t].url = pick;
+                        open--;
                     }
                 }
                 if (open > 0) {
-                    await abortableDelay(300, signal);
+                    await abortableDelay(250, signal);
                 }
+            }
+            // Erst nach der Deadline auf die Video-Variante ausweichen (ohne
+            // Master-Playlist fehlt die getrennte Audiospur).
+            var lateMap = null;
+            for (var tt = 0; tt < targets.length; tt++) {
+                if (targets[tt].url) continue;
+                if (!lateMap) lateMap = collectVideoSourcesMap();
+                var late = lateMap[targets[tt].id];
+                if (late && late.variant) targets[tt].url = late.variant;
             }
         } catch (e) { /* Stille ignorieren — Poster bleibt dann Bild-Notnagel */ } finally {
             // Nur vom Resolver gestartete Wiedergaben wieder anhalten. Bereits
@@ -2893,14 +2976,14 @@
             var unique = Array.from(new Set(pscpUrls));
             return unique.length === 1 ? [{ url: unique[0], ext: 'ts', hls: true, broadcast: true }] : [];
         }
-        var found = [], entries = performance.getEntriesByType('resource');
-        for (var k = entries.length - 1; k >= 0; k--) {
-            var url = entries[k].name, mediaId = mediaIdOf(url);
-            if (hlsUrl(url) && mediaId && ids.has(mediaId)) {
-                found.push({ url: url, ext: 'mp4', hls: true });
-                ids.delete(mediaId);
-            }
-        }
+        var found = [];
+        var sourcesMap = collectVideoSourcesMap();
+        ids.forEach(function (mediaId) {
+            var sources = sourcesMap[mediaId];
+            if (!sources) return;
+            var pick = sources.master || sources.variant;
+            if (pick) found.push({ url: pick, ext: 'mp4', hls: true });
+        });
         return found;
     }
 
@@ -3000,7 +3083,9 @@
         // Live-Token-Retry auch bei bereits gecachtem (möglicherweise veraltetem)
         // Token versuchen — X.com rotiert diese Tokens regelmäßig; ein stale
         // Token würde sonst jeden 401-Fall blockieren (Videos/GIFs brechen).
-        if (!items.length && apiStatus !== 429 && (apiFailed || !liveToken)) {
+        // Live-Token-Retry nur bei echten Auth-Fehlern (401/403) der API; ein
+        // abgeschalteter Endpunkt (404) wird durch keinen Token wiederbelebt.
+        if (!items.length && (apiStatus === 401 || apiStatus === 403)) {
             log.info('Versuche Live-Bearer-Token-Retry …');
             try {
                 var token = await fetchLiveBearerToken(signal);
@@ -3581,7 +3666,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.46 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.48 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

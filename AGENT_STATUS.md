@@ -21,6 +21,30 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: „lädt Video immer noch nicht“ (v1.0.47) analysiert: End-to-End
+  mit Debug-Hook im Browser nachgestellt. `downloadHlsFile` scheiterte nach
+  6/114 Fragmenten an `mp4ValidateFragment` (verlangte genau 1 moof);
+  X-Web-Segmente enthalten bei Keyframe-Wechseln zwei moof/mdat-Paare (z. B.
+  `PAs7nRHjIIfx6_ye.m4s`: styp+moof+mdat+moof+mdat). v1.0.48 validiert alle
+  Paare (decodeTime = Minimum). 5 neue `hls-fragment`-Tests, gesamt 146 grün.
+  End-to-End im Browser: `hlsResolve` 57+57 Segmente; `downloadHlsFile` done,
+  115 Writes, 22.356.150 Bytes, 100 %. Finale 1.0.48 (190.312 Bytes, SHA-256
+  `24B7EC36B0985B52A0F072B955AE172A6FD1CC77EB67B1EF22159950F3CDE10A`) im Profil
+  installiert (Debug-Hook entfernt); nicht veröffentlicht. [V]
+- 2026-12-19: „Keine Quelle“ auf `maikpi70/status/2133781492044370192` (Video)
+  analysiert: `cdn.syndication.twimg.com/tweet-result` liefert jetzt generell
+  HTTP 403 (auch andere Tweets, auch ohne Token); alte API 404. Das neue X-Web
+  liefert Videos nur noch als HLS (Master-Playlist `.../pl/<id>.m3u8`,
+  Varianten `/pl/avc1/…`, Audio `/pl/mp4a/…`, Segmente `.m4s`). v1.0.46 rief
+  `<video>.click()` auf (wirkungslos) und suchte nur progressive MP4s. [V]
+- 2026-12-19: v1.0.47 gebaut (189.411 Bytes, SHA-256
+  `D71E323BA36946C1298CCA47F7612CE88BBDF3322510EDB17D978ED1914D1996`):
+  Play-Button der Video-Gruppe klicken, HLS-Quellen im Performance-Buffer
+  finden (Master vor Variante, Audiospur ignoriert), `performanceHlsFromTweet`
+  bevorzugt Master, Token-Retry nur 401/403, kein Prefetch-Retry bei 404.
+  5 neue Tests (`hls-sources`), gesamt 141 grün. Im Profil installiert; im
+  Browser belegt: Play-Button (48 px) startet Wiedergabe, Master-Playlist im
+  Buffer, Master per HTTP 200 gelesen. Nicht veröffentlicht. [V]
 - 2026-12-18: v1.0.46 auf Auftrag veröffentlicht: Commit `0c85a05` auf `main`,
   Tag `v1.0.46`, GitHub-Release (Asset 185.579 Bytes, Hash = Quelle),
   GitHub-Raw byteidentisch, Greasy Fork 1.0.46 inhaltlich identisch
@@ -105,9 +129,13 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- Nutzer muss v1.0.46 im Yandex installieren und den Video-Klick bestätigen
-  (Klick aufs Vorschaubild spielt ab, Download nur über den Button).
-- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
+- v1.0.48 ist lokale Testfassung; Veröffentlichung (Commit, Tag, Release,
+  Greasy-Fork-Sync) nur auf Auftrag. Nutzer muss in Yandex bestätigen; nativer
+  Speichern-Dialog im Playwright-Profil nicht bedienbar (End-to-End gegen
+  Mock-Writable geprüft: 22,3 MB, 114 Fragmente, 100 %).
+- Uncommittet: `xLoader.user.js` (1.0.48), `tests/hls-sources.test.cjs`,
+  `tests/hls-fragment.test.cjs`, Doku; außerdem `xcodex-costs.user.js` (fremd,
+  nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)
