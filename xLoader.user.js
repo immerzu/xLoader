@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.51
+// @version      1.0.52
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,17 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.52 (Download-Button bleibt nach X-Re-Render klickbar)
+ *  - X ersetzt die Aktionsleiste beim Re-Rendern (z. B. nach dem Laden von
+ *    Video-Medien oder beim Scrollen) durch eine Kopie. Die Kopie traegt
+ *    weiter data-xloader, hat aber keinen Event-Listener mehr; processTweet
+ *    sah sie als "existingButton" und band keinen neuen Klick-Handler.
+ *    Klicks auf den sichtbaren Button (auch echte Mausklicks) liefen
+ *    dadurch wirkungslos ins Leere. Neu: Ein einmaliger Capture-Listener
+ *    auf document faengt jeden Klick auf button[data-xloader] ab, findet
+ *    den Tweet ueber closest() und startet onDownloadClick. Der bisherige
+ *    direkte Button-Listener entfaellt (keine Doppelausloesung).
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.51 (Engagement-Leiste ohne role="group" in der Timeline)
  *  - In der Timeline rendert X die Engagement-Leiste (Antworten/Repost/
  *    Gefaellt mir/Lesezeichen/Teilen) ohne role="group" und ohne aria-label;
@@ -3492,6 +3503,27 @@
         return null;
     }
 
+    /**
+     * Klick auf einen xLoader-Button in der Capture-Phase abfangen. Der
+     * frueher direkte Listener am Button ging verloren, sobald X die
+     * Aktionsleiste neu renderte und den Button als Kopie (ohne Listener)
+     * weiterverwendete. Der Listener auf document bleibt davon unberuehrt
+     * und findet den Tweet ueber closest().
+     */
+    function handleXLoaderClickCapture(ev) {
+        var target = ev && ev.target;
+        if (!target) return;
+        var el = target.closest ? target : (target.parentElement || null);
+        var btn = el && el.closest ? el.closest('button[' + CONFIG.btnAttribute + ']') : null;
+        if (!btn) return;
+        if (btn.closest && btn.closest('[data-slot="embedded-tweet-frame"]')) return;
+        var tweet = btn.closest ? btn.closest(CONFIG.tweetSelector) : null;
+        if (!tweet) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        onDownloadClick(tweet, btn);
+    }
+
     function createButton(tweet) {
         var actionBar = findActionBar(tweet);
         if (!actionBar) return null;
@@ -3547,12 +3579,8 @@
         if (clone !== btn) clone.classList.add('xloader-wrap');
         btn.classList.add('xloader-btn');
 
-        btn.addEventListener('click', function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            onDownloadClick(tweet, btn);
-        });
-
+        // Klicks behandelt handleXLoaderClickCapture (Capture-Listener auf
+        // document) — ueberlebt X-Re-Render und geklonte Buttons.
         actionBar.appendChild(clone);
         var activeTask = runningDownloadsByTweet.get(getTweetId(tweet));
         if (activeTask) bindRunningDownloadButton(activeTask, btn);
@@ -3715,6 +3743,9 @@
     function init() {
         GM_addStyle(CSS);
         setupMenu();
+        // Einmalig auf document (Capture): findet auch geklonte Buttons, die
+        // durch X-Re-Render ihren direkten Listener verloren haben.
+        document.addEventListener('click', handleXLoaderClickCapture, true);
         scanInitial();
 
         var observer = new MutationObserver(function (mutations) {
@@ -3743,7 +3774,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.51 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.52 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

@@ -72,7 +72,9 @@ MP4-Boxen ftyp/moov/mdat). OPFS-Testdateien nach der Prüfung entfernt.
 | 19 | x.com/zombieketamine/status/2134182289374589270 | GIF | 1 | 1 | 31.431 B MP4, 200×200, 2,26 s, SHA `4e4fbd76…` | ✓ |
 | 20 | x.com/yeodangjeodang/status/2134184767528518070 | 2 GIFs | 2 | 2 | 436.881 B MP4 800×744, 3,5 s (OPFS) + GM 318.742 B MP4 ftyp/moov/mdat | ✓ |
 
-**Erfolgsquote: 20/20 Beiträge, 22/22 erwartete Medien erfolgreich.**
+**Erfolgsquote: 20/20 Beiträge, 23/23 erwartete Medien erfolgreich.**
+(Korrektur 2026-12-19: Die frühere Summenzeile „22/22“ war ein Rechenfehler;
+18×1 + 3 + 2 = 23 Medien. Siehe `HANDOVER_v1.0.52.md` Abschnitt 1.)
 
 ### Externes Hindernis (dokumentiert, nicht gewertet)
 

@@ -21,6 +21,31 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: **v1.0.52 (lokaler Stand, nicht veröffentlicht): toter
+  Klon-Button nach X-Re-Render behoben.** Belegt mit v1.0.51: X ersetzt die
+  Aktionsleiste durch eine Kopie des Buttons (`data-xloader` bleibt, Listener
+  weg); `processTweet` hielt die Kopie für `existingButton`, Klicks blieben
+  wirkungslos (SHomburg/…2134177829084356950, fz_yuiwazurai/…2134193627106783422;
+  DOM-Trace: id 8 um 107,9 s ohne xLoader-Log). Fix: Capture-Listener
+  `handleXLoaderClickCapture` auf `document` (in `init` registriert), direkter
+  Button-Listener entfernt. 197.064 Bytes, SHA-256
+  `BDF6FB3352E96CA261193244456812B3C5A54A3996876616E76703CF7490CB72`;
+  161 Subtests grün in 11 Dateien (button-click 7 neu). Debug-Kopie 1.0.52.2–4:
+  Klick → Capture → `onDownloadClick` → `picker start @SHomburg_…_1.mp4
+  active=true` bzw. `@fz_yuiwazurai_…_1.mp4 active=true` → `AbortError`
+  „Intercepted by Page.setInterceptFileChooserDialog()“. **Regulärer
+  Speicherdialog in Playwright nicht erreichbar; Dialog-Download nicht
+  bestätigt, manuelle Prüfung in `HANDOVER_v1.0.52.md` Abschnitt 5.**
+  Finale 1.0.52 im Profil, Debug gelöscht. [V]
+- 2026-12-19: **Widerspruch 22/23 Medien geklärt:** Die 20-Beiträge-Tabelle
+  enthält 23 Medien (18×1 + hota_pachi 3 + yeodangjeodang 2 = 23), geladen
+  23/23; die Summenzeile „22/22“ in `HANDOVER_v1.0.51.md` war ein
+  Rechenfehler und ist korrigiert. [V]
+- 2026-12-19: **WebP 940 B** (`Sharkgta777D2nd/…2134185340076486985`):
+  RIFF-Größe 932 + 8 = 940 = Dateigröße; VP8 200×200; `?format=jpg&name=orig`
+  und `name=large` liefern ebenfalls nur 200×200 (3.012 B JPEG) bzw. 940 B
+  WebP → vollständiges Originalmedium, kein Vorschaubild. [V]
+
 - 2026-12-19: Gemeldeter Fall `KarlKautabak/status/2134183558516220145` (in der
   Timeline kein Button): Ursache belegt — in /home hat die Engagement-Leiste
   kein `role="group"`/`aria-label`; Aktionen über
@@ -30,7 +55,8 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
   Gruppen ausgeschlossen); 3 neue action-bar-Tests (11), gesamt 154 grün.
   In Timeline geladen: 7.866.160 B, 576×1024, 76,18 s abspielbar. [V]
 - 2026-12-19: 20-Beiträge-Prüfung (Timeline /home + GIF-Live-Suche): 20/20
-  Beiträge, 22/22 Medien vollständig geladen und validiert (u. a. Video
+  Beiträge, **23/23 Medien** (18×1 + hota_pachi 3 + yeodangjeodang 2; frühere
+  Summe „22/22“ war ein Rechenfehler) vollständig geladen und validiert (u. a. Video
   1.250.755.511 B 68 Min., 260.675.704 B 73 Min., 68.916.883 B, 2/3-Bilder
   inkl. GM_download-Artefakte, GIF-MP4, WebP, card_img, Bild im Zitat).
   `colon_radio/…2134184824927879426` war extern HTTP 404 (gelöscht); Ersatz
@@ -174,12 +200,22 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- Lokale Commits ohne Push/Tag/Release: `768b032` (v1.0.50) und v1.0.51
-  (dieser Commit). Veröffentlicht ist v1.0.49 (`848bf65`); Nutzer muss die
-  neue Fassung im Yandex testen/installieren.
-- Grenze der Umgebung: nativer Speichern-Dialog im Playwright-Profil nicht
-  bedienbar; reale Downloads über OPFS-Picker (echtes FileSystemWritableFileStream)
-  in Debug-Kopie geprüft; finale 1.0.51 im Profil, Debug entfernt.
+- Lokale Commits ohne Push/Tag/Release: `768b032` (v1.0.50), `ac8db01`
+  (v1.0.51) und v1.0.52 (dieser Commit). Veröffentlicht ist v1.0.49
+  (`848bf65`); Nutzer muss die neue Fassung im Yandex testen/installieren.
+- **Offen (nicht bestätigt):** Download über den regulären nativen
+  „Speichern unter“-Dialog. Playwright setzt `Page.setInterceptFileChooserDialog`
+  und bricht `showSaveFilePicker` mit `AbortError` ab; auch `enabled:false` per
+  CDP und `removeAllListeners('filechooser')` halfen nicht. Der Weg bis
+  `picker start @…_1.mp4 active=true` ist belegt, der Dialog selbst nicht.
+  Manuelle Prüfung: `memory/HANDOVER_v1.0.52.md` Abschnitt 5.
+- **Offen:** Gemischter Beitrag `fz_yuiwazurai/…2134193627106783422`:
+  Picker-Aufruf für Medium 1 (`_1.mp4`) belegt; vollständige Medienanzahl und
+  Dateien ohne Dialog nicht geprüft (DOM: 3 Video-Thumbs + 9 Bilder).
+- Grenze der Umgebung: In der Playwright-Page bleibt `navigator.userActivation`
+  aktiv, daher wurde der GM_download-Fallback mit der finalen 1.0.52 nicht
+  erneut durchgelaufen; die 23 Medien der 20er-Prüfung wurden mit der
+  Debug-Kopie 1.0.51.x (OPFS-Picker) geladen.
 - `colon_radio/status/2134184824927879426` war extern 404 (gelöscht).
 - Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert

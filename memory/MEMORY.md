@@ -10,7 +10,8 @@ der `memory/`-Ordner, den alle Nachbarprojekte besitzen.
 - [Fakten](FACT.md) – dauerhaftes Projektwissen: Kerndaten, Architektur, Fallback-Kette, Release-Ablauf, Fallstricke
 - [Arbeitsjournal](JOURNAL.jsonl) – kurze chronologische Arbeitsnotizen und wichtige Sitzungsereignisse
 - [Browser-Neustartfehler und verbindliche Lösung](BROWSER_STARTUP_2026-10-21.md) – **Pflichtlektüre vor Browserarbeiten**: persistentes Profil, dauerhafte Tampermonkey-Installation, Herkunftssperre 12, gültige Startpfade und Neustart-Abnahme. Ersetzt ältere Empfehlungen, Tampermonkey per `--load-extension` zu starten.
-- [HANDOVER v1.0.51](HANDOVER_v1.0.51.md) – lokaler Stand 2026-12-19: Engagement-Leiste ohne role=group in der Timeline (data-engagement-action-Fallback) + 20-Beiträge-Prüfung (20/20, 22/22 Medien); nicht veröffentlicht.
+- [HANDOVER v1.0.52](HANDOVER_v1.0.52.md) – lokaler Stand 2026-12-19: toter Klon-Button nach X-Re-Render behoben (Capture-Listener auf `document`), 23-Medien-Korrektur (20/20 Beiträge, 23/23 Medien), WebP-Klärung, Dialoggrenze/Manuelle Prüfung; nicht veröffentlicht.
+- [HANDOVER v1.0.51](HANDOVER_v1.0.51.md) – lokaler Stand 2026-12-19: Engagement-Leiste ohne role=group in der Timeline (data-engagement-action-Fallback) + 20-Beiträge-Prüfung (20/20, 23/23 Medien; frühere Summe „22/22“ rechnerisch falsch); nicht veröffentlicht.
 - [HANDOVER v1.0.50](HANDOVER_v1.0.50.md) – lokaler Stand 2026-12-19: Fortschritts-Badge im Button, Klick öffnet Abbruch-Abfrage wieder; nicht veröffentlicht.
 - [HANDOVER v1.0.49](HANDOVER_v1.0.49.md) – veröffentlicht 2026-12-19: Medien zitierter Tweets wieder herunterladbar (elementBelongsToTweet), Handle aus absoluten Status-Links/data-href.
 - [HANDOVER v1.0.48](HANDOVER_v1.0.48.md) – veröffentlicht 2026-12-19: HLS-Segmente mit mehreren moof/mdat-Paaren.
