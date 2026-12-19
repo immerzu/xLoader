@@ -1,6 +1,7 @@
 # HANDOVER v1.0.48 — HLS-Segmente mit mehreren moof/mdat-Paaren
 
-Stand: 2026-12-19. **Lokale Testfassung, nicht veröffentlicht** (veröffentlicht ist v1.0.46).
+Stand: 2026-12-19. **Veröffentlicht als v1.0.48** (Commit `bbb1b9c`, Tag
+`v1.0.48`, GitHub-Release, Greasy Fork 1.0.48).
 
 ## Fehlerbild
 
@@ -44,9 +45,20 @@ und startete `downloadHlsFile`, brach aber nach wenigen Segmenten ab.
 - X-Seite mit v1.0.48: `xLoader v1.0.48 aktiv`, 8 Tweets, 2 Buttons, kein
   Debug-Hook.
 
+## Veröffentlichung (2026-12-19)
+
+- Commit `bbb1b9c` auf `main`, gepusht; Tag `v1.0.48` am selben Commit.
+- GitHub-Release `v1.0.48` (kein Entwurf), Asset `xLoader-v1.0.48.user.js`
+  190.312 Bytes, SHA-256 `24B7EC36…3CDE10A`; Asset neu geladen = Quelle;
+  `raw.githubusercontent.com/…/main/xLoader.user.js` byteidentisch.
+- Greasy Fork 1.0.48; Rohdatei nach Entfernen der GF-eigenen
+  `@updateURL`/`@downloadURL`-Zeilen identisch (3676 Zeilen beiderseits).
+- Vor dem Push: `actions/workflows` = 0 → kein CI-Lauf.
+
 ## Offen
 
+- Nutzer muss v1.0.48 im Yandex installieren (Auto-Update oder Dateiimport) und
+  den Video-Download bestätigen.
 - Der native Speichern-Dialog ist im Playwright-Profil nicht bedienbar, daher
   lief der End-to-End-Test gegen einen Mock-Writable (echtes Netzwerk, echter
-  Code). Nutzer muss in Yandex bestätigen.
-- Veröffentlichung von v1.0.48 nur auf Auftrag.
+  Code).

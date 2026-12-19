@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.46 veröffentlicht / v1.0.48 lokale Testfassung, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.48 veröffentlicht, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,20 +17,21 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.46 / v1.0.48-dev)
+## Aktueller Arbeits- und Release-Stand (v1.0.48)
 
-- **Lokale Testfassung v1.0.48, 2026-12-19 (nicht veröffentlicht):** v1.0.47
-  löste die Videoquelle (HLS-Master-Playlist) und startete `downloadHlsFile`,
-  brach aber nach 6/114 Fragmenten ab: `mp4ValidateFragment` verlangte genau
-  EIN `moof`; X-Web-Segmente enthalten bei Keyframe-Wechseln mehrere
-  moof/mdat-Paare (z. B. `styp`+`moof`+`mdat`+`moof`+`mdat`, Segment
-  `PAs7nRHjIIfx6_ye.m4s`). v1.0.48 validiert alle Paare (decodeTime =
-  Minimum). 190.312 Bytes, SHA-256
+- **v1.0.48, 2026-12-19 (veröffentlicht):** v1.0.47 löste die Videoquelle
+  (HLS-Master-Playlist) und startete `downloadHlsFile`, brach aber nach 6/114
+  Fragmenten ab: `mp4ValidateFragment` verlangte genau EIN `moof`;
+  X-Web-Segmente enthalten bei Keyframe-Wechseln mehrere moof/mdat-Paare (z. B.
+  `styp`+`moof`+`mdat`+`moof`+`mdat`, Segment `PAs7nRHjIIfx6_ye.m4s`).
+  v1.0.48 validiert alle Paare (decodeTime = Minimum). 190.312 Bytes, SHA-256
   `24B7EC36B0985B52A0F072B955AE172A6FD1CC77EB67B1EF22159950F3CDE10A`;
-  146 Subtests grün (hls-sources 5, hls-fragment 5). End-to-End im Browser mit
-  Original-Code gegen Mock-Writable: `hlsResolve` 57 Video- + 57 Audio-
-  Segmente, `downloadHlsFile` done, 115 Writes, 22.356.150 Bytes, 100 %.
-  Details: `HANDOVER_v1.0.48.md`.
+  146 Subtests grün in 10 Dateien (hls-sources 5, hls-fragment 5). End-to-End
+  im Browser mit Original-Code gegen Mock-Writable: `hlsResolve` 57 Video- +
+  57 Audio-Segmente, `downloadHlsFile` done, 115 Writes, 22.356.150 Bytes,
+  100 %. Veröffentlicht: Commit `bbb1b9c`, Tag `v1.0.48`, GitHub-Release
+  (Asset hashgleich), GitHub-Raw byteidentisch, Greasy Fork 1.0.48 inhaltlich
+  identisch; 0 Workflows vor dem Push. Details: `HANDOVER_v1.0.48.md`.
 - **v1.0.47, 2026-12-19 (nicht veröffentlicht, durch v1.0.48 abgelöst):**
   `cdn.syndication.twimg.com/tweet-result` liefert jetzt **HTTP 403** (generell,
   auch ohne Token); alte conversation-API seit 12.12. 404. X-Web liefert Videos

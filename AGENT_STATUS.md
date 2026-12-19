@@ -21,6 +21,10 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: v1.0.48 auf Auftrag veröffentlicht: Commit `bbb1b9c` auf `main`,
+  Tag `v1.0.48`, GitHub-Release (Asset 190.312 Bytes, Hash = Quelle),
+  GitHub-Raw byteidentisch, Greasy Fork 1.0.48 inhaltlich identisch
+  (3676 Zeilen); vor dem Push 0 Workflows. [V]
 - 2026-12-19: „lädt Video immer noch nicht“ (v1.0.47) analysiert: End-to-End
   mit Debug-Hook im Browser nachgestellt. `downloadHlsFile` scheiterte nach
   6/114 Fragmenten an `mp4ValidateFragment` (verlangte genau 1 moof);
@@ -129,13 +133,10 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- v1.0.48 ist lokale Testfassung; Veröffentlichung (Commit, Tag, Release,
-  Greasy-Fork-Sync) nur auf Auftrag. Nutzer muss in Yandex bestätigen; nativer
-  Speichern-Dialog im Playwright-Profil nicht bedienbar (End-to-End gegen
-  Mock-Writable geprüft: 22,3 MB, 114 Fragmente, 100 %).
-- Uncommittet: `xLoader.user.js` (1.0.48), `tests/hls-sources.test.cjs`,
-  `tests/hls-fragment.test.cjs`, Doku; außerdem `xcodex-costs.user.js` (fremd,
-  nicht angefasst).
+- Nutzer muss v1.0.48 im Yandex installieren (Auto-Update/Dateiimport) und den
+  Video-Download bestätigen. Nativer Speichern-Dialog im Playwright-Profil
+  nicht bedienbar (End-to-End gegen Mock-Writable geprüft).
+- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)
