@@ -41,7 +41,7 @@ function clickFixture({cached=true,all=false,picker=true,cancel=false,mergeError
 test('picker uses native receiver, preserves name and starts no transfer',async()=>{const f=fixture();await f.context.selectDownloadFile('a.mp4');assert.deepEqual(f.state.events,['picker']);assert.equal(f.state.suggested,'a.mp4');assert.equal(f.state.requests,0)});
 test('missing File System Access API uses legacy fallback',async()=>{const f=fixture();f.context.window={};assert.equal(await f.context.selectDownloadFile('a'),null)});
 test('expired activation uses legacy fallback',async()=>{const f=fixture();f.context.navigator.userActivation.isActive=false;assert.equal(await f.context.selectDownloadFile('a'),null);assert.equal(f.state.events.length,0)});
-for(const name of ['SecurityError','NotSupportedError','TypeError'])test(name+' uses legacy fallback',async()=>{const f=fixture();f.context.window.showSaveFilePicker=()=>{const e=Error();e.name=name;throw e};assert.equal(await f.context.selectDownloadFile('a'),null)});
+for(const name of ['SecurityError','NotSupportedError','NotAllowedError','TypeError'])test(name+' uses legacy fallback',async()=>{const f=fixture();f.context.window.showSaveFilePicker=()=>{const e=Error();e.name=name;throw e};assert.equal(await f.context.selectDownloadFile('a'),null)});
 test('picker cancellation is not retried as legacy download',async()=>{const f=clickFixture({cancel:true}),btn={};await f.context.onDownloadClick({},btn);assert.deepEqual(f.state.events,['picker']);assert.equal(btn.disabled,false)});
 test('video player of a quoted tweet does not belong to the outer tweet',()=>{
  const fn=source.slice(source.indexOf('function playerBelongsToTweet('),source.indexOf('function getCookies('));
@@ -152,14 +152,14 @@ test('legacy large video switches from indeterminate state to percentage',async(
 test('replacement button restores running tweet progress after DOM recycling',()=>{const f=clickFixture(),oldBtn={isConnected:false},newBtn={isConnected:true};const task={signal:new AbortController().signal,btn:oldBtn,buttons:[oldBtn],progressVisible:true,progressValue:63,statusTitle:'Lade 1/1 … 63%'};f.context.bindRunningDownloadButton(task,newBtn);assert.equal(f.context.runningDownloads.get(newBtn),task);assert.equal(task.btn,newBtn);assert.equal(newBtn.disabled,true);assert.equal(newBtn.title,'Lade 1/1 … 63%');assert.equal(f.state.progress.at(-1),63)});
 test('rebinding prunes detached buttons and their stale WeakMap entries',()=>{const f=clickFixture(),oldBtn={isConnected:false},newBtn={isConnected:true};const task={signal:new AbortController().signal,btn:oldBtn,buttons:[oldBtn],progressVisible:true,progressValue:41,statusTitle:'41%'};f.context.runningDownloads.set(oldBtn,task);f.context.bindRunningDownloadButton(task,newBtn);assert.equal(f.context.runningDownloads.has(oldBtn),false);assert.equal(task.buttons.length,1);assert.equal(task.buttons[0],newBtn);assert.equal(f.context.runningDownloads.get(newBtn),task)});
 test('progress is mirrored to every connected representation of one tweet',()=>{const f=clickFixture(),a={isConnected:true},b={isConnected:true};const task={signal:new AbortController().signal,btn:b,buttons:[a,b]};f.context.setTaskProgress(task,77,'77%');assert.deepEqual(f.state.progress.slice(-2),[77,77]);assert.equal(a.title,'77%');assert.equal(b.title,'77%')});
-test('expired second HLS picker caches remainder and resumes on next click',async()=>{
+test('expired second HLS picker falls back to browser download and finishes both in one run',async()=>{
  const f=clickFixture(),items=[{url:'https://video.twimg.com/x/1.m3u8',ext:'mp4'},{url:'https://video.twimg.com/x/2.m3u8',ext:'mp4'}];let cache=items,picks=0;
  f.context.getCachedItems=()=>cache;f.context.mergeDomItems=async(t,v)=>v;f.context.hlsUrl=()=>true;
  f.context.loadItemsLive=async()=>({items:[]});
- f.context.downloadHlsFile=async url=>f.state.events.push({hls:url});
+ f.context.downloadHlsFile=async(url,file,onProgress,signal,ext,mem)=>{f.state.events.push(file?{hls:url}:{hlsMemory:url,filename:mem&&mem.filename,ext:ext});};
  f.context.setCachedItems=(id,v)=>{cache=v};f.context.selectDownloadFile=async()=>++picks===2?null:f.file;
- await f.context.onDownloadClick({},{});assert.equal(f.state.events.filter(e=>e.hls).length,1);assert.equal(cache.length,1);assert.equal(cache[0].url,items[1].url);
- await f.context.onDownloadClick({},{});assert.equal(f.state.events.filter(e=>e.hls).length,2);assert.equal(f.state.events.filter(e=>e.hls)[1].hls,items[1].url)
+ await f.context.onDownloadClick({},{});assert.equal(f.state.events.filter(e=>e.hls).length,1);const mem=f.state.events.filter(e=>e.hlsMemory);
+ assert.equal(mem.length,1);assert.equal(mem[0].hlsMemory,items[1].url);assert.equal(mem[0].filename,'@author_123_2.mp4');assert.equal(f.state.error,undefined);assert.equal(picks,2);
 });
 test('reported two-video tweet keeps both highest-quality MP4s and downloads both',async()=>{
  const f=clickFixture();const data=require('./fixtures/two-videos-2111770022419075168.json');

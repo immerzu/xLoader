@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.52
+// @version      1.0.53
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,22 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.53 (Videos auch ohne Dateiauswahl-Dialog / bei mehreren Videos)
+ *  - HLS- und Broadcast-Downloads hingen bisher zwingend an
+ *    showSaveFilePicker (FileSystemFileHandle). Fehlte die API, war die
+ *    Benutzeraktivierung fuer ein zweites Video abgelaufen oder lieferte der
+ *    Browser einen Fehler, endete der Lauf mit "HLS-Dateiauswahl benoetigt
+ *    einen neuen Klick" und die restlichen Medien wurden uebersprungen.
+ *    Betroffen waren alle HLS-Videos (z. B. TDrygala/2133941013274038377,
+ *    NewEarthquake/2134200406486184406) und Mischbeitraege mit mehreren
+ *    Videos (fz_yuiwazurai/2134193627106783422: 3 Videos + 9 Bilder).
+ *  - Neu: Ist kein Datei-Handle verfuegbar, werden Init und alle Video-/
+ *    Audiosegmente in den Speicher geladen, als Blob zusammengesetzt und
+ *    per GM_download (Fallback: <a download>) gespeichert. Der bisherige
+ *    Streaming-Weg ueber das Handle bleibt bevorzugt (speicherschonend).
+ *    NotAllowedError der Dateiauswahl fuehrt jetzt ebenfalls in den
+ *    Fallback; AbortError (Nutzerabbruch) bleibt Abbruch.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.52 (Download-Button bleibt nach X-Re-Render klickbar)
  *  - X ersetzt die Aktionsleiste beim Re-Rendern (z. B. nach dem Laden von
  *    Video-Medien oder beim Scrollen) durch eine Kopie. Die Kopie traegt
@@ -1117,8 +1133,85 @@
         ensureNotCancelled(signal);
         return { video: video, audio: audio, transportStream: transportStream };
     }
-    async function downloadHlsFile(url, file, onProgress, signal, expectedExt) {
+    /**
+     * Speichert einen aus HLS-/Broadcast-Segmenten zusammengesetzten Blob,
+     * wenn kein FileSystemFileHandle verfuegbar ist. Bevorzugt GM_download
+     * (liefert onload/onerror); scheitert es (z. B. blob: nicht erlaubt),
+     * uebernimmt ein <a download>-Klick. Die Blob-URL wird erst nach dem
+     * Speichern freigegeben.
+     */
+    function saveBlobDownload(parts, filename, saveAs, mime) {
+        return new Promise(function (resolve, reject) {
+            var blob;
+            try { blob = new Blob(parts, { type: mime || 'video/mp4' }); }
+            catch (e) { reject(e); return; }
+            if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+                reject(new Error('Browser-Download: Blob-URL nicht verfügbar'));
+                return;
+            }
+            var url = URL.createObjectURL(blob);
+            var revoked = false;
+            function revoke() {
+                if (revoked) return;
+                revoked = true;
+                try {
+                    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
+                } catch (e) {}
+            }
+            function anchorFallback() {
+                try {
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.style.display = 'none';
+                    var host = document.body || document.documentElement;
+                    host.appendChild(a);
+                    a.click();
+                    setTimeout(function () {
+                        if (a.parentNode) a.parentNode.removeChild(a);
+                        revoke();
+                    }, 1000);
+                    resolve();
+                } catch (e2) { revoke(); reject(e2); }
+            }
+            if (typeof GM_download === 'function') {
+                var done = false;
+                try {
+                    GM_download({
+                        url: url, name: filename, saveAs: saveAs === true,
+                        onload: function () { if (done) return; done = true; revoke(); resolve(); },
+                        onerror: function () { if (done) return; done = true; anchorFallback(); },
+                        ontimeout: function () { if (done) return; done = true; anchorFallback(); }
+                    });
+                    return;
+                } catch (e) { /* weiter mit <a download> */ }
+            }
+            anchorFallback();
+        });
+    }
+
+    async function downloadHlsFile(url, file, onProgress, signal, expectedExt, memoryTarget) {
+        // Ohne Datei-Handle (keine Dateiauswahl-API, abgelaufene Aktivierung,
+        // weitere Medien) werden die Segmente gepuffert und als Blob gespeichert.
+        var memory = !file;
+        var memoryParts = memory ? [] : null;
         var writable = null;
+        if (memory && (!memoryTarget || !memoryTarget.filename)) throw new Error('HLS: keine Zieldatei für den Browser-Download');
+        async function writeOut(bytes) {
+            if (memory) { memoryParts.push(bytes); return; }
+            await writable.write(bytes);
+        }
+        async function finishOut() {
+            if (memory) {
+                var parts = memoryParts;
+                memoryParts = null;
+                await saveBlobDownload(parts, memoryTarget.filename, memoryTarget.saveAs,
+                    expectedExt === 'ts' ? 'video/mp2t' : 'video/mp4');
+                return;
+            }
+            await writable.close();
+            writable = null;
+        }
         try {
             ensureNotCancelled(signal);
             var playlist = await hlsResolve(url, signal);
@@ -1134,14 +1227,16 @@
             // fMP4-Init enthält die Codec-Informationen; erst danach schreiben.
             if (playlist.transportStream) {
                 ensureNotCancelled(signal);
-                writable = await file.createWritable();
-                ensureNotCancelled(signal);
+                if (!memory) {
+                    writable = await file.createWritable();
+                    ensureNotCancelled(signal);
+                }
                 var tsCount = 0;
                 for (var si = 0; si < playlist.video.segments.length; si++) {
                     var segment = await hlsFetch(playlist.video.segments[si].url, 'bytes', signal);
                     ensureNotCancelled(signal);
                     validateTsSegment(segment);
-                    await writable.write(segment);
+                    await writeOut(segment);
                     ensureNotCancelled(signal);
                     tsCount += segment.length;
                     if (onProgress) onProgress({ done: si + 1, total: playlist.video.segments.length,
@@ -1149,8 +1244,7 @@
                 }
                 if (!tsCount) throw new Error('HLS: leere TS-Aufzeichnung');
                 ensureNotCancelled(signal);
-                await writable.close();
-                writable = null;
+                await finishOut();
                 return;
             }
             var videoInit = await hlsFetch(playlist.video.initUrl, 'bytes', signal);
@@ -1165,9 +1259,11 @@
             if (playlist.audio) playlist.audio.segments.forEach(function (s) { jobs.push({ url: s.url, time: s.time, kind: 'audio' }); });
             jobs.sort(function (a, b) { return a.time - b.time || (a.kind === 'video' ? -1 : 1); });
             ensureNotCancelled(signal);
-            writable = await file.createWritable();
-            ensureNotCancelled(signal);
-            await writable.write(init);
+            if (!memory) {
+                writable = await file.createWritable();
+                ensureNotCancelled(signal);
+            }
+            await writeOut(init);
             var lastTime = { video: -1, audio: -1 };
             for (var i = 0; i < jobs.length; i++) {
                 var bytes = await hlsFetch(jobs[i].url, 'bytes', signal);
@@ -1180,14 +1276,14 @@
                     bytes = mp4AudioFragment(bytes, muxInfo.originalAudioId, muxInfo.newAudioId);
                     mp4ValidateFragment(bytes, outputTrackIds);
                 }
-                await writable.write(bytes);
+                await writeOut(bytes);
                 ensureNotCancelled(signal);
                 if (onProgress) onProgress({ done: i + 1, total: jobs.length, percent: Math.round((i + 1) * 100 / jobs.length), segmented: true });
             }
             ensureNotCancelled(signal);
-            await writable.close();
-            writable = null;
+            await finishOut();
         } catch (e) {
+            memoryParts = null;
             if (writable) try { await writable.abort(); } catch (_) { /* unveränderte Datei schützen */ }
             throw e;
         }
@@ -2185,8 +2281,9 @@
             return await window.showSaveFilePicker.call(document.defaultView, { suggestedName: filename });
         } catch (err) {
             if (err.name === 'AbortError') throw err;
-            if (err.name === 'SecurityError' || err.name === 'NotSupportedError' || err.name === 'TypeError') {
-                log.warn('Direkte Dateiauswahl nicht verfügbar; verwende GM_download.');
+            if (err.name === 'SecurityError' || err.name === 'NotSupportedError' ||
+                err.name === 'NotAllowedError' || err.name === 'TypeError') {
+                log.warn('Direkte Dateiauswahl nicht verfügbar; verwende Browser-Download.');
                 return null;
             }
             throw err;
@@ -3383,24 +3480,31 @@
                         if (items[i].broadcastId) {
                             var broadcastUrl = await broadcastPlaybackUrl(items[i].broadcastId, task.signal);
                             var broadcastFile = (i === 0 && selectedFile) ? selectedFile : await selectDownloadFile(filename);
-                            if (!broadcastFile) throw new Error('Broadcast: Dateiauswahl erforderlich (erneut klicken)');
                             var manifest = await hlsResolve(broadcastUrl, task.signal);
                             if (!manifest.transportStream) throw new Error('Broadcast: Replay ist kein MPEG-TS (MP4-Ausgabe noch nicht unterstuetzt)');
-                            await downloadHlsFile(broadcastUrl, broadcastFile, reportProgress, task.signal, 'ts');
+                            if (broadcastFile) {
+                                await downloadHlsFile(broadcastUrl, broadcastFile, reportProgress, task.signal, 'ts');
+                            } else {
+                                log.info('Keine Dateiauswahl verfügbar — lade Aufzeichnung in den Speicher und speichere per Browser-Download.');
+                                await downloadHlsFile(broadcastUrl, null, reportProgress, task.signal, 'ts', { filename: filename, saveAs: saveAs === true });
+                            }
                         } else if (hlsUrl(items[i].url)) {
                             if (items[i].broadcast) {
                                 var broadcastManifest = await hlsResolve(items[i].url, task.signal);
                                 if (!broadcastManifest.transportStream) throw new Error('Broadcast: Playlist ist kein MPEG-TS');
                             }
-                            // Große HLS-Dateien müssen auf die gewählte Datei gestreamt
-                            // werden; GM_download würde nur eine Text-Playlist speichern.
+                            // Bevorzugt in die gewaehlte Datei streamen (speicherschonend).
+                            // Ist keine Dateiauswahl verfuegbar (API fehlt, Aktivierung
+                            // abgelaufen, weitere Medien), alle Segmente puffern und als
+                            // Blob per GM_download/<a download> speichern — nie die
+                            // HLS-Playlist selbst als Video ablegen.
                             var hlsFile = (i === 0 && selectedFile) ? selectedFile : await selectDownloadFile(filename);
-                            if (!hlsFile) {
-                                var pickerError = new Error('HLS-Dateiauswahl benötigt einen neuen Klick; erneut klicken');
-                                pickerError.code = 'HLS_PICKER_REQUIRED';
-                                throw pickerError;
+                            if (hlsFile) {
+                                await downloadHlsFile(items[i].url, hlsFile, reportProgress, task.signal, items[i].ext);
+                            } else {
+                                log.info('Keine Dateiauswahl verfügbar — lade Medium ' + (i + 1) + '/' + items.length + ' in den Speicher und speichere per Browser-Download.');
+                                await downloadHlsFile(items[i].url, null, reportProgress, task.signal, items[i].ext, { filename: filename, saveAs: saveAs === true });
                             }
-                            await downloadHlsFile(items[i].url, hlsFile, reportProgress, task.signal, items[i].ext);
                         } else if (i === 0 && selectedFile) {
                             await downloadSelectedFile(items[i].url, selectedFile, reportProgress, task.signal);
                         } else {
@@ -3413,9 +3517,9 @@
                         failed++;
                         if (!firstFailure) firstFailure = (err && err.message) || 'unbekannter Fehler';
                         log.error('Download fehlgeschlagen: ' + ((err && err.message) || 'unbekannter Fehler'));
-                        if (err && (err.code === 'HLS_CONTAINER_MISMATCH' || err.code === 'HLS_PICKER_REQUIRED')) {
+                        if (err && err.code === 'HLS_CONTAINER_MISMATCH') {
                             retryItems = items.slice(i).map(function (item) { return Object.assign({}, item); });
-                            if (err.code === 'HLS_CONTAINER_MISMATCH') retryItems[0].ext = err.actualExt;
+                            retryItems[0].ext = err.actualExt;
                             break;
                         }
                     }
@@ -3774,7 +3878,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.52 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.53 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

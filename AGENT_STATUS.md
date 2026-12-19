@@ -21,6 +21,30 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: **v1.0.53 (lokaler Stand, nicht veröffentlicht): HLS-Videos
+  ohne Datei-Handle und bei mehreren Videos.** Belegt mit v1.0.52:
+  TDrygala/…2133941013274038377 und NewEarthquake/…2134200406486184406
+  scheiterten ohne nutzbaren `showSaveFilePicker` an
+  `HLS_PICKER_REQUIRED` (Toast „1 von 1 fehlgeschlagen …“); mit OPFS-Handle
+  laden beide vollständig (12.959.353 B / 10.959.820 B). fz_yuiwazurai/…
+  2134193627106783422 (3 Videos + 9 Bilder) brach beim 2. Video ab (1/12).
+  Fix: `saveBlobDownload` + `downloadHlsFile(..., memoryTarget)` (Blob →
+  GM_download, Fallback `<a download>`); Handle-Streaming bleibt bevorzugt;
+  `NotAllowedError` → Fallback, `AbortError` bleibt Abbruch. 202.420 Bytes,
+  SHA-256 `C9631A2A10DA1E8644523A4308015656A188375458B6996A2C5A47C150F1C913`;
+  167/167 Tests in 12 Dateien (hls-fallback 5 neu, download-flow 42). Ohne
+  Handle: TDrygala 12.959.353 B SHA `1b3c90f8…`, NewEarthquake 10.959.820 B
+  SHA `4ed457a2…` – byteidentisch mit Handle-Downloads (GM_download(blob:)
+  → Playwright-Artefakt). fz 12/12 Medien (1 Handle + 2 Memory + 9 JPEGs). [V]
+- 2026-12-19: **20/20 Video-Beiträge aus /home validiert** (Debug 1.0.53.1
+  + OPFS-Handle): 29 Dateien (28 MP4 + 1 JPG), alle `ftyp isom` und
+  `<video>`-Metadaten OK; 4K bis 174.911.450 B, Zitate/Reposts/mehrere
+  Videos (InsidConflict, freiformation 5×4K). Nicht abgeschlossen/nicht
+  gewertet: OliverJanich (1274+1274 Segmente, 52 % in ~5 Min.),
+  Deu_Kurier 46:10, MarioNawfal (33 % nach 200 s Testfenster),
+  tomregenauer – Browser verlor alle Tabs (about:blank), Dateien 0 B.
+  Details + Tabelle: `HANDOVER_v1.0.53.md`. [V]
+
 - 2026-12-19: **v1.0.52 (lokaler Stand, nicht veröffentlicht): toter
   Klon-Button nach X-Re-Render behoben.** Belegt mit v1.0.51: X ersetzt die
   Aktionsleiste durch eine Kopie des Buttons (`data-xloader` bleibt, Listener
@@ -201,23 +225,24 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 ## Offene Aufgaben
 
 - Lokale Commits ohne Push/Tag/Release: `768b032` (v1.0.50), `ac8db01`
-  (v1.0.51) und v1.0.52 (dieser Commit). Veröffentlicht ist v1.0.49
-  (`848bf65`); Nutzer muss die neue Fassung im Yandex testen/installieren.
-- **Offen (nicht bestätigt):** Download über den regulären nativen
-  „Speichern unter“-Dialog. Playwright setzt `Page.setInterceptFileChooserDialog`
-  und bricht `showSaveFilePicker` mit `AbortError` ab; auch `enabled:false` per
-  CDP und `removeAllListeners('filechooser')` halfen nicht. Der Weg bis
-  `picker start @…_1.mp4 active=true` ist belegt, der Dialog selbst nicht.
-  Manuelle Prüfung: `memory/HANDOVER_v1.0.52.md` Abschnitt 5.
-- **Offen:** Gemischter Beitrag `fz_yuiwazurai/…2134193627106783422`:
-  Picker-Aufruf für Medium 1 (`_1.mp4`) belegt; vollständige Medienanzahl und
-  Dateien ohne Dialog nicht geprüft (DOM: 3 Video-Thumbs + 9 Bilder).
-- Grenze der Umgebung: In der Playwright-Page bleibt `navigator.userActivation`
-  aktiv, daher wurde der GM_download-Fallback mit der finalen 1.0.52 nicht
-  erneut durchgelaufen; die 23 Medien der 20er-Prüfung wurden mit der
-  Debug-Kopie 1.0.51.x (OPFS-Picker) geladen.
-- `colon_radio/status/2134184824927879426` war extern 404 (gelöscht).
-- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
+  (v1.0.51), `56a5886` (v1.0.52) und v1.0.53 (dieser Commit). Veröffentlicht
+  ist v1.0.49 (`848bf65`); der Nutzer testet die neue Fassung im Yandex.
+- **Weiter offen (nativ):** Der native „Speichern unter“-Dialog ist in
+  Playwright durch `Page.setInterceptFileChooserDialog` blockiert; der
+  dialogfreie GM_download(blob:)-Weg und der OPFS-Handle-Weg sind praktisch
+  bestätigt, der native OS-Dialog nicht. `AbortError` (Playwright) wird
+  bewusst als Nutzerabbruch behandelt – kein Fallback.
+- **Nicht abgeschlossen/nicht gewertet:** sehr lange Videos (OliverJanich
+  63 Min. mit 2548 Segmenten, Deu_Kurier 46:10, MarioNawfal,
+  tomregenauer): sequenzieller Segmentdownload dauert mehrere Minuten;
+  während der Serie verlor der Playwright-Browser alle Tabs (`about:blank`),
+  Dateien 0 B. Ursache des Browser-Neustarts nicht belegt. Funktionale
+  Auflösung/Fortschritt war sichtbar (OliverJanich 52 %), kein Medienfehler.
+- Bei freiformation (5 Videos + 5 Bilder) wurden nur die 5 Videos validiert;
+  die 5 Begleitbilder per GM_download nicht einzeln geprüft. Die leere
+  `freiformation_…_1.mp4` entstand durch den OPFS-Hook (Datei vor
+  `createWritable` angelegt), nicht durch die finale Fassung.
+- `xcodex-costs.user.js`: fremd, nicht angefasst/committet.
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)

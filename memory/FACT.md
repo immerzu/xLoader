@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.52 lokal, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.53 lokal, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,7 +17,30 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.52 lokal)
+## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.53 lokal)
+
+- **Lokaler Stand v1.0.53, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
+  HLS-/Broadcast-Downloads hingen zwingend an `showSaveFilePicker`
+  (`HLS_PICKER_REQUIRED`); ohne Handle (API fehlt, Aktivierung abgelaufen,
+  weitere Videos) kein Download (TDrygala/…2133941013274038377,
+  NewEarthquake/…2134200406486184406; und 2. Video bei
+  fz_yuiwazurai/…2134193627106783422 → Abbruch bei 1/12). Fix:
+  `saveBlobDownload` + `downloadHlsFile(..., memoryTarget)` puffert Init und
+  alle Video-/Audiosegmente ohne Handle als Blob und speichert per
+  `GM_download({url: blob:})` bzw. `<a download>`; Handle-Streaming bleibt
+  bevorzugt. `NotAllowedError` → Fallback; `AbortError` bleibt Abbruch.
+  202.420 Bytes, SHA-256
+  `C9631A2A10DA1E8644523A4308015656A188375458B6996A2C5A47C150F1C913`;
+  167 Tests grün in 12 Dateien (hls-fallback 5 neu, download-flow 42).
+  Belege: TDrygala ohne Handle 12.959.353 B (SHA `1b3c90f8…`), NewEarthquake
+  ohne Handle 10.959.820 B (SHA `4ed457a2…`) – jeweils byteidentisch mit
+  Handle-Download; fz 12/12 Medien (1 Handle + 2 Memory-Videos + 9 JPEGs);
+  20/20 Video-Beiträge aus /home mit OPFS-Handle validiert (28 MP4 + 1 JPG),
+  4 lange Läufe (OliverJanich 1274+1274 Segmente, Deu_Kurier 46:10,
+  MarioNawfal, tomregenauer) beim Browser-Neustart/Testfenster nicht
+  abgeschlossen – nicht gewertet. Nativdialog in Playwright weiterhin durch
+  `Page.setInterceptFileChooserDialog` blockiert. Details + Tabelle:
+  `HANDOVER_v1.0.53.md`.
 
 - **Lokaler Stand v1.0.52, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
   X klont beim Re-Rendern der Aktionsleiste den xLoader-Button (Kopie mit
