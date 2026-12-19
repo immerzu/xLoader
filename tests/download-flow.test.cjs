@@ -157,9 +157,10 @@ test('expired second HLS picker falls back to browser download and finishes both
  f.context.getCachedItems=()=>cache;f.context.mergeDomItems=async(t,v)=>v;f.context.hlsUrl=()=>true;
  f.context.loadItemsLive=async()=>({items:[]});
  f.context.downloadHlsFile=async(url,file,onProgress,signal,ext,mem)=>{f.state.events.push(file?{hls:url}:{hlsMemory:url,filename:mem&&mem.filename,ext:ext});};
+ f.context.downloadHlsFallback=async(url,filename,saveAs,onProgress,signal,ext)=>{f.state.events.push({hlsFallback:url,filename:filename,ext:ext});};
  f.context.setCachedItems=(id,v)=>{cache=v};f.context.selectDownloadFile=async()=>++picks===2?null:f.file;
- await f.context.onDownloadClick({},{});assert.equal(f.state.events.filter(e=>e.hls).length,1);const mem=f.state.events.filter(e=>e.hlsMemory);
- assert.equal(mem.length,1);assert.equal(mem[0].hlsMemory,items[1].url);assert.equal(mem[0].filename,'@author_123_2.mp4');assert.equal(f.state.error,undefined);assert.equal(picks,2);
+ await f.context.onDownloadClick({},{});assert.equal(f.state.events.filter(e=>e.hls).length,1);const fb=f.state.events.filter(e=>e.hlsFallback);
+ assert.equal(fb.length,1);assert.equal(fb[0].hlsFallback,items[1].url);assert.equal(fb[0].filename,'@author_123_2.mp4');assert.equal(f.state.error,undefined);assert.equal(picks,2);
 });
 test('reported two-video tweet keeps both highest-quality MP4s and downloads both',async()=>{
  const f=clickFixture();const data=require('./fixtures/two-videos-2111770022419075168.json');

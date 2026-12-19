@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.53 lokal, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.56 lokal, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,7 +17,34 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.53 lokal)
+## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.56 lokal)
+
+- **Lokaler Stand v1.0.56, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
+  - v1.0.54: `AbortError` mit `/intercept|abgefangen/i` (Playwright
+    `Page.setInterceptFileChooserDialog`) gilt nicht mehr als Nutzerabbruch →
+    Blob-Fallback; behebt JonasToegel/2134209499397304606 (18.050.844 B, SHA
+    `11e9bf70…`) und Shinsho_ni/2134231502606999884 (2 Videos: 1.991.783 B
+    19,01 s, 1.811.818 B 17,8 s, 1280×720).
+  - v1.0.55: Memory-Fallback puffert Segmente als Blob-Teile statt
+    Uint8Array-Array (JS-Heap sank von 495 MB auf ≤155 MB).
+  - v1.0.56: `downloadHlsFallback` schreibt ohne Handle in eine temporäre
+    OPFS-Datei (Streaming auf Disk), liest sie als File, speichert per
+    GM_download(blob:)/`<a download>`, entfernt sie nach 60 s; OPFS-Fehler →
+    Blob-Puffer. **207.610 Bytes**, SHA-256
+    `290A358D4C79C1CE8974F91B5AAA765F2ABA694BC8F2E831A30F0D5A3C2939C0`;
+    170/170 Tests in 12 Dateien (hls-fallback 8, download-flow 42).
+  - Browser-Nachweise (finale Fassung, einzeln): OliverJanich 445.687.521 B
+    (63:43, 1268×712, ~157 s, v1.0.54; Renderer 1.003 MB/Heap 495 MB),
+    Deu_Kurier 107.886.788 B (46:10, 854×480, ~154 s, v1.0.55),
+    MarioNawfal 2.320.899.276 B (68:57, 1920×1080, ~228 s, v1.0.55;
+    Browser-Prozess bis 2.320 MB, WS 6.121 MB, danach Freigabe),
+    tomregenauer → MANOVA 1.250.755.511 B (67:44, 1920×1080, ~220 s, v1.0.56;
+    WS konstant 4,13–4,21 GB, Browser 277–281 MB, OPFS-Temp 1,25 GB, nach 60 s
+    entfernt). Alle vier + Jonas + 2 Shinsho per HTTP-Range bis `ended`.
+  - Regressionen: oida-Bild 159.971 B (SHA `44CB6B77…`), 2 GIFs 436.881 B /
+    318.742 B – unverändert. Details: `HANDOVER_v1.0.56.md`.
+  - Tab-Verlust der Vorserie nicht mit Crash-Log belegt; Speicherdruck
+    (bis 6,1 GB WS bei 2,32 GB) plausibel; mit v1.0.56 einzeln kein Absturz.
 
 - **Lokaler Stand v1.0.53, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
   HLS-/Broadcast-Downloads hingen zwingend an `showSaveFilePicker`

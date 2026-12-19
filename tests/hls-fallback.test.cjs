@@ -10,7 +10,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../xLoader.user.js'), 'utf8');
 const stop = source.indexOf("    if (document.readyState === 'loading')");
-const exposed = 'globalThis.X={downloadHlsFile,selectDownloadFile,CONFIG,setHlsFetch:fn=>{hlsFetch=fn}};})();';
+const exposed = 'globalThis.X={downloadHlsFile,downloadHlsFallback,selectDownloadFile,CONFIG,setHlsFetch:fn=>{hlsFetch=fn}};})();';
 
 function box(type, ...parts) {
   const payload = Buffer.concat(parts.map(Buffer.from));
@@ -58,8 +58,15 @@ function runtime({ GM_download: gm } = {}) {
   };
   const win = {};
   doc.defaultView = win;
+  const blobCalls = [];
+  class TrackedBlob extends Blob {
+    constructor(parts, opts) {
+      super(parts, opts);
+      blobCalls.push({ count: parts ? parts.length : 0, firstIsBlob: !!(parts && parts[0] instanceof Blob) });
+    }
+  }
   const ctx = {
-    URL: URLmock, AbortController, Uint8Array, DataView, ReadableStream, Blob,
+    URL: URLmock, AbortController, Uint8Array, DataView, ReadableStream, Blob: TrackedBlob,
     performance: { now: () => 100000, getEntriesByType: () => [] },
     console: { log() {}, warn() {}, error() {} }, location: { origin: 'https://x.com' },
     navigator: { userActivation: { isActive: true } }, window: win, document: doc,
@@ -71,7 +78,7 @@ function runtime({ GM_download: gm } = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext(source.slice(0, stop) + exposed, ctx);
-  return { ctx, X: ctx.X, saved, anchors, blobs };
+  return { ctx, X: ctx.X, saved, anchors, blobs, blobCalls, timers };
 }
 
 const PLAYLIST = '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:1,\na.m4s\n#EXT-X-ENDLIST';
@@ -96,6 +103,42 @@ test('HLS ohne Handle puffert Init+Segment in Blob und nutzt GM_download', async
   assert.equal(bytes.length, validInit().length + validFragment().length);
   assert.equal(bytes.toString('ascii', 4, 8), 'ftyp');
   assert.deepEqual(progress, [100]);
+});
+
+test('Memory-Fallback puffert Segmente als Blob-Teile statt als Uint8Array im JS-Heap', async () => {
+  const r = runtime();
+  r.X.setHlsFetch(async (u, k) => simpleFetch(u, k));
+  await r.X.downloadHlsFile('https://video.twimg.com/x/list.m3u8', null, null, null, 'mp4', { filename: 'video.mp4', saveAs: false });
+  const parts = r.blobCalls.filter(c => !c.firstIsBlob);
+  const totals = r.blobCalls.filter(c => c.firstIsBlob);
+  assert.ok(parts.length >= 2, 'Init und Segment muessen als einzelne Blobs gepuffert werden');
+  assert.equal(totals.length, 1, 'genau ein Gesamtblob aus den Blob-Teilen');
+  assert.equal(totals[0].count, parts.length, 'Gesamtblob muss alle Teil-Blobs enthalten');
+});
+
+test('ohne Handle: temporaere OPFS-Datei (Streaming) statt RAM-Puffer, Cleanup nach 60 s', async () => {
+  const r = runtime();
+  let created = 0, removed = 0, written = 0;
+  r.ctx.navigator.storage = { async getDirectory() { return {
+    async getFileHandle(name, opts) { created++; let chunks = []; return {
+      async createWritable() { return { async write(b) { chunks.push(Buffer.from(b)); written += b.length; }, async close() {}, async abort() {} }; },
+      async getFile() { return new Blob(chunks, { type: 'video/mp4' }); }
+    }; },
+    async removeEntry(name) { removed++; }
+  }; } };
+  r.X.setHlsFetch(async (u, k) => simpleFetch(u, k));
+  await r.X.downloadHlsFallback('https://video.twimg.com/x/list.m3u8', 'video.mp4', false, null, null, 'mp4');
+  assert.equal(created, 1);
+  assert.equal(written, validInit().length + validFragment().length);
+  assert.equal(r.saved.length, 1);
+  assert.equal(r.saved[0].name, 'video.mp4');
+  const blob = r.blobs.get(r.saved[0].url);
+  assert.ok(blob);
+  assert.equal(blob.size, written);
+  assert.equal(removed, 0, 'Temp-Datei bleibt waehrend des Downloads liegen');
+  for (const t of [...r.timers.values()]) { if (t.ms === 60000) t.fn(); }
+  await new Promise(res => setImmediate(res));
+  assert.ok(removed >= 1, 'Temp-Datei muss nach dem Cleanup entfernt werden');
 });
 
 test('GM_download-Verweigerung faellt auf <a download> zurueck', async () => {
@@ -141,5 +184,17 @@ test('NotAllowedError der Dateiauswahl fuehrt in den Fallback (null), AbortError
   r.ctx.window.showSaveFilePicker = function () { const e = new Error('blocked'); e.name = 'NotAllowedError'; throw e; };
   assert.equal(await r.X.selectDownloadFile('a.mp4'), null);
   r.ctx.window.showSaveFilePicker = function () { const e = new Error('cancelled'); e.name = 'AbortError'; throw e; };
+  await assert.rejects(r.X.selectDownloadFile('a.mp4'), e => e && e.name === 'AbortError');
+});
+
+test('abgefangene Dateiauswahl (AbortError Intercepted) nutzt den Fallback, Nutzerabbruch bleibt Abbruch', async () => {
+  const r = runtime();
+  r.ctx.window.showSaveFilePicker = function () {
+    const e = new Error("Failed to execute 'showSaveFilePicker' on 'Window': Intercepted by Page.setInterceptFileChooserDialog().");
+    e.name = 'AbortError';
+    throw e;
+  };
+  assert.equal(await r.X.selectDownloadFile('a.mp4'), null);
+  r.ctx.window.showSaveFilePicker = function () { const e = new Error('The user aborted a request.'); e.name = 'AbortError'; throw e; };
   await assert.rejects(r.X.selectDownloadFile('a.mp4'), e => e && e.name === 'AbortError');
 });

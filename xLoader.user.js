@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.53
+// @version      1.0.56
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,37 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.56 (grosse Videos ohne RAM-Puffer: temporaere OPFS-Datei)
+ *  - Auch Blob-Teile (v1.0.55) liessen den Chromium-Browser-Prozess mit der
+ *    Dateigroesse wachsen (Messung MarioNawfal/2133683914808168921,
+ *    2,32 GB: Browser-Prozess 313 MB -> 2,3 GB, Gesamt-Working-Set ~6,1 GB,
+ *    danach Freigabe). Fuer sehr grosse Dateien ist das ein OOM-Risiko.
+ *  - Neu: downloadHlsFallback schreibt HLS/Broadcast-Segmente ohne Handle
+ *    in eine temporaere OPFS-Datei (Streaming auf Disk, wie der
+ *    Handle-Weg), liest sie als File und speichert per GM_download(blob:)/
+ *    <a download>; die Temp-Datei wird 60 s nach dem Download entfernt.
+ *    Ist OPFS nicht verfuegbar, bleibt der Blob-Puffer als Fallback.
+ * ---------------------------------------------------------------------------
+ * xLoader v1.0.55 (Speicher-Fallback puffert als Blob-Teile statt im JS-Heap)
+ *  - Der Memory-Fallback hielt alle Init-/Video-/Audiosegmente als
+ *    Uint8Array-Array im JS-Heap und baute daraus am Ende einen weiteren
+ *    Blob (Summe ~2,3x Dateigroesse im Renderer). Messung v1.0.54 an
+ *    OliverJanich/2134206230394802464 (445,7 MB): JS-Heap 495 MB,
+ *    Renderer-Working-Set ~1,0 GB. Jetzt wird jedes Segment sofort zu einem
+ *    eigenen Blob (Chrome verwaltet/lagert Blob-Daten ausserhalb des
+ *    JS-Heaps) und am Ende zu einem Gesamtblob zusammengesetzt. Die Datei
+ *    bleibt byteidentisch; der Downloadweg aendert sich nicht.
+ * ---------------------------------------------------------------------------
+ * xLoader v1.0.54 (abgefangene Dateiauswahl fuehrt in den Browser-Download)
+ *  - v1.0.53 behandelte jeden AbortError von showSaveFilePicker als
+ *    Nutzerabbruch und brach ohne Download ab. Fing der Browser/die
+ *    Umgebung die Dateiauswahl ab (z. B. "Intercepted by
+ *    Page.setInterceptFileChooserDialog()"), griff der Blob-Fallback nie
+ *    (belegt bei JonasToegel/2134209499397304606). Jetzt fuehrt ein
+ *    solcher Interception-AbortError (Meldung enthaelt "intercept" oder
+ *    "abgefangen") wie eine fehlende Dateiauswahl in den Fallback; ein
+ *    echter Nutzerabbruch bleibt Abbruch.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.53 (Videos auch ohne Dateiauswahl-Dialog / bei mehreren Videos)
  *  - HLS- und Broadcast-Downloads hingen bisher zwingend an
  *    showSaveFilePicker (FileSystemFileHandle). Fehlte die API, war die
@@ -1190,6 +1221,52 @@
         });
     }
 
+    /**
+     * Temporaere OPFS-Datei fuer einen HLS-/Broadcast-Download ohne
+     * Datei-Handle. Liefert {root, name, handle} oder null, wenn OPFS im
+     * Browser nicht verfuegbar ist.
+     */
+    async function createTempOpfsTarget(filename) {
+        try {
+            if (typeof navigator === 'undefined' || !navigator.storage ||
+                typeof navigator.storage.getDirectory !== 'function') return null;
+            var root = await navigator.storage.getDirectory();
+            var safe = String(filename || 'medium').replace(/[^A-Za-z0-9_.@-]/g, '_').slice(0, 90);
+            var name = 'xl-tmp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + safe;
+            var handle = await root.getFileHandle(name, { create: true });
+            return { root: root, name: name, handle: handle };
+        } catch (e) { return null; }
+    }
+
+    /**
+     * HLS/Broadcast ohne Datei-Handle. Bevorzugt eine temporaere OPFS-Datei:
+     * die Segmente werden auf Disk geschrieben (kein RAM-Puffer), danach als
+     * File gelesen und per GM_download(blob:)/<a download> gespeichert. Die
+     * Temp-Datei bleibt bis 60 s nach dem Download liegen (Anchor-Downloads
+     * lesen sie noch) und wird dann entfernt. Ohne OPFS: Blob-Puffer.
+     */
+    async function downloadHlsFallback(url, filename, saveAs, onProgress, signal, expectedExt) {
+        var tmp = await createTempOpfsTarget(filename);
+        if (tmp) {
+            try {
+                await downloadHlsFile(url, tmp.handle, onProgress, signal, expectedExt);
+                var stored = await tmp.handle.getFile();
+                await saveBlobDownload([stored], filename, saveAs,
+                    expectedExt === 'ts' ? 'video/mp2t' : 'video/mp4');
+            } finally {
+                var cleanupRoot = tmp.root;
+                var cleanupName = tmp.name;
+                try {
+                    setTimeout(function () {
+                        try { cleanupRoot.removeEntry(cleanupName).catch(function () {}); } catch (e) {}
+                    }, 60000);
+                } catch (e) {}
+            }
+            return;
+        }
+        await downloadHlsFile(url, null, onProgress, signal, expectedExt, { filename: filename, saveAs: saveAs });
+    }
+
     async function downloadHlsFile(url, file, onProgress, signal, expectedExt, memoryTarget) {
         // Ohne Datei-Handle (keine Dateiauswahl-API, abgelaufene Aktivierung,
         // weitere Medien) werden die Segmente gepuffert und als Blob gespeichert.
@@ -1198,7 +1275,10 @@
         var writable = null;
         if (memory && (!memoryTarget || !memoryTarget.filename)) throw new Error('HLS: keine Zieldatei für den Browser-Download');
         async function writeOut(bytes) {
-            if (memory) { memoryParts.push(bytes); return; }
+            // Als einzelne Blobs puffern: die Bytes liegen im Blob-Speicher
+            // (von Chrome ggf. ausgelagert) und nicht als Uint8Array im JS-Heap;
+            // der Gesamtblob setzt sich am Ende aus diesen Teilen zusammen.
+            if (memory) { memoryParts.push(new Blob([bytes])); return; }
             await writable.write(bytes);
         }
         async function finishOut() {
@@ -2280,7 +2360,16 @@
             // Illegal invocation). Kein zusätzlicher unsafeWindow-Grant nötig.
             return await window.showSaveFilePicker.call(document.defaultView, { suggestedName: filename });
         } catch (err) {
-            if (err.name === 'AbortError') throw err;
+            if (err.name === 'AbortError') {
+                // Abgefangene/blockierte Dateiauswahl ist kein Nutzerabbruch:
+                // wie eine fehlende Auswahl behandeln, damit der Blob-Fallback
+                // (GM_download/<a download>) greift.
+                if (/intercept|abgefangen/i.test(String(err.message || ''))) {
+                    log.warn('Dateiauswahl wurde von der Umgebung abgefangen; verwende Browser-Download.');
+                    return null;
+                }
+                throw err;
+            }
             if (err.name === 'SecurityError' || err.name === 'NotSupportedError' ||
                 err.name === 'NotAllowedError' || err.name === 'TypeError') {
                 log.warn('Direkte Dateiauswahl nicht verfügbar; verwende Browser-Download.');
@@ -3485,8 +3574,8 @@
                             if (broadcastFile) {
                                 await downloadHlsFile(broadcastUrl, broadcastFile, reportProgress, task.signal, 'ts');
                             } else {
-                                log.info('Keine Dateiauswahl verfügbar — lade Aufzeichnung in den Speicher und speichere per Browser-Download.');
-                                await downloadHlsFile(broadcastUrl, null, reportProgress, task.signal, 'ts', { filename: filename, saveAs: saveAs === true });
+                                log.info('Keine Dateiauswahl verfügbar — lade Aufzeichnung über temporären Browser-Speicher und speichere per Browser-Download.');
+                                await downloadHlsFallback(broadcastUrl, filename, saveAs === true, reportProgress, task.signal, 'ts');
                             }
                         } else if (hlsUrl(items[i].url)) {
                             if (items[i].broadcast) {
@@ -3502,8 +3591,8 @@
                             if (hlsFile) {
                                 await downloadHlsFile(items[i].url, hlsFile, reportProgress, task.signal, items[i].ext);
                             } else {
-                                log.info('Keine Dateiauswahl verfügbar — lade Medium ' + (i + 1) + '/' + items.length + ' in den Speicher und speichere per Browser-Download.');
-                                await downloadHlsFile(items[i].url, null, reportProgress, task.signal, items[i].ext, { filename: filename, saveAs: saveAs === true });
+                                log.info('Keine Dateiauswahl verfügbar — lade Medium ' + (i + 1) + '/' + items.length + ' über temporären Browser-Speicher und speichere per Browser-Download.');
+                                await downloadHlsFallback(items[i].url, filename, saveAs === true, reportProgress, task.signal, items[i].ext);
                             }
                         } else if (i === 0 && selectedFile) {
                             await downloadSelectedFile(items[i].url, selectedFile, reportProgress, task.signal);
@@ -3878,7 +3967,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.53 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.56 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

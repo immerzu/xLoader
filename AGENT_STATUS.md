@@ -21,6 +21,32 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: **v1.0.54–v1.0.56 (lokaler Stand, nicht veröffentlicht):**
+  - **JonasToegel/2134209499397304606:** Ursache belegt – v1.0.53 behandelte
+    den `AbortError` von `showSaveFilePicker` als Nutzerabbruch, obwohl die
+    Umgebung die Auswahl abfing (`Intercepted by
+    Page.setInterceptFileChooserDialog()`); der Blob-Fallback griff nie.
+    v1.0.54: `AbortError` mit `/intercept|abgefangen/i` → Fallback, echter
+    Abbruch bleibt Abbruch. Nachweis finale v1.0.54 (kein Hook):
+    `@JonasToegel_…_1.mp4` 18.050.844 B, SHA `11E9BF70…14F3`, 29,73 s,
+    1264×1592, bis `ended`. Mit OPFS-Handle ebenfalls 18.050.844 B. [V]
+  - **Shinsho_ni/2134231502606999884:** 2 Videos; mit v1.0.54 beide geladen
+    (1.991.783 B 19,01 s 1280×720; 1.811.818 B 17,8 s 1280×720; bis `ended`);
+    gleiche Interception-Ursache wie JonasToegel, mit v1.0.54 behoben. [V]
+  - **Vier lange Videos einzeln, final, ohne Hook:** OliverJanich
+    445.687.521 B (63:43, 1268×712, ~157 s, v1.0.54), Deu_Kurier
+    107.886.788 B (46:10, 854×480, ~154 s, v1.0.55), MarioNawfal
+    2.320.899.276 B (68:57, 1920×1080, ~228 s, v1.0.55), tomregenauer →
+    MANOVA 1.250.755.511 B (67:44, 1920×1080, ~220 s, v1.0.56); alle Boxen
+    komplett, alle per HTTP-Range bis `ended`. [V]
+  - **Speicher:** v1.0.54 (Uint8Array+Blob) Renderer bis 1.003 MB, Heap
+    495 MB; v1.0.55 (Blob-Teile) Heap ≤127 MB, aber Browser-Prozess bis
+    2.320 MB (WS 6.121 MB), danach Freigabe; v1.0.56 (OPFS-Temp) WS konstant
+    4,13–4,21 GB, Browser 277–281 MB, `.crswap` 564,6 MB bei 45 %, Temp nach
+    60 s entfernt. Regressionen: Bild 159.971 B, 2 GIFs 436.881/318.742 B
+    identisch. 170/170 Tests in 12 Dateien. Details:
+    `HANDOVER_v1.0.56.md`. [V]
+
 - 2026-12-19: **v1.0.53 (lokaler Stand, nicht veröffentlicht): HLS-Videos
   ohne Datei-Handle und bei mehreren Videos.** Belegt mit v1.0.52:
   TDrygala/…2133941013274038377 und NewEarthquake/…2134200406486184406
@@ -225,23 +251,24 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 ## Offene Aufgaben
 
 - Lokale Commits ohne Push/Tag/Release: `768b032` (v1.0.50), `ac8db01`
-  (v1.0.51), `56a5886` (v1.0.52) und v1.0.53 (dieser Commit). Veröffentlicht
-  ist v1.0.49 (`848bf65`); der Nutzer testet die neue Fassung im Yandex.
-- **Weiter offen (nativ):** Der native „Speichern unter“-Dialog ist in
-  Playwright durch `Page.setInterceptFileChooserDialog` blockiert; der
-  dialogfreie GM_download(blob:)-Weg und der OPFS-Handle-Weg sind praktisch
-  bestätigt, der native OS-Dialog nicht. `AbortError` (Playwright) wird
-  bewusst als Nutzerabbruch behandelt – kein Fallback.
-- **Nicht abgeschlossen/nicht gewertet:** sehr lange Videos (OliverJanich
-  63 Min. mit 2548 Segmenten, Deu_Kurier 46:10, MarioNawfal,
-  tomregenauer): sequenzieller Segmentdownload dauert mehrere Minuten;
-  während der Serie verlor der Playwright-Browser alle Tabs (`about:blank`),
-  Dateien 0 B. Ursache des Browser-Neustarts nicht belegt. Funktionale
-  Auflösung/Fortschritt war sichtbar (OliverJanich 52 %), kein Medienfehler.
-- Bei freiformation (5 Videos + 5 Bilder) wurden nur die 5 Videos validiert;
-  die 5 Begleitbilder per GM_download nicht einzeln geprüft. Die leere
-  `freiformation_…_1.mp4` entstand durch den OPFS-Hook (Datei vor
-  `createWritable` angelegt), nicht durch die finale Fassung.
+  (v1.0.51), `56a5886` (v1.0.52), `24bd836` (v1.0.53) und v1.0.56 (dieser
+  Commit, umfasst v1.0.54–v1.0.56). Veröffentlicht ist v1.0.49 (`848bf65`);
+  der Nutzer testet die neue Fassung im Yandex.
+- **Weiter offen (Umgebung):** Der native „Speichern unter“-Dialog ist in
+  Playwright durch `Page.setInterceptFileChooserDialog` blockiert; v1.0.54
+  erkennt die Interception (`/intercept|abgefangen/i`) und nutzt den
+  Fallback. Echter Nutzerabbruch bleibt Abbruch. In Playwright werden
+  GM_download-/Blob-Downloads als UUID-Artefakte in `playwright-artifacts-*`
+  gespeichert (Zielnamen nur im Log).
+- **Nicht abschließend belegt:** Ursache des Tab-Verlusts der Vorserie
+  (alle Tabs `about:blank`); kein Crash-Log. Speicherdruck ist plausibel
+  (v1.0.55 bis 6,1 GB WS bei 2,32 GB); mit v1.0.56 einzeln kein Absturz,
+  RAM konstant. Die 0-B-Dateien der Vorserie wurden nicht gewertet/entfernt.
+- `downloadHlsFallback` nutzt OPFS-Temp; ohne OPFS greift der Blob-Puffer
+  (v1.0.55). Temp-Datei wird 60 s nach dem Download entfernt (bei Absturz
+  in diesem Fenster kann `xl-tmp-*` liegen bleiben).
+- `zombieketamine/2134182289374589270` zeigte beim GIF-Regressionstest einen
+  anderen Tweet (nicht mehr verfügbar); Ersatz yeodangjeodang/…2134184767528518070.
 - `xcodex-costs.user.js`: fremd, nicht angefasst/committet.
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
