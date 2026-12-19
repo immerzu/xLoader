@@ -5,7 +5,7 @@ Laufender Arbeitsstand. Bei Sitzungsbeginn zuerst diese Datei lesen, danach
 und `memory/FACT.md`. Marker: `[V]` verifiziert, `[M]` manuell/Nutzerbestätigung,
 `[S]` unsicher oder ungeprüft.
 
-Stand: 2026-12-12
+Stand: 2026-12-19
 
 ## Gesamtziel
 
@@ -20,6 +20,29 @@ veröffentlichen. [V] erledigt: v1.0.45 veröffentlicht (Commit `9d7ef7f`,
 Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
+
+- 2026-12-19: **Normaler Browser, finale unveränderte v1.0.56 (externer Chrome,
+  Profilkopie, echter nativer Speicherdialog, kein Playwright/Debug/Hook):**
+  - **30 vorab festgelegte Videobeiträge:** **29 erfolgreich**, #18
+    (`Conflict_Radar/2134196542412148920`) extern HTTP 404 (auch
+    `/i/web/status/…`), kein Ersatz. Geladen: 38 eindeutige Beitragsvideos +
+    10 Bilder; #3 2 Videos, #12–#15 Mehrfachmedien inkl. 5×4K-Videos (#15:
+    8/8), lange Videos: MarioNawfal 2.320.899.276 B (4137,37 s, 1920×1080),
+    tomregenauer→MANOVA 1.250.755.511 B (4064,25 s), OliverJanich
+    445.687.521 B (3823,16 s), Deu_Kurier 107.886.788 B (2770,02 s),
+    JamesOKeefeIII 174.911.450 B (71,82 s, 4K). [V]
+  - **Validierung:** 52 Dateien in `Ausgabe/dl-test` (41 MP4 inkl. v04-Duplikat
+    und 2 GIF-MP4, 11 JPEG). Alle MP4 `complete=true, bad=0`, per lokalem
+    HTTP-Range + `<video>` bis `ended` (alle 41); alle JPEG per `<img>`
+    dekodiert. Regressionen: oida-Bild 159.971 B, GIFs 436.881/318.742 B
+    identisch. `node --check` OK; 170/170 Tests in 12 Dateien grün. [V]
+  - **Befund #15:** früher Picker schlug `.mp4` vor, erstes Medium war JPEG;
+    0-Byte-Platzhalter `v15_…_1.mp4` blieb liegen und wurde nach der Prüfung
+    manuell entfernt; alle 8 echten Medien geladen. Offener UX-Nebeneffekt,
+    keine Codeänderung (Version bleibt v1.0.56, Commit `6510530`). Details:
+    `memory/HANDOVER_v1.0.56_externer-chrome.md`. Externer Chrome beendet,
+    Profilkopie/Cookies/History-Kopie gelöscht, Testdownloads aus
+    `E:\Downloads\!rar` nach `dl-test` verschoben. [V]
 
 - 2026-12-19: **v1.0.54–v1.0.56 (lokaler Stand, nicht veröffentlicht):**
   - **JonasToegel/2134209499397304606:** Ursache belegt – v1.0.53 behandelte

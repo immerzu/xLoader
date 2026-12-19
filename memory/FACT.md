@@ -20,6 +20,20 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 ## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.56 lokal)
 
 - **Lokaler Stand v1.0.56, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
+  - **Normaler Browser (externer Chrome mit Profilkopie, finale v1.0.56,
+    kein Debug/Hook, echte native Speicherdialoge):** 30 vorab festgelegte
+    Videobeiträge geprüft → **29 erfolgreich**, #18
+    (`Conflict_Radar/2134196542412148920`) extern HTTP 404/„Post nicht
+    gefunden“ (kein Produktfehler, kein Ersatz). 38 eindeutige Beitragsvideos +
+    10 Bilder geladen; Mehrfachmedien #12–#15 (2/3 Videos, 5 4K-Videos) und
+    große Videos (2,32 GB, 1,25 GB, 445 MB, 107 MB) vollständig. Regressionen
+    im externen Chrome: oida-Bild 159.971 B, 2 GIF-MP4 436.881/318.742 B
+    byteidentisch. Gesamt 52 Dateien in `Ausgabe/dl-test` (41 MP4, 11 JPEG);
+    alle MP4 `complete=true, bad=0`, per HTTP-Range bis `ended`; alle JPEG
+    per `<img>` dekodiert. 170/170 Tests grün. #15 hinterließ beim frühen
+    .mp4-Picker eine 0-B-Platzhalterdatei (danach 8/8 Medien geladen, Datei
+    von Hand entfernt) – offener UX-Nebeneffekt, keine Codeänderung.
+    Details: `HANDOVER_v1.0.56_externer-chrome.md`.
   - v1.0.54: `AbortError` mit `/intercept|abgefangen/i` (Playwright
     `Page.setInterceptFileChooserDialog`) gilt nicht mehr als Nutzerabbruch →
     Blob-Fallback; behebt JonasToegel/2134209499397304606 (18.050.844 B, SHA
