@@ -31,11 +31,11 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 2. Установите скрипт: откройте [xLoader.user.js](https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js) — Tampermonkey предложит установку. (Альтернатива: склонируйте репозиторий и импортируйте файл через панель Tampermonkey.)
 3. Откройте [x.com](https://x.com) — под каждым твитом с медиа появится кнопка загрузки в панели действий.
 
-## What's new in v1.0.48 / Neu in v1.0.48 / Новое в v1.0.48
+## What's new in v1.0.49 / Neu in v1.0.49 / Новое в v1.0.49
 
-- **EN:** Videos play as HLS again and download completely. After X shut down the Syndication API (HTTP 403), xLoader starts playback via the visible Play button, picks the HLS master playlist from the performance buffer and assembles the fMP4 fragments – including segments that contain several `moof`/`mdat` pairs.
-- **DE:** Videos werden wieder als HLS erkannt und vollständig geladen. Nachdem X die Syndication-API abgeschaltet hat (HTTP 403), startet xLoader die Wiedergabe über den sichtbaren Abspielen-Button, nimmt die HLS-Master-Playlist aus dem Performance-Buffer und setzt die fMP4-Fragmente zusammen – auch Segmente mit mehreren `moof`/`mdat`-Paaren.
-- **RU:** Видео снова определяются как HLS и скачиваются полностью. После отключения Syndication API (HTTP 403) xLoader запускает воспроизведение видимой кнопкой «Воспроизвести», берёт мастер-плейлист HLS из буфера производительности и собирает fMP4-фрагменты — включая сегменты с несколькими парами `moof`/`mdat`.
+- **EN:** Images and videos inside quoted posts can be downloaded again. In X's new DOM a quote is its own embedded `<article>` inside the outer post without its own action bar; those media are now credited to the visible post. Handles are also read from absolute status links and `data-href`.
+- **DE:** Bilder und Videos in zitierten Posts lassen sich wieder herunterladen. Im neuen X-DOM ist ein Zitat ein eigenes eingebettetes `<article>` innerhalb des äußeren Posts ohne eigene Aktionsleiste; diese Medien werden jetzt dem sichtbaren Post zugerechnet. Der Handle wird auch aus absoluten Status-Links und `data-href` gelesen.
+- **RU:** Изображения и видео в цитируемых постах снова можно скачивать. В новом DOM X цитата — это отдельный встроенный `<article>` внутри внешнего поста без своей панели действий; такие медиа теперь относятся к видимому посту. Handle также читается из абсолютных ссылок на статус и `data-href`.
 
 ## Features / Funktionen / Возможности
 
@@ -76,7 +76,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 
 ## Version history / Versionshistorie / История версий
 
-**English 🇬🇧:** Latest version: **v1.0.48** — the full changelog lives in the comment at the top of `xLoader.user.js`.
+**English 🇬🇧:** Latest version: **v1.0.49** — the full changelog lives in the comment at the top of `xLoader.user.js`.
+
+- **v1.0.49** — media inside quoted posts are downloadable again: embedded quote articles count towards the visible post; handles are read from absolute status links and `data-href`.
 
 - **v1.0.48** — HLS video downloads work again without the media API: start playback via the Play button, pick the HLS master playlist, assemble fMP4 fragments including segments with several `moof`/`mdat` pairs.
 
@@ -115,7 +117,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — Tampermonkey menu (save-as mode, clear cache), robust tweet-ID extraction.
 - **v1.0.6** — renamed to "xLoader" (previously "Downloadhilfe").
 
-**Deutsch 🇩🇪:** Neueste veröffentlichte Version: **v1.0.48** — der vollständige Changelog steht im Kommentar oben in `xLoader.user.js`.
+**Deutsch 🇩🇪:** Neueste veröffentlichte Version: **v1.0.49** — der vollständige Changelog steht im Kommentar oben in `xLoader.user.js`.
+
+- **v1.0.49** — Medien in zitierten Posts sind wieder herunterladbar: eingebettete Zitat-Artikel zählen zum sichtbaren Post; Handles kommen auch aus absoluten Status-Links und `data-href`.
 
 - **v1.0.48** — HLS-Videodownloads funktionieren wieder ohne Medien-API: Wiedergabe über den Abspielen-Button starten, HLS-Master-Playlist wählen, fMP4-Fragmente zusammensetzen — auch Segmente mit mehreren `moof`/`mdat`-Paaren.
 
@@ -154,7 +158,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — Tampermonkey-Menü (Speichern-Modus, Cache leeren), robustere Tweet-ID-Extraktion.
 - **v1.0.6** — Umbenennung auf „xLoader“ (zuvor „Downloadhilfe“).
 
-**Русский 🇷🇺:** Последняя версия: **v1.0.48** — полный журнал изменений находится в комментарии в начале `xLoader.user.js`.
+**Русский 🇷🇺:** Последняя версия: **v1.0.49** — полный журнал изменений находится в комментарии в начале `xLoader.user.js`.
+
+- **v1.0.49** — медиа в цитируемых постах снова доступны для скачивания: встроенные статьи цитат относятся к видимому посту; Handle читается также из абсолютных ссылок на статус и `data-href`.
 
 - **v1.0.48** — загрузка HLS-видео снова работает без медиа-API: воспроизведение запускается кнопкой «Воспроизвести», выбирается мастер-плейлист HLS, fMP4-фрагменты собираются — включая сегменты с несколькими парами `moof`/`mdat`.
 
@@ -193,17 +199,17 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — меню Tampermonkey (режим сохранения, очистка кэша), надёжное извлечение ID твита.
 - **v1.0.6** — переименование в «xLoader» (ранее «Downloadhilfe»).
 
-Git tags / Git-Tags / теги: v1.0.6 – v1.0.12, v1.0.15, v1.0.16, v1.0.21, v1.0.22, v1.0.23, v1.0.24, v1.0.26, v1.0.33, v1.0.39, v1.0.42, v1.0.43, v1.0.45, v1.0.46, v1.0.48 (v1.0.25 was local only / war nur lokal / была только локальной; v1.0.13/v1.0.14 never published / wurden nie veröffentlicht / никогда не публиковались; v1.0.17–v1.0.20 were documentation-only updates without a tag / waren reine Beschreibungs-Updates ohne Tag / были только обновлениями описания без тега). Latest release on [GitHub](https://github.com/immerzu/xLoader/releases) and [Greasy Fork](https://greasyfork.org/de/scripts/589456-xloader).
+Git tags / Git-Tags / теги: v1.0.6 – v1.0.12, v1.0.15, v1.0.16, v1.0.21, v1.0.22, v1.0.23, v1.0.24, v1.0.26, v1.0.33, v1.0.39, v1.0.42, v1.0.43, v1.0.45, v1.0.46, v1.0.48, v1.0.49 (v1.0.25 was local only / war nur lokal / была только локальной; v1.0.13/v1.0.14 never published / wurden nie veröffentlicht / никогда не публиковались; v1.0.17–v1.0.20 were documentation-only updates without a tag / waren reine Beschreibungs-Updates ohne Tag / были только обновлениями описания без тега). Latest release on [GitHub](https://github.com/immerzu/xLoader/releases) and [Greasy Fork](https://greasyfork.org/de/scripts/589456-xloader).
 
 ## Development / Entwicklung / Разработка
 
-Published source / veröffentlichte Quelle: **v1.0.48**. It keeps the v1.0.45/v1.0.46 X-frontend fixes and adds the HLS media path after the Syndication API went to HTTP 403, including multi-`moof` segments; see [HANDOVER v1.0.48](memory/HANDOVER_v1.0.48.md). Earlier test builds remain historical local archives.
+Published source / veröffentlichte Quelle: **v1.0.49**. It keeps the v1.0.48 HLS path and makes media inside quoted posts downloadable again (embedded quote articles count towards the visible post); see [HANDOVER v1.0.49](memory/HANDOVER_v1.0.49.md). Earlier test builds remain historical local archives.
 
-**English 🇬🇧:** Edit [xLoader.user.js](xLoader.user.js); its opening comment is the authoritative changelog. There is no compilation step or npm dependency installation. Tests use Node.js built-ins and run per file from the project root — `node --test tests/` does not drive these harnesses. Last full run 2026-12-19 (Node.js 22.24.0): 146 passing subtests in ten files, 0 failures. Archives and evidence belong in ignored `Ausgabe/`. Release steps require explicit permission; see [FACT.md](memory/FACT.md).
+**English 🇬🇧:** Edit [xLoader.user.js](xLoader.user.js); its opening comment is the authoritative changelog. There is no compilation step or npm dependency installation. Tests use Node.js built-ins and run per file from the project root — `node --test tests/` does not drive these harnesses. Last full run 2026-12-19 (Node.js 22.24.0): 147 passing subtests in nine files, 0 failures. Archives and evidence belong in ignored `Ausgabe/`. Release steps require explicit permission; see [FACT.md](memory/FACT.md).
 
-**Deutsch 🇩🇪:** Arbeitsdatei ist [xLoader.user.js](xLoader.user.js); der Kommentar am Anfang enthält den maßgeblichen Changelog. Kein Kompilieren oder Installieren von npm-Abhängigkeiten nötig. Tests verwenden Node.js-Bordmittel und werden im Projektstamm einzeln ausgeführt — `node --test tests/` startet diese Harnesses nicht. Letzter vollständiger Lauf 2026-12-19 (Node.js 22.24.0): 146 bestandene Subtests in zehn Dateien, 0 Fehler. Versionsarchive und Prüfnachweise gehören nach `Ausgabe/` (ignoriert). Release-Schritte benötigen ausdrückliche Freigabe; Ablauf in [FACT.md](memory/FACT.md).
+**Deutsch 🇩🇪:** Arbeitsdatei ist [xLoader.user.js](xLoader.user.js); der Kommentar am Anfang enthält den maßgeblichen Changelog. Kein Kompilieren oder Installieren von npm-Abhängigkeiten nötig. Tests verwenden Node.js-Bordmittel und werden im Projektstamm einzeln ausgeführt — `node --test tests/` startet diese Harnesses nicht. Letzter vollständiger Lauf 2026-12-19 (Node.js 22.24.0): 147 bestandene Subtests in neun Dateien, 0 Fehler. Versionsarchive und Prüfnachweise gehören nach `Ausgabe/` (ignoriert). Release-Schritte benötigen ausdrückliche Freigabe; Ablauf in [FACT.md](memory/FACT.md).
 
-**Русский 🇷🇺:** Исходник — [xLoader.user.js](xLoader.user.js); основной журнал изменений находится в начальном комментарии. Компиляция и установка npm-зависимостей не нужны. Тесты используют встроенные модули Node.js и запускаются пофайлово из корня проекта — `node --test tests/` эти harnesses не запускает. Последний полный прогон 2026-12-19 (Node.js 22.24.0): 146 успешных подтеста в десяти файлах, 0 ошибок. Архивы и результаты проверок хранятся в игнорируемом `Ausgabe/`. Публикация требует явного разрешения; порядок — в [FACT.md](memory/FACT.md).
+**Русский 🇷🇺:** Исходник — [xLoader.user.js](xLoader.user.js); основной журнал изменений находится в начальном комментарии. Компиляция и установка npm-зависимостей не нужны. Тесты используют встроенные модули Node.js и запускаются пофайлово из корня проекта — `node --test tests/` эти harnesses не запускает. Последний полный прогон 2026-12-19 (Node.js 22.24.0): 147 успешных подтеста в девяти файлах, 0 ошибок. Архивы и результаты проверок хранятся в игнорируемом `Ausgabe/`. Публикация требует явного разрешения; порядок — в [FACT.md](memory/FACT.md).
 
 ```powershell
 node --check xLoader.user.js
@@ -218,9 +224,9 @@ node tests/hls-fragment.test.cjs
 node tests/watchdog.test.cjs
 ```
 
-Passing subtests per file (2026-12-19): action-bar 8, dom-media 11, fixes 16, download-flow 41, hardening 23, progressive-media 18, hls-sources 5, hls-fragment 5, watchdog 19.
+Passing subtests per file (2026-12-19): action-bar 8, dom-media 12, fixes 16, download-flow 41, hardening 23, progressive-media 18, hls-sources 5, hls-fragment 5, watchdog 19.
 
-The v1.0.34-dev hardening and later fixes remain documented in their handovers. v1.0.48 passed the full local suite plus a browser end-to-end HLS assembly (22.3 MB, 114 fragments, 100 %); the missing HLS sources and multi-`moof` segments were reported by the user and fixed with regression tests. Publication evidence is recorded in [HANDOVER v1.0.48](memory/HANDOVER_v1.0.48.md); earlier evidence remains in the historical handovers.
+The v1.0.34-dev hardening and later fixes remain documented in their handovers. v1.0.49 passed the full local suite; quoted-post media and handles from absolute status links were reported by the user and fixed with regression tests (browser end-to-end: quote image 74,400 bytes, HLS videos 68.9 MB and 30.2 MB at 100 %). Publication evidence is recorded in [HANDOVER v1.0.49](memory/HANDOVER_v1.0.49.md); earlier evidence remains in the historical handovers.
 
 | Path / Pfad / Путь | Purpose / Zweck / Назначение |
 |---|---|

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.48
+// @version      1.0.49
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,17 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.49 (Medien zitierter Tweets wieder herunterladbar)
+ *  - Im neuen X-DOM ist ein zitierter Tweet ein eigenes <article> innerhalb
+ *    des aeusseren Tweets (data-slot "embedded-tweet-frame", ohne eigene
+ *    Aktionsleiste). extractDomMedia/performanceHlsFromTweet verwarfen dessen
+ *    Medien, weil das naechstgelegene article nicht der aeussere Tweet war —
+ *    Bilder/Videos in Zitaten waren nicht herunterladbar ("Keine Medien fuer
+ *    Tweet ... gefunden"). elementBelongsToTweet rechnet Medien innerhalb des
+ *    Tweets (auch eingebetteter Artikel) dem sichtbaren Tweet zu.
+ *  - getHandle liest den Autor eingebetteter Tweets notfalls aus data-href am
+ *    Container (/handle/status/<id>) statt "unknown" im Dateinamen.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.48 (HLS-Segmente mit mehreren moof/mdat-Paaren)
  *  - X-Web-HLS-Segmente enthalten bei Keyframe-Wechseln mehrere moof/mdat-
  *    Paare (styp + moof + mdat + moof + mdat). mp4ValidateFragment verlangte
@@ -1242,6 +1253,20 @@
         return urls;
     }
 
+    /**
+     * Gehört das Element zu diesem Tweet? Eigene Medien liegen direkt im
+     * Tweet-Container; im neuen X-DOM ist ein zitierter Tweet ein eigenes,
+     * eingebettetes <article> INNERHALB des äußeren Tweets (data-slot
+     * "embedded-tweet-frame", ohne eigene Aktionsleiste). Dessen Medien
+     * gehören zum sichtbaren äußeren Post — sonst wären sie gar nicht
+     * herunterladbar.
+     */
+    function elementBelongsToTweet(el, tweet) {
+        var owner = el && el.closest ? el.closest(CONFIG.tweetSelector) : null;
+        if (owner === tweet) return true;
+        return !!(owner && tweet.contains && tweet.contains(owner));
+    }
+
     function extractDomMedia(tweet) {
         var urls = [];
         var seen = {};
@@ -1262,7 +1287,7 @@
             // liegen auch die Medien (tweetPhoto/videoPlayer); ein Filter auf
             // div[data-testid="tweet"] würde ALLE Medien des eigenen Tweets
             // verwerfen und den DOM-Fallback/mergeDomItems lahmlegen.
-            if (el.closest(CONFIG.tweetSelector) !== tweet) continue;
+            if (!elementBelongsToTweet(el, tweet)) continue;
 
             if (el.tagName === 'IMG') {
                 add(bestImageUrl(el));
@@ -1280,7 +1305,7 @@
         var containers = tweet.querySelectorAll(CONFIG.containerSelector);
         for (var c = 0; c < containers.length; c++) {
             var box = containers[c];
-            if (box.closest(CONFIG.tweetSelector) !== tweet) continue;
+            if (!elementBelongsToTweet(box, tweet)) continue;
             var bgUrls = urlsFromStyle(box);
             for (var b = 0; b < bgUrls.length; b++) add(bgUrls[b]);
             for (var d = 0; d < CONFIG.dataUrlAttrs.length; d++) {
@@ -2026,8 +2051,15 @@
         // (/handle/status/<id>) nennt denselben Autor.
         var statusLink = scope.querySelector('a[href*="/status/"]');
         var statusHref = statusLink ? (statusLink.getAttribute('href') || '') : '';
-        var statusMatch = statusHref.match(/^\/([^/?#]+)\/status\/\d+/);
-        return statusMatch ? statusMatch[1] : 'unknown';
+        // Manche Status-Links sind absolut (https://x.com/handle/status/...).
+        var statusMatch = statusHref.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/\d+/i);
+        if (statusMatch) return statusMatch[1];
+        // Eingebettete Tweets haben oft keinen Status-<a>-Link; der Container
+        // traegt /handle/status/<id> in data-href.
+        var dataHrefEl = scope.closest ? scope.closest('[data-href]') : null;
+        var dataHref = dataHrefEl ? (dataHrefEl.getAttribute('data-href') || '') : '';
+        var dataMatch = dataHref.match(/^\/([^/?#]+)\/status\/\d+/);
+        return dataMatch ? dataMatch[1] : 'unknown';
     }
 
     function getTweetId(tweet) {
@@ -2948,7 +2980,7 @@
         var ids = new Set();
         var visible = tweet.querySelectorAll('img, video');
         for (var i = 0; i < visible.length; i++) {
-            if (visible[i].closest(CONFIG.tweetSelector) !== tweet) continue;
+            if (!elementBelongsToTweet(visible[i], tweet)) continue;
             var urls = [visible[i].getAttribute('src'), visible[i].getAttribute('poster'), visible[i].currentSrc];
             for (var j = 0; j < urls.length; j++) {
                 var id = mediaIdOf(urls[j] || '');
@@ -2957,7 +2989,7 @@
         }
         if (!ids.size) {
             var activeVideos = Array.prototype.slice.call(tweet.querySelectorAll('video')).filter(function (v) {
-                return v.closest(CONFIG.tweetSelector) === tweet && !v.paused;
+                return elementBelongsToTweet(v, tweet) && !v.paused;
             });
             if (activeVideos.length !== 1) return [];
             var playingAnywhere = document.querySelectorAll('video');
@@ -3169,7 +3201,7 @@
             if ((!cached || !cached.length) && tweet.querySelectorAll) {
                 var ownPlayers = tweet.querySelectorAll('video, [data-testid="videoPlayer"], [data-testid="videoComponent"]');
                 for (var pv = 0; pv < ownPlayers.length; pv++) {
-                    if (ownPlayers[pv].closest(CONFIG.tweetSelector) !== tweet) continue;
+                    if (!elementBelongsToTweet(ownPlayers[pv], tweet)) continue;
                     if (!playerBelongsToTweet(ownPlayers[pv], tweetId)) continue;
                     selectedFilename = sanitizeFilenamePart(formatFilename(getFilenameTemplate(), {
                         handle: handle, id: tweetId, index: 1, ext: 'mp4'
@@ -3666,7 +3698,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.48 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.49 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

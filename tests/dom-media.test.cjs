@@ -46,6 +46,7 @@ class El {
     return (name in this.attrs) ? String(this.attrs[name]) : null;
   }
   matches(sel) { return matchSel(this, sel); }
+  contains(node) { let n = node; while (n) { if (n === this) return true; n = n.parent; } return false; }
   closest(sel) {
     let n = this;
     while (n) { if (matchSel(n, sel)) return n; n = n.parent; }
@@ -117,8 +118,8 @@ function buildTweetB() {
 
 // ---- Eval des Original-Codes ----
 const sandbox = { CONFIG };
-eval(fnBlock + '\n; globalThis.__api = { extractDomMedia, findMediaElement, isMediaUrl, normalizeMediaUrl, bestImageUrl };');
-const { extractDomMedia, findMediaElement, isMediaUrl, normalizeMediaUrl } = globalThis.__api;
+eval(fnBlock + '\n; globalThis.__api = { extractDomMedia, findMediaElement, isMediaUrl, normalizeMediaUrl, bestImageUrl, elementBelongsToTweet };');
+const { extractDomMedia, findMediaElement, isMediaUrl, normalizeMediaUrl, elementBelongsToTweet } = globalThis.__api;
 
 // ---- Tests ----
 let failures = 0;
@@ -135,13 +136,24 @@ check('A: extractDomMedia liefert Medien-URL des eigenen Tweets', domA.length ==
 check('A: Avatar wird NICHT geladen', domA.every(u => u.indexOf('profile_images') === -1),
   'Avatar fälschlich enthalten: ' + JSON.stringify(domA));
 
-// 2. Struktur B: Quoted-Tweet-Bild soll NICHT in die Medien des äußeren Tweets
+// 2. Struktur B: Im neuen X-DOM ist der zitierte Tweet ein eigenes,
+//    eingebettetes <article> INNERHALB des äußeren Tweets (ohne eigene
+//    Aktionsleiste). Seine Medien gehören zum sichtbaren äußeren Post.
 const tB = buildTweetB();
 const domB = extractDomMedia(tB);
-check('B: Quoted-Bild (eingebettetes article) wird ausgeschlossen', domB.every(u => u.indexOf('QUOTED') === -1),
-  'Quoted-Bild enthalten: ' + JSON.stringify(domB));
+check('B: Quoted-Bild (eingebettetes article) wird dem äußeren Tweet zugerechnet', domB.some(u => u.indexOf('QUOTED') !== -1),
+  'Quoted-Bild fehlt: ' + JSON.stringify(domB));
 check('B: Äußeres Bild wird gefunden', domB.length >= 1 && domB[0].indexOf('OUTER') !== -1,
   'erhalten: ' + JSON.stringify(domB));
+
+// 2b. Elemente in einem FREMDEN Artikel (außerhalb des Tweets) gehören nicht dazu.
+const foreignArticle = new El('article');
+const foreignImg = img('https://pbs.twimg.com/media/FOREIGN.jpg?format=jpg&name=large');
+foreignArticle.append(foreignImg);
+const quotedArticle = tB.children.find(c => c.tagName === 'ARTICLE');
+check('B2: elementBelongsToTweet: Quote-Element => true, fremdes Element => false',
+  elementBelongsToTweet(quotedArticle, tB) === true && elementBelongsToTweet(foreignImg, tB) === false,
+  'Zuordnung falsch');
 
 // 3. normalizeMediaUrl: m3u8 nicht anfassen, GIF-Thumb -> MP4
 check('normalizeMediaUrl: tweet_video_thumb -> echte MP4',

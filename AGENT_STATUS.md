@@ -21,6 +21,17 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: Medien zitierter Tweets wieder herunterladbar (v1.0.49, 192.291
+  Bytes, SHA-256 `1F42833A…E924BD8`): Im neuen X-DOM ist ein Zitat ein eigenes
+  `<article>` innerhalb des äußeren Tweets (ohne Aktionsleiste);
+  `extractDomMedia`/`performanceHlsFromTweet` verwarfen dessen Medien. Neu
+  `elementBelongsToTweet` (auch eingebettete Artikel innerhalb des Tweets
+  zählen); `getHandle` akzeptiert absolute Status-Links und `data-href`.
+  dom-media-Test B umgekehrt + B2, dom-media 12 → gesamt 147 grün. Im Browser
+  belegt: unblogd-Bild 74.400 Bytes (JPEG, 100 %), maikpi70-Bild aufgelöst,
+  KarlKautabak-Video 68.916.883 Bytes (100 %), snicklink 30.179.887 Bytes
+  (100 %); oida_grantler-Button vorhanden (39×36, Bild aufgelöst). Finale
+  1.0.49 im Profil, Debug-Hook entfernt. Nicht veröffentlicht. [V]
 - 2026-12-19: v1.0.48 auf Auftrag veröffentlicht: Commit `bbb1b9c` auf `main`,
   Tag `v1.0.48`, GitHub-Release (Asset 190.312 Bytes, Hash = Quelle),
   GitHub-Raw byteidentisch, Greasy Fork 1.0.48 inhaltlich identisch
@@ -133,10 +144,11 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- Nutzer muss v1.0.48 im Yandex installieren (Auto-Update/Dateiimport) und den
-  Video-Download bestätigen. Nativer Speichern-Dialog im Playwright-Profil
-  nicht bedienbar (End-to-End gegen Mock-Writable geprüft).
-- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
+- v1.0.49 ist lokale Testfassung; Veröffentlichung (Commit, Tag, Release,
+  Greasy-Fork-Sync) nur auf Auftrag. Nutzer muss in Yandex installieren und
+  bestätigen (Bilder/Videos in zitierten Tweets, snicklink-Video).
+- Uncommittet: `xLoader.user.js` (1.0.49), `tests/dom-media.test.cjs`, Doku;
+  außerdem `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)

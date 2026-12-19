@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.48 veröffentlicht, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.48 veröffentlicht / v1.0.49 lokale Testfassung, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,7 +17,22 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.48)
+## Aktueller Arbeits- und Release-Stand (v1.0.48 / v1.0.49-dev)
+
+- **Lokale Testfassung v1.0.49, 2026-12-19 (nicht veröffentlicht):** Im neuen
+  X-DOM ist ein zitierter Tweet ein eigenes `<article>` innerhalb des äußeren
+  Tweets (`data-slot="embedded-tweet-frame"`, ohne Aktionsleiste). Dessen
+  Medien verwarfen `extractDomMedia`/`performanceHlsFromTweet`, weil das
+  nächste `article` nicht der äußere Tweet war → Bilder/Videos in Zitaten nicht
+  herunterladbar. `elementBelongsToTweet(el, tweet)` zählt Elemente innerhalb
+  des Tweets (auch eingebetteter Artikel) zum sichtbaren Tweet. `getHandle`
+  akzeptiert absolute Status-Links (`https://x.com/handle/status/…`) und
+  `data-href`. 192.291 Bytes, SHA-256
+  `1F42833ACFB26833EFE52605ED239ECB2B1F76870235C1C1D8B696997E924BD8`;
+  147 Subtests grün (dom-media 12). Browser-Belege: unblogd-Bild 74.400 Bytes
+  (JPEG), maikpi70-Bild aufgelöst, KarlKautabak-HLS 68.916.883 Bytes (100 %),
+  snicklink-HLS 30.179.887 Bytes (100 %), oida_grantler-Button 39×36 vorhanden.
+  Details: `HANDOVER_v1.0.49.md`.
 
 - **v1.0.48, 2026-12-19 (veröffentlicht):** v1.0.47 löste die Videoquelle
   (HLS-Master-Playlist) und startete `downloadHlsFile`, brach aber nach 6/114
