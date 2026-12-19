@@ -41,8 +41,13 @@ function group({ ariaLabel = null, buttons = 0, ownButton = false, video = false
   };
 }
 
-function tweet(groups) {
-  return { querySelectorAll: () => groups };
+function tweet(groups, markers) {
+  return {
+    querySelectorAll(sel) {
+      if (/data-engagement-action/.test(sel)) return markers || [];
+      return groups;
+    }
+  };
 }
 
 test('neues DOM: Engagement-Leiste mit Zahlen wird gewaehlt, Video-Gruppe nicht', () => {
@@ -96,4 +101,26 @@ test('mehrere Gruppen ohne Label: die letzte (unter dem Inhalt) gewinnt', () => 
   const first = group({ buttons: 3 });
   const last = group({ buttons: 5 });
   assert.strictEqual(ctx.findActionBar(tweet([first, last])), last);
+});
+
+test('Timeline-Variante: Leiste ohne role=group wird ueber data-engagement-action gefunden', () => {
+  const ctx = load();
+  const video = group({ ariaLabel: 'Video', buttons: 2, video: true, press: true });
+  const bar = group({ buttons: 5 });
+  const marker = { parentElement: bar };
+  assert.strictEqual(ctx.findActionBar(tweet([video], [marker])), bar);
+});
+
+test('Marker-Container mit Video wird nicht als Leiste genommen', () => {
+  const ctx = load();
+  const videoCol = group({ buttons: 4, video: true });
+  const marker = { parentElement: videoCol };
+  assert.strictEqual(ctx.findActionBar(tweet([], [marker])), null);
+});
+
+test('bereits eingefuegte Leiste wird auch im Marker-Pfad nicht doppelt gewaehlt', () => {
+  const ctx = load();
+  const bar = group({ buttons: 5, ownButton: true });
+  const marker = { parentElement: bar };
+  assert.strictEqual(ctx.findActionBar(tweet([], [marker])), null);
 });

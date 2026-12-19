@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.50
+// @version      1.0.51
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,15 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.51 (Engagement-Leiste ohne role="group" in der Timeline)
+ *  - In der Timeline rendert X die Engagement-Leiste (Antworten/Repost/
+ *    Gefaellt mir/Lesezeichen/Teilen) ohne role="group" und ohne aria-label;
+ *    nur die Video-Gruppe traegt role="group". findActionBar fand deshalb
+ *    keine Leiste und fuegte keinen Download-Button ein (z. B. frische
+ *    Video-Tweets in der Timeline). Jetzt wird die Leiste notfalls ueber
+ *    ihre data-engagement-action-Marker (reply/retweet/like) gefunden: der
+ *    Container direkt darueber (Video-Gruppen bleiben ausgeschlossen).
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.50 (Fortschritts-Badge: Klick oeffnet Abbruch-Abfrage wieder)
  *  - Im neuen X-DOM ist der Button-Wrapper (min-w-0 flex-1, ~122 px) breiter
  *    als der Button (44 px); das Prozent-Badge hing am rechten Rand des
@@ -3449,22 +3458,38 @@
     function findActionBar(tweet) {
         var bars = tweet.querySelectorAll(CONFIG.actionBarSelector);
         var fallback = null;
-        for (var i = 0; i < bars.length; i++) {
-            var bar = bars[i];
-            if (bar.querySelector('button[' + CONFIG.btnAttribute + ']')) continue;
+        function usableBar(bar) {
+            if (!bar) return false;
+            if (bar.querySelector('button[' + CONFIG.btnAttribute + ']')) return false;
             // Video-Overlay-Gruppen NIE als Aktionsleiste verwenden: Fehlt im
             // ersten Render kurz das aria-label der Antwortleiste, wuerde der
             // Button sonst mitten ins Vorschaubild wandern und ein Klick aufs
             // Bild einen Download ausloesen (statt das Video abzuspielen).
-            if (bar.querySelector('video')) continue;
-            if (bar.getAttribute('data-press-control') !== null) continue;
+            if (bar.querySelector('video')) return false;
+            if (bar.getAttribute('data-press-control') !== null) return false;
+            return bar.querySelectorAll('button').length >= 2;
+        }
+        for (var i = 0; i < bars.length; i++) {
+            var bar = bars[i];
+            if (!usableBar(bar)) continue;
             var label = bar.getAttribute('aria-label') || '';
             if (/\d/.test(label)) return bar;
             // Altes DOM bzw. noch fehlendes Label: die Antwortleiste ist die
             // LETZTE Gruppe mit mehreren Buttons (sie steht unter dem Inhalt).
             if (bar.querySelectorAll('button').length >= 2) fallback = bar;
         }
-        return fallback;
+        if (fallback) return fallback;
+        // Neue X-DOM-Variante (z. B. Timeline): Die Engagement-Leiste traegt
+        // KEIN role="group" und kein aria-label; ihre Aktionen sind ueber
+        // data-engagement-action (reply/retweet/like) markiert. Der Container
+        // direkt ueber dem reply-/retweet-/like-Wrapper ist die Leiste.
+        var markers = tweet.querySelectorAll(
+            '[data-engagement-action="reply"], [data-engagement-action="retweet"], [data-engagement-action="like"]');
+        for (var m = 0; m < markers.length; m++) {
+            var container = markers[m].parentElement;
+            if (usableBar(container)) return container;
+        }
+        return null;
     }
 
     function createButton(tweet) {
@@ -3718,7 +3743,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.50 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.51 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

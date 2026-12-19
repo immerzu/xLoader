@@ -21,6 +21,22 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Erledigt
 
+- 2026-12-19: Gemeldeter Fall `KarlKautabak/status/2134183558516220145` (in der
+  Timeline kein Button): Ursache belegt — in /home hat die Engagement-Leiste
+  kein `role="group"`/`aria-label`; Aktionen über
+  `data-engagement-action="reply|retweet|like"` markiert, nur Video-Gruppe
+  trägt `role="group"`. v1.0.51 (195.108 Bytes, SHA-256 `06BA3156…812CC7`):
+  `findActionBar`-Fallback über die Marker (Container über dem Marker, Video-
+  Gruppen ausgeschlossen); 3 neue action-bar-Tests (11), gesamt 154 grün.
+  In Timeline geladen: 7.866.160 B, 576×1024, 76,18 s abspielbar. [V]
+- 2026-12-19: 20-Beiträge-Prüfung (Timeline /home + GIF-Live-Suche): 20/20
+  Beiträge, 22/22 Medien vollständig geladen und validiert (u. a. Video
+  1.250.755.511 B 68 Min., 260.675.704 B 73 Min., 68.916.883 B, 2/3-Bilder
+  inkl. GM_download-Artefakte, GIF-MP4, WebP, card_img, Bild im Zitat).
+  `colon_radio/…2134184824927879426` war extern HTTP 404 (gelöscht); Ersatz
+  `yeodangjeodang/…2134184767528518070` (2 GIFs). Details + Tabelle in
+  `HANDOVER_v1.0.51.md`. [V]
+
 - 2026-12-19: v1.0.49 veröffentlicht (Commit `848bf65`, Tag `v1.0.49`,
   GitHub-Release mit Asset 192.291 Bytes / `1F42833A…E924BD8`, GitHub-Raw
   byteidentisch, Greasy Fork 1.0.49 inhaltlich identisch 3708 Zeilen; 0
@@ -158,14 +174,14 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- v1.0.50 ist lokaler Stand (nicht veröffentlicht, nicht gepusht); 1.0.49 ist
-  veröffentlicht (Commit `848bf65`, Tag `v1.0.49`, GitHub-Release, Greasy Fork
-  1.0.49 identisch, 3708 Zeilen).
-- Nächster Schritt: 20-Beiträge-Prüfung aus der Timeline (Folgeauftrag).
-- Debug-Harness: Debug-Kopie 1.0.50.1 im Playwright-Profil (OPFS-Picker statt
-  nativem Dialog); nach den realen Tests finale 1.0.50 installieren.
-- Uncommittet: `xLoader.user.js` (1.0.50), `tests/progress-badge.test.cjs`,
-  Doku; außerdem `xcodex-costs.user.js` (fremd, nicht angefasst).
+- Lokale Commits ohne Push/Tag/Release: `768b032` (v1.0.50) und v1.0.51
+  (dieser Commit). Veröffentlicht ist v1.0.49 (`848bf65`); Nutzer muss die
+  neue Fassung im Yandex testen/installieren.
+- Grenze der Umgebung: nativer Speichern-Dialog im Playwright-Profil nicht
+  bedienbar; reale Downloads über OPFS-Picker (echtes FileSystemWritableFileStream)
+  in Debug-Kopie geprüft; finale 1.0.51 im Profil, Debug entfernt.
+- `colon_radio/status/2134184824927879426` war extern 404 (gelöscht).
+- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
 - Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
   alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
   bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)

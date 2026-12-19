@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.50 lokal, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.51 lokal, 2026-12-19)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,7 +17,20 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.50 lokal)
+## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.51 lokal)
+
+- **Lokaler Stand v1.0.51, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
+  In der Timeline rendert X die Engagement-Leiste ohne `role="group"` und ohne
+  `aria-label`; Aktionen sind `div/span[data-engagement-action="reply|retweet|like|bookmark"]`.
+  `findActionBar` fand nur die Video-Gruppe → kein Button (z. B.
+  `KarlKautabak/status/2134183558516220145`). Neu: Fallback über die
+  `data-engagement-action`-Marker (Container direkt über dem Marker; Video-
+  Gruppen weiter ausgeschlossen). 195.108 Bytes, SHA-256
+  `06BA315689FFC26530C35A329E132A968E60F381E05BFE0DF267826A7E812CC7`;
+  154 Subtests grün (action-bar 11). 20-Beiträge-Prüfung: 20/20 Beiträge,
+  22/22 Medien (Bilder, 2- und 3-Bilder, Videos bis 1,25 GB / 260 MB / 68 MB,
+  GIFs, WebP, Karte, Bild im Zitat) vollständig geladen und validiert;
+  `colon_radio/…2134184824927879426` extern 404. Details: `HANDOVER_v1.0.51.md`.
 
 - **Lokaler Stand v1.0.50, 2026-12-19 (nicht veröffentlicht):** Prozent-Badge
   hing am rechten Rand des 122-px-Wrappers (Button nur 44 px) über leerer
