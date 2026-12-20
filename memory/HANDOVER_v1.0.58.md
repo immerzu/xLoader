@@ -1,8 +1,10 @@
 # HANDOVER v1.0.58 — Nachbesserung: keine stillen Fehler bei Timeouts/fremden AbortErrors, DOM-HLS als Video
 
-Stand: 2026-12-20. **Freigegebene, final geprüfte Fassung; Veröffentlichung läuft
-(GitHub-Commit, Tag, Release und Greasy-Fork-Nachweis werden nach Abschluss unten
-ergänzt).** Arbeitsdatei = `Ausgabe/xLoader-v1.0.58.user.js` = **213.941 Bytes**,
+Stand: 2026-12-20. **Veröffentlicht:** GitHub-Commit `23a31fd4fc1d2866167167bb23c8946752bf2c59`
+(Remote `origin/main`), Tag `v1.0.58`, GitHub-Release
+https://github.com/immerzu/xLoader/releases/tag/v1.0.58, Greasy Fork 1.0.58
+(https://greasyfork.org/de/scripts/589456-xloader). Arbeitsdatei =
+`Ausgabe/xLoader-v1.0.58.user.js` = **213.941 Bytes**,
 SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`.
 
 ## 1. Ausgangsstand und Umfang
@@ -189,7 +191,41 @@ Die 16 Testdateien liegen ausschließlich in `Ausgabe/dl-test-v1.0.58`
 
 ## 7. Veröffentlichung
 
-- **GitHub:** ausstehend; Commit, Remote-HEAD, Tag, Release-URL, Asset-Hash
-  und Raw-Nachweis werden nach Abschluss hier eingetragen.
-- **Greasy Fork:** ausstehend; bestätigte Version und Inhaltsvergleich werden
-  nach Abschluss hier eingetragen.
+- **GitHub:** Commit `23a31fd4fc1d2866167167bb23c8946752bf2c59` auf `main` gepusht
+  (`848bf65..23a31fd`); `origin/main` = lokaler HEAD = Remote-HEAD. Leichtgewichtiger
+  Tag `v1.0.58` auf denselben Commit gepusht. GitHub-Release `v1.0.58` erstellt
+  (kein Entwurf, kein Prerelease, Ziel `main`, Asset `xLoader-v1.0.58.user.js`).
+  **Release-Asset, GitHub-Raw `main`, lokale Arbeitsdatei und Archiv sind
+  byteidentisch:** je 213.941 Bytes, SHA-256
+  `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`;
+  Raw liefert `@version 1.0.58`.
+  - Release-URL: https://github.com/immerzu/xLoader/releases/tag/v1.0.58
+  - Asset: https://github.com/immerzu/xLoader/releases/download/v1.0.58/xLoader-v1.0.58.user.js
+- **GitHub-Workflows:** Vor dem Push geprüft: `actions/permissions` meldet
+  `enabled: true`, aber `actions/workflows` = **0 Workflows**, kein `.github`-Verzeichnis
+  im Remote oder lokal; durch den Push wurde kein Actions-Lauf und kein
+  kostenpflichtiger Prozess ausgelöst.
+- **Greasy Fork:** Der GitHub-Webhook hat v1.0.58 automatisch synchronisiert
+  (kein manueller Upload und kein Admin-Trigger durch den Agenten). Unabhängig
+  im Browser (Playwright, angemeldet als `immerzu`) abgerufen:
+  - Skriptseite https://greasyfork.org/de/scripts/589456-xloader zeigt **Version 1.0.58**
+    (Größe 209 KB);
+  - Versionsseite https://greasyfork.org/de/scripts/589456-xloader/versions führt oben
+    **v1.0.58** mit Eintrag „v1.0.58: keine stillen Abort-/Timeout-Fehler,
+    DOM-HLS als MP4; 181 Tests“;
+  - Quelltextseite https://greasyfork.org/de/scripts/589456-xloader/code zeigt
+    `@version      1.0.58`, 4.077 Zeilen in der Ansicht; Metablock ohne
+    `@updateURL`/`@downloadURL`.
+  - **Grenze:** Ein vollständiger byteweiser Inhaltsvergleich der GF-Fassung
+    gegen die lokale Quelle (nach Entfernen der GF-eigenen URL-Zeilen) wurde
+    **nicht abgeschlossen**. Bestätigt sind der automatische Sync und die
+    Versions-/Quelltextanzeige 1.0.58; der `innerText` der Quelltextansicht eignet
+    sich nicht als Byte-Vergleich (213.123 Zeichen, Hash `55C4D70E…FE8C7`, die
+    Ansicht normalisiert Zeilen/Leerzeichen). Der noch laufende Vergleich wurde
+    auf Nutzeranweisung „Stop!“ abgebrochen; der lokale Hilfsprozess wurde beendet.
+- **Browser-Vorkommnis:** Eine Navigation auf `update.greasyfork.org` löste im
+  Playwright-Browser Tampermonkeys Installationsseite aus; der Agent hat dort
+  nichts bestätigt oder geklickt und keine Installation ausgelöst. Der Nutzer
+  hat das Skript anschließend selbst im Playwright-Browser aktualisiert; der
+  Browser wurde vom Agenten nicht geschlossen und das Profil nicht weiter
+  verändert.
