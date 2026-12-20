@@ -10,7 +10,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../xLoader.user.js'), 'utf8');
 const stop = source.indexOf("    if (document.readyState === 'loading')");
-const exposed = 'globalThis.X={downloadHlsFile,downloadHlsFallback,selectDownloadFile,CONFIG,setHlsFetch:fn=>{hlsFetch=fn}};})();';
+const exposed = 'globalThis.X={downloadHlsFile,downloadHlsFallback,selectDownloadFile,hlsFetch,isCancellation,CONFIG,setHlsFetch:fn=>{hlsFetch=fn}};})();';
 
 function box(type, ...parts) {
   const payload = Buffer.concat(parts.map(Buffer.from));
@@ -197,4 +197,83 @@ test('abgefangene Dateiauswahl (AbortError Intercepted) nutzt den Fallback, Nutz
   assert.equal(await r.X.selectDownloadFile('a.mp4'), null);
   r.ctx.window.showSaveFilePicker = function () { const e = new Error('The user aborted a request.'); e.name = 'AbortError'; throw e; };
   await assert.rejects(r.X.selectDownloadFile('a.mp4'), e => e && e.name === 'AbortError');
+});
+
+test('nur gekennzeichnete Nutzerabbrueche gelten als Abbruch; fremde AbortErrors sind Fehler', async () => {
+  const r = runtime();
+  r.ctx.window.showSaveFilePicker = function () { const e = new Error('The user aborted a request.'); e.name = 'AbortError'; throw e; };
+  const user = await r.X.selectDownloadFile('a.mp4').then(() => null, e => e);
+  assert.ok(user && user.name === 'AbortError');
+  assert.equal(r.X.isCancellation(user), true, 'Dialogabbruch muss Abbruch bleiben');
+  const foreign = Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+  assert.equal(r.X.isCancellation(foreign), false, 'fremder AbortError darf nicht als Nutzerabbruch gelten');
+  const ctrl = new AbortController();
+  ctrl.abort();
+  assert.equal(r.X.isCancellation(foreign, ctrl.signal), true, 'abgebrochenes Task-Signal bleibt Abbruch');
+});
+
+function browserResponse(text) {
+  return {
+    status: 200,
+    headers: { entries: () => [['content-type', 'application/vnd.apple.mpegurl']], get: () => null },
+    text: async () => text
+  };
+}
+
+test('Browser-Fetch-Timeout (eigener AbortError) ist kein Nutzerabbruch und nutzt den GM-Fallback', async () => {
+  const r = runtime();
+  const gmText = '#EXTM3U\n#EXTINF:1,\na.ts\n#EXT-X-ENDLIST';
+  let gmCalls = 0, browserCalls = 0, gmSucceeds = false;
+  r.ctx.GM_xmlhttpRequest = opts => {
+    gmCalls++;
+    if (gmSucceeds) queueMicrotask(() => opts.onload({ status: 200, responseHeaders: '', responseText: gmText }));
+    else queueMicrotask(() => opts.onerror({ error: 'network' }));
+    return { abort() {} };
+  };
+  r.ctx.fetch = (url, opts) => {
+    browserCalls++;
+    if (browserCalls === 1) return Promise.resolve(browserResponse('#EXTM3U\n'));
+    return new Promise((resolve, reject) => {
+      opts.signal.addEventListener('abort', () => {
+        const e = new Error('The operation was aborted.');
+        e.name = 'AbortError';
+        reject(e);
+      });
+    });
+  };
+  // 1) GM scheitert, Browser-Fetch gelingt -> Browser-Fetch wird bevorzugt.
+  assert.equal(await r.X.hlsFetch('https://video.pscp.tv/x/master.m3u8', 'text'), '#EXTM3U\n');
+  // 2) Browser-Fetch laeuft in seinen eigenen 60-s-Timeout.
+  gmSucceeds = true;
+  const pending = r.X.hlsFetch('https://video.pscp.tv/x/master.m3u8', 'text', null);
+  await new Promise(resolve => setImmediate(resolve));
+  const timer = [...r.timers.values()].find(t => t.ms === 60000);
+  assert.ok(timer, 'Browser-Fetch-Timer fehlt');
+  timer.fn();
+  assert.equal(await pending, gmText, 'GM-Fallback muss nach Browser-Timeout liefern');
+  assert.ok(gmCalls >= 2, 'GM-Fallback muss versucht werden');
+});
+
+test('Browser-Fetch-Timeout ohne Fallback endet als sichtbarer Fehler, nicht als stiller Abbruch', async () => {
+  const r = runtime();
+  r.ctx.GM_xmlhttpRequest = opts => { queueMicrotask(() => opts.onerror({ error: 'network' })); return { abort() {} }; };
+  r.ctx.fetch = (url, opts) => new Promise((resolve, reject) => {
+    opts.signal.addEventListener('abort', () => {
+      const e = new Error('The operation was aborted.');
+      e.name = 'AbortError';
+      reject(e);
+    });
+  });
+  const pending = r.X.hlsFetch('https://video.pscp.tv/x/master.m3u8', 'text', null);
+  const rejection = assert.rejects(pending, err => {
+    assert.notEqual(err.name, 'AbortError');
+    assert.equal(r.X.isCancellation(err), false);
+    assert.match(err.message, /HLS-Zugriff/);
+    return true;
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  const timer = [...r.timers.values()].find(t => t.ms === 60000);
+  assert.ok(timer, 'Browser-Fetch-Timer fehlt');
+  timer.fn();
+  await rejection;
 });

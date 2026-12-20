@@ -1,13 +1,14 @@
-# xLoader — FACT SHEET (Stand: v1.0.49 veröffentlicht / v1.0.57 lokal, 2026-12-19)
+# xLoader — FACT SHEET (Stand: v1.0.58 final geprüft, Veröffentlichung freigegeben; 213.941 B, SHA-256 `AEED7D79…C757A5`, 181/181 Tests, 2026-12-20)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
-`xLoader.user.js` (dort ist die Historie v1.0.4–v1.0.43 dokumentiert).
+`xLoader.user.js` (dort stehen v1.0.58 und die neuen Fixes oben; die älteren
+Einträge reichen bis v1.0.4 zurück).
 
 ## Kerndaten
 
 - **Projekt-Root:** `F:\001_Coding_Projekte\xLoader\`
-- **Arbeitsdatei:** `xLoader.user.js` (Projektstamm, `@version 1.0.43`). Enthält Härtung, Quoted-Video-Fix, gehärteten Videofortschritt nach Timeline-DOM-Recycling, den Syndication-Fallback für die Medienauflösung und die Zuordnung von Video-Playern zum richtigen Tweet.
+- **Arbeitsdatei:** `xLoader.user.js` (Projektstamm, `@version 1.0.58`, 213.941 Bytes, SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`). Enthält u. a. HLS-Auflösung über den gestarteten Video-Player/Performance-Buffer, OPFS-/Blob-/GM_download-Fallback, frühzeitige Dateitypauswahl nach DOM-Reihenfolge sowie die Nachbesserungen zu stillen AbortErrors und DOM-HLS. Maßgeblich sind Changelog-Kopf und Handover.
 - **Versionsarchive:** seit v1.0.24 `Ausgabe/xLoader-v1.0.X.user.js`, ältere Archive `xLoader-v1.0.X.js`. `Ausgabe/` bleibt gitignored und wird nie committet.
 - **Git-Repo:** `immerzu/xLoader` (Branch `main`) — Git-Autor **immerzu** (repo-local `user.name`/`user.email` setzen, NICHT global ändern).
 - **Greasy Fork:** Skript **589456** (`https://greasyfork.org/de/scripts/589456-xloader`), Account `immerzu`.
@@ -15,11 +16,44 @@ Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
 - **Auto-Update im Skript:** `@updateURL`/`@downloadURL` = raw GitHub `main`.
 - **Install-Link:** `https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js` (Tampermonkey bietet Installation an).
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
-- **Aktueller Arbeitsstand:** v1.0.43 (2026-11-09), veröffentlicht; Details und Nachweise in `HANDOVER_v1.0.43.md`.
+- **Aktueller Arbeitsstand:** v1.0.58 (2026-12-20), final geprüft und zur Veröffentlichung freigegeben; Details und Nachweise in `HANDOVER_v1.0.58.md`. Veröffentlichte Vorgänger: v1.0.49 und davor (siehe „Veröffentlichte Stände“; v1.0.50–v1.0.57 waren lokale Zwischenstände).
+- **Arbeitsbaum:** Der Stand final geprüft (siehe Handover v1.0.58); Veröffentlichungsnachweise werden nach Push/Release/GF-Sync im Handover und in dieser Datei nachgetragen.
 
-## Aktueller Arbeits- und Release-Stand (v1.0.49 / v1.0.57 lokal)
+## Arbeits- und Release-Stand (v1.0.58 aktuell; v1.0.49 Vorgänger)
+
+- **v1.0.58, 2026-12-20 (final geprüft, zur Veröffentlichung freigegeben): Nachbesserung + Versionsanhebung von 1.0.57 auf 1.0.58.**
+  - Übernimmt die zwei uncommitteten Nachprüfungs-Fixes aus dem v1.0.57-Arbeitsbaum (212.579 B, `4CE185E3…837C2A`):
+    1. **Keine stillen Fehler bei Timeouts/fremden AbortErrors:** `isCancellation` wertete jeden `AbortError` als Nutzerabbruch; auch der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s (z. B. Dateisystem) beendeten still ohne GM-Fallback, Toast und Restmedien. Jetzt markiert `downloadAbortError()` echte Nutzerabbrüche (`xloaderCancelled=true`); `isCancellation` akzeptiert nur `signal.aborted` oder diese Markierung; `selectDownloadFile` wirft beim echten Dialogabbruch den markierten Fehler. Fremde `AbortError`s führen in den zweiten Transport bzw. in einen sichtbaren `HLS-Zugriff`-Fehler.
+    2. **DOM-HLS-Quelle korrekt als Video:** Eine unaufgelöste `.m3u8`-Quelle aus dem DOM bekam in `mergeDomItems` per `extFromUrl` fälschlich `ext:'jpg'` (Konflikt mit frühem `.mp4`-Picker → 0-Byte-Platzhalter-Risiko; danach `HLS_CONTAINER_MISMATCH`). Jetzt `{ext:'mp4', hls:true}`; fMP4-HLS lädt im ersten Klick als `.mp4`, TS-Aufzeichnungen melden weiterhin sichtbar den Container-Konflikt und werden beim nächsten Klick als `.ts` geladen.
+  - **Versionsanhebung:** `@version 1.0.58`, Changelog-Kopf, Init-Log `xLoader v1.0.58 aktiv …`; keine weiteren Funktionseingriffe über die zwei Nachbesserungen hinaus. **213.941 Bytes**, SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`.
+  - **Archiv:** `Ausgabe/xLoader-v1.0.58.user.js`, 213.941 B, byteidentisch (gleicher SHA-256). Ältere Archive v1.0.53–v1.0.57 unverändert erhalten.
+  - **Prüfungen:** `node --check xLoader.user.js` OK; **181/181** Tests in 12 Dateien grün, 0 Fehler (Node.js v26.12.1, 2026-12-20). Aufschlüsselung: action-bar 11, button-click 7, dom-media 12, download-flow 49, fixes 16, hardening 23, hls-fallback 11, hls-fragment 5, hls-sources 5, progress-badge 4, progressive-media 19, watchdog 19. Gegenprobe auf HEAD `9b679bf` (v1.0.57, 177 Tests): genau die 4 neuen Regressionen rot.
+  - **Praktische Funktionsprüfung mit finaler v1.0.58 (externer Chrome for Testing 155.0.8059.12, Profilkopie, echter nativer Speicherdialog, kein Playwright-Client, kein Debug/Hook):** Startlog `xLoader v1.0.58 aktiv — überwache article …`. **6 Beiträge, 16/16 Dateien** in `Ausgabe/dl-test-v1.0.58` (10 MP4, 6 JPEG), **0 Nullbyte**; alle MP4 `complete=true, bad=0` mit gültiger Dauer/Auflösung; alle JPEG SOI/EOI und Dimensionen gültig; **alle 16 SHA-256 byteidentisch** mit den in der v1.0.57-Sitzung validierten Referenzdateien (dort alle 10 MP4 bis `ended`, alle 6 JPEG dekodiert). Fälle: #15 `freiformation/2134203393883443357` Bild-zuerst → Dialog `@freiformation_…_1.jpg`, 8/8 (3 JPEG + 5 MP4, davon 4×4K); #14 `InsidConflict/2134204279858831737` Video-zuerst → Dialog `@InsidConflict_…_1.mp4`, 4/4 (2 MP4 + 2 JPEG); Einzelbild `oida_grantler/2133989824885661799` → `…_1.jpg`, 159.971 B (1080×1072); Einzelvideo `JonasToegel/2134209499397304606` → `…_1.mp4`, 18.050.844 B (1264×1592, 29,68 s); 2 GIFs `yeodangjeodang/2134184767528518070` → 436.881 B (800×744, 3,5 s) und 318.742 B (800×800, 2,52 s). **Echter Dialogabbruch** per Escape bei #14: `busy:null`, Titel wieder „Medien herunterladen“, keine neue Datei (16 vorher/nachher), kein Toast, kein Fallback. GM_download-Dateien der Testläufe landeten im Testordner (Downloadordner nur in der Profilkopie umgebogen); Originalprofil und `E:\Downloads\!rar` unangetastet, Profilkopie nach `Browser.close` gelöscht.
+  - **Details:** `memory/HANDOVER_v1.0.58.md`.
+
+- **Abgelöster lokaler Zwischenstand v1.0.57 (2026-12-19, nicht veröffentlicht, nicht gepusht; Commit `9b679bf` mit 211.980 B / `6F8F…` / 177 Tests):** Arbeitsbaum mit Nachprüfungs-Fixes 212.579 B `4CE185E3…837C2A` / 181 Tests, nur lokal belegt, kein Live-Browserlauf. Durch v1.0.58 übernommen und veröffentlicht.
 
 - **Lokaler Stand v1.0.57, 2026-12-19 (nicht veröffentlicht, nicht gepusht):**
+  - **Nachprüfung (Arbeitsbaum, Version weiter 1.0.57, kein Archiv geändert):**
+    1. `isCancellation` wertete jeden `AbortError` als Nutzerabbruch; ein eigener
+       Browser-Fetch-Timeout (60 s) oder ein Dateisystem-`AbortError` wurde damit still
+       als Abbruch behandelt (kein GM-Fallback, kein Toast, Restmedien übersprungen).
+       `downloadAbortError()` trägt jetzt `xloaderCancelled=true`; `isCancellation`
+       akzeptiert nur `signal.aborted` oder diese Markierung; `selectDownloadFile`
+       wirft beim echten Dialogabbruch `downloadAbortError()`. 3 neue Tests in
+       `tests/hls-fallback.test.cjs` (8→11).
+    2. Unaufgelöste `.m3u8`-Quelle aus dem DOM bekam in `mergeDomItems` per
+       `extFromUrl` die Endung `jpg` (obwohl `firstDomMediaExtension` `.mp4` wählt →
+       Endungskonflikt/0-Byte-Platzhalter-Risiko). Jetzt `{ext:'mp4', hls:true}`;
+       1 neuer Test in `tests/progressive-media.test.cjs` (18→19).
+    Arbeitsdatei **212.579 Bytes**, SHA-256
+    `4CE185E304F1CFACDA63B06085DECF6616E5238D4C00C5F167DBC10485837C2A`;
+    `node --check` OK; **181/181** Tests in 12 Dateien (Node.js 26.12.1). Gegen HEAD
+    `9b679bf` (`6F8F…`) scheitern genau die 4 neuen Tests. Archiv
+    `Ausgabe/xLoader-v1.0.57.user.js` bleibt bewusst alter Stand (211.980 B, `6F8F…`).
+    Keine Live-Browserprüfung (Browserstart/Installation im Profil nicht freigegeben).
+    Details: `HANDOVER_v1.0.57.md` Abschnitt 6.
+  - **Ursprünglicher v1.0.57-Stand (211.980 B, `6F8F…`): frühzeitige Dateitypauswahl beseitigt:**
   - **Frühe Dateitypauswahl an tatsächlicher Medienart/Reihenfolge:** v1.0.56 öffnete
     bei Cache-Miss pauschal einen `.mp4`-Dialog, sobald ein eigener Video-Player im
     Tweet lag. Bei `freiformation/2134203393883443357` (erstes Medium JPEG) blieb
@@ -298,10 +332,12 @@ gelten nur für die jeweilige alte Version.
 
 Historischer Funktionskatalog und alte Datenflüsse:
 [HANDOVER v1.0.23 §5](HANDOVER_v1.0.23.md#5-funktionskatalog-zeilen--v1023).
-Aktueller Prüf- und Release-Stand: [HANDOVER v1.0.43](HANDOVER_v1.0.43.md). Frühere Release-Nachweise bleiben in ihren historischen Handovers eingeordnet.
+Aktueller Prüf- und Release-Stand: [HANDOVER v1.0.58](HANDOVER_v1.0.58.md). Frühere Release-Nachweise bleiben in ihren historischen Handovers eingeordnet.
 Keine zweite veraltete Zeilentabelle hier fortschreiben.
 
 ## Kernabläufe
+
+> **Aktualitätshinweis (Stand v1.0.58):** Punkte 2–6 beschreiben die historische API-Kette bis v1.0.44. Seit dem X-Update vom 2026-12-12 sind die conversation-API (HTTP 404) und Syndication (HTTP 403) nicht mehr nutzbar; xLoader löst Medien heute über DOM und den gestarteten Video-Player/Performance-Buffer (HLS, v1.0.47–v1.0.58) auf. Aktuell gilt der Ablauf in [HANDOVER v1.0.58](HANDOVER_v1.0.58.md) und das Changelog im Skriptkopf. Die alten Punkte bleiben als historische Erklärung stehen.
 
 1. **Injektion:** Initial-Scan + MutationObserver; `processTweet` fügt pro Tweet mit Medien-Indikator einen geklonten Button ein; Lazy-Loading wird bis 3× nachgeprüft.
 2. **Prefetch:** erst wenn der Tweet sichtbar wird (IntersectionObserver) → API-Call im Hintergrund (max. 3 parallel, Queue max. 30) → Cache `Map<tweetId,{items,fetchedAt}>`, TTL 5 min. 401/403/429 werden ohne automatischen Retry verworfen. Transiente Fehler und leere Antworten: maximal 2 Retries mit 10-s-Cooldown.
@@ -345,7 +381,7 @@ Der maßgebliche Changelog steht im Kommentar am Anfang von `xLoader.user.js`.
 Die dreisprachige Übersicht steht in [README.md](../README.md#version-history--versionshistorie--история-версий).
 Historische Zustände bleiben in den versionsbezogenen Handovers und im Journal
 erhalten. v1.0.25 war nur lokal; veröffentlichter Nachfolger von v1.0.24 ist
-v1.0.26; aktueller Arbeitsstand ist v1.0.43. Lokale Tags lassen sich mit `git tag --list` kontrollieren.
+v1.0.26; der aktuelle Stand ist v1.0.58 (Einzelheiten oben und in [HANDOVER v1.0.58](HANDOVER_v1.0.58.md)). Lokale Tags lassen sich mit `git tag --list` kontrollieren.
 
 ## Build- & Release-Regeln (verbindlich)
 
@@ -389,7 +425,7 @@ dokumentiert; der reguläre Ablauf benötigt keine Skriptinstallation im Browser
 
 | Pfad | Zweck |
 |------|-------|
-| `F:\001_Coding_Projekte\xLoader\xLoader.user.js` | **Arbeitsdatei** v1.0.43; Metablock + Changelog oben |
+| `F:\001_Coding_Projekte\xLoader\xLoader.user.js` | **Arbeitsdatei** v1.0.58; Metablock + Changelog oben |
 | `F:\001_Coding_Projekte\xLoader\Ausgabe\` | aktuelle Archive `xLoader-v1.0.X.user.js` und Prüfbelege (gitignored); `!old/` am 2026-11-22 nach Freigabe gelöscht, Inventar in `!old-file-inventory-2026-11-22.txt` |
 | `F:\001_Coding_Projekte\xLoader\README.md` | Projekt-README (dreisprachig, Versionshistorie, Development) |
 | `F:\001_Coding_Projekte\xLoader\description.md` | Greasy-Fork „Zusätzliche Informationen“ (DE → RU → EN) |
@@ -417,12 +453,14 @@ unverändert; keine neue Dialogzeitmessung. Details: [HANDOVER v1.0.28](HANDOVER
 
 Analyse des v1.0.33-Quellstands und Umsetzung in v1.0.34-dev:
 [Befunde, Korrekturen und Nachweisgrenzen](HARDENING_2026-10-22.md).
-Die aktuelle Gesamtfassung ist lokal geprüft: sechs Testdateien, 128 bestandene
-Subtests (11/16/41/23/18/19), 0 Fehler (Stand v1.0.43, Nachlauf 2026-11-22 mit
-Node.js 22.23.5; Aufschlüsselung
-siehe [README](../README.md#development--entwicklung--разработка)). Ältere
-Handovers nennen für ihren jeweiligen Stand andere Summen (75 bzw. 83) ohne
-Aufschlüsselung. Der Nutzer bestätigte
+Die aktuelle Gesamtfassung v1.0.58 ist lokal geprüft: zwölf Testdateien, 181
+bestandene Subtests, 0 Fehler (2026-12-20, Node.js 26.12.1; Aufschlüsselung
+siehe [README](../README.md#development--entwicklung--разработка) und
+[HANDOVER v1.0.58](HANDOVER_v1.0.58.md)). Die historische Härtungsfassung
+v1.0.34-dev umfasste sechs Testdateien mit 128 bestandenen Subtests
+(11/16/41/23/18/19), Stand v1.0.43, Nachlauf 2026-11-22 mit Node.js 22.23.5.
+Ältere Handovers nennen für ihren jeweiligen Stand andere Summen (75 bzw. 83)
+ohne Aufschlüsselung. Der Nutzer bestätigte
 die korrigierte Hauptansicht und Fortschrittsanzeige unter v1.0.42 und am
 2026-11-09 den zitierten-Video-Fall unter v1.0.43 („Alles korrekt.“);
 beide Veröffentlichungen sind belegt.

@@ -31,18 +31,18 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 2. Установите скрипт: откройте [xLoader.user.js](https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js) — Tampermonkey предложит установку. (Альтернатива: склонируйте репозиторий и импортируйте файл через панель Tampermonkey.)
 3. Откройте [x.com](https://x.com) — под каждым твитом с медиа появится кнопка загрузки в панели действий.
 
-## What's new in v1.0.49 / Neu in v1.0.49 / Новое в v1.0.49
+## What's new in v1.0.58 / Neu in v1.0.58 / Новое в v1.0.58
 
-- **EN:** Images and videos inside quoted posts can be downloaded again. In X's new DOM a quote is its own embedded `<article>` inside the outer post without its own action bar; those media are now credited to the visible post. Handles are also read from absolute status links and `data-href`.
-- **DE:** Bilder und Videos in zitierten Posts lassen sich wieder herunterladen. Im neuen X-DOM ist ein Zitat ein eigenes eingebettetes `<article>` innerhalb des äußeren Posts ohne eigene Aktionsleiste; diese Medien werden jetzt dem sichtbaren Post zugerechnet. Der Handle wird auch aus absoluten Status-Links und `data-href` gelesen.
-- **RU:** Изображения и видео в цитируемых постах снова можно скачивать. В новом DOM X цитата — это отдельный встроенный `<article>` внутри внешнего поста без своей панели действий; такие медиа теперь относятся к видимому посту. Handle также читается из абсолютных ссылок на статус и `data-href`.
+- **EN:** v1.0.58 makes xLoader work with X's x-web frontend again and hardens media downloads: media inside quoted posts, cloned action-bar buttons after re-renders, the engagement bar without `role="group"`, videos resolved as HLS via the started player and performance buffer, multiple and very large HLS videos through handle streaming or a Blob/OPFS + `GM_download` fallback, and an early save dialog that follows the actual first DOM medium (JPG/PNG/WebP/GIF/MP4) instead of guessing `.mp4`. Internal fetch timeouts and foreign `AbortError`s are no longer treated as a user cancel (fallback or visible error), and unresolved DOM `.m3u8` sources count as MP4/HLS. 181/181 local tests; practical run: 16/16 files without zero-byte files.
+- **DE:** v1.0.58 macht xLoader wieder mit X' x-web-Frontend benutzbar und härtet Medien-Downloads: Medien in zitierten Posts, geklonte Aktionsleisten-Buttons nach Re-Renders, die Engagement-Leiste ohne `role="group"`, Videoauflösung als HLS über den gestarteten Player und den Performance-Buffer, mehrere und sehr große HLS-Videos über Handle-Streaming oder einen Blob-/OPFS- + `GM_download`-Fallback sowie ein früher Speicherdialog, der der tatsächlichen ersten DOM-Medienart folgt (JPG/PNG/WebP/GIF/MP4), statt pauschal `.mp4` zu raten. Interne Fetch-Timeouts und fremde `AbortError`s gelten nicht mehr als Nutzerabbruch (Fallback oder sichtbarer Fehler); unaufgelöste DOM-`.m3u8`-Quellen zählen als MP4/HLS. 181/181 lokale Tests; Praxislauf: 16/16 Dateien ohne 0-Byte-Dateien.
+- **RU:** v1.0.58 снова делает xLoader работоспособным с новым фронтендом x-web и повышает надёжность загрузки: медиа в цитируемых постах, клонированные кнопки панели действий после перерисовки, панель взаимодействия без `role="group"`, видео через HLS (запущенный плеер и performance buffer), несколько и очень большие HLS-видео через handle-поток или резервный путь Blob/OPFS + `GM_download`, а ранний диалог сохранения следует реальному первому типу медиа в DOM (JPG/PNG/WebP/GIF/MP4), а не угадывает `.mp4`. Внутренние таймауты fetch и чужие `AbortError` больше не считаются отменой пользователем (резервный путь или видимая ошибка); неразрешённые `.m3u8`-источники из DOM считаются MP4/HLS. 181/181 локальных тестов; практический прогон: 16/16 файлов без файлов нулевого размера.
 
 ## Features / Funktionen / Возможности
 
 **English 🇬🇧**
 - **Images, videos and GIFs** — one button per tweet; the **"Save as" dialog appears for the first medium** by default (configurable: all media via the Tampermonkey menu).
-- **Choose first, download afterwards:** supported Chromium browsers open the first file picker before streaming the media to disk. Prefetch reduces metadata lookup time. Without File System Access or an active user gesture, the existing `GM_download` path is used. Subsequent media retain the first/all save modes.
-- **Media resolution:** combines cached/rendered tweet metadata, the X API, visible media and progressive/HLS/broadcast candidates. Only supported recording formats are assembled; manifests and initialization segments are not standalone videos.
+- **Choose first, download afterwards:** supported Chromium browsers open the first file picker before streaming the media to disk; the proposed extension follows the actual first DOM medium. Further HLS videos use handle streaming while the browser allows a picker; without an active gesture, file handle or via the OPFS/blob fallback, the existing `GM_download`/`<a download>` path is used. Subsequent media retain the first/all save modes.
+- **Media resolution:** uses visible DOM media and the rendered/started video player, captures HLS playlists from the performance buffer and evaluates supported progressive/HLS/broadcast candidates. Since X's December 2026 update the old conversation API returns 404 and Syndication returns 403; neither is required any more. Only supported recording formats are assembled; manifests and initialization segments are not standalone videos.
 - **Filenames:** default `@{handle}_{id}_{index}.{ext}` (e.g. `@elonmusk_123456789_1.mp4`) — configurable via the Tampermonkey menu: placeholders `{handle}` `{id}` `{index}` `{ext}` `{date}` `{time}` `{type}`.
 - **Layout:** the button is cloned from an existing X.com action-bar button, so it adapts perfectly (desktop and mobile).
 - **Tampermonkey menu:** toggle "Save as" mode (first medium only / all media), change the filename template and clear the media cache.
@@ -50,8 +50,8 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 
 **Deutsch 🇩🇪**
 - **Bilder, Videos und GIFs** — ein Button pro Tweet; der **„Speichern unter“-Dialog erscheint standardmäßig nur für das erste Medium** (umschaltbar über das Tampermonkey-Menü).
-- **Erst auswählen, dann herunterladen:** unterstützte Chromium-Browser öffnen die erste Dateiauswahl vor dem Streaming auf die Festplatte. Prefetch verkürzt die Metadatensuche. Ohne File System Access oder aktive Benutzeraktion greift der bisherige `GM_download`-Pfad. Weitere Medien behalten die Speicheroptionen first/all.
-- **Medienauflösung:** kombiniert Cache/gerenderte Tweet-Metadaten, X-API, sichtbare Medien und progressive/HLS-/Broadcast-Kandidaten. Nur unterstützte Aufzeichnungen werden zusammengesetzt; Manifeste und Initialisierungssegmente sind keine eigenständigen Videos.
+- **Erst auswählen, dann herunterladen:** unterstützte Chromium-Browser öffnen die erste Dateiauswahl vor dem Streaming auf die Festplatte; die vorgeschlagene Endung folgt der tatsächlichen ersten DOM-Medienart. Weitere HLS-Videos nutzen Handle-Streaming, solange der Browser einen Dialog zulässt; ohne aktive Benutzeraktion, Datei-Handle oder über den OPFS-/Blob-Fallback greift der bisherige `GM_download`-/`<a download>`-Pfad. Weitere Medien behalten die Speicheroptionen first/all.
+- **Medienauflösung:** nutzt sichtbare DOM-Medien und den gerenderten/gestarteten Video-Player, liest HLS-Playlists aus dem Performance-Puffer und prüft unterstützte progressive/HLS-/Broadcast-Kandidaten. Seit dem X-Update im Dezember 2026 liefert die alte conversation-API 404 und Syndication 403; beides wird nicht mehr vorausgesetzt. Nur unterstützte Aufzeichnungen werden zusammengesetzt; Manifeste und Initialisierungssegmente sind keine eigenständigen Videos.
 - **Dateinamen:** Standard `@{handle}_{id}_{index}.{ext}` (z. B. `@elonmusk_123456789_1.mp4`) — konfigurierbar über das Tampermonkey-Menü: Platzhalter `{handle}` `{id}` `{index}` `{ext}` `{date}` `{time}` `{type}`.
 - **Layout:** Der Button wird aus einem vorhandenen X.com-Aktionsleisten-Button geklont und passt sich damit exakt an (Desktop und mobil).
 - **Tampermonkey-Menü:** „Speichern unter“-Modus umschalten (nur erstes Medium / alle Medien), Dateinamen-Muster ändern und Medien-Cache leeren.
@@ -59,8 +59,8 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 
 **Русский 🇷🇺**
 - **Изображения, видео и GIF** — одна кнопка на твит; по умолчанию диалог «Сохранить как» открывается для первого медиа (настраивается: все медиа через меню Tampermonkey).
-- **Сначала выбор файла, затем загрузка:** поддерживаемые Chromium-браузеры открывают первый диалог до потоковой записи на диск. Предзагрузка ускоряет поиск URL. Без File System Access или активного действия пользователя используется прежний путь `GM_download`. Для остальных медиа сохраняются режимы first/all.
-- **Поиск медиа:** используются кэш, метаданные отображаемого твита, X API, видимые медиа и progressive/HLS/трансляции. Собираются только поддерживаемые записи; манифесты и начальные сегменты не являются самостоятельными видео.
+- **Сначала выбор файла, затем загрузка:** поддерживаемые Chromium-браузеры открывают первый диалог выбора файла до потоковой записи на диск; предлагаемое расширение соответствует реальному первому медиа в DOM. Последующие HLS-видео используют handle-поток, пока браузер позволяет диалог; без активного действия пользователя, файлового handle или через резервный путь OPFS/Blob применяется прежняя схема `GM_download`/`<a download>`. Для остальных медиа сохраняются режимы first/all.
+- **Поиск медиа:** используются видимые медиа из DOM и отрисованный/запущенный видеоплеер, HLS-плейлисты из performance buffer и поддерживаемые progressive/HLS/трансляции. После обновления X в декабре 2026 старый conversation API возвращает 404, а Syndication — 403; они больше не требуются. Собираются только поддерживаемые записи; манифесты и начальные сегменты не являются самостоятельными видео.
 - **Имена файлов:** по умолчанию `@{handle}_{id}_{index}.{ext}` (например `@elonmusk_123456789_1.mp4`) — настраивается через меню Tampermonkey: плейсхолдеры `{handle}` `{id}` `{index}` `{ext}` `{date}` `{time}` `{type}`.
 - **Макет:** кнопка клонируется из существующей кнопки панели действий X.com и идеально подстраивается (десктоп и мобильные).
 - **Меню Tampermonkey:** переключение режима «Сохранить как» (только первое медиа / все), смена шаблона имени файла и очистка кэша медиа.
@@ -68,15 +68,17 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 
 ## How it works / Technik / Как это работает
 
-**English 🇬🇧:** Greasemonkey metadata: `@match https://x.com/*` and `https://twitter.com/*`; grants `GM_download`, `GM_addStyle`, `GM_xmlhttpRequest`, `GM_registerMenuCommand`; `@connect` for `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `pscp.tv`, `cdn.syndication.twimg.com`; `@noframes`, `@run-at document-end`, auto-update via `@updateURL`/`@downloadURL` (raw GitHub `main`). Media resolution uses cached/rendered metadata, the X API, public Syndication metadata and DOM/progressive/HLS/broadcast fallbacks. No external dependencies, no server.
+**English 🇬🇧:** Greasemonkey metadata: `@match https://x.com/*` and `https://twitter.com/*`; grants `GM_download`, `GM_addStyle`, `GM_xmlhttpRequest`, `GM_registerMenuCommand`; `@connect` for `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `pscp.tv`, `cdn.syndication.twimg.com`; `@noframes`, `@run-at document-end`, auto-update via `@updateURL`/`@downloadURL` (raw GitHub `main`). Media resolution uses visible DOM media, the rendered/started video player and HLS playlists from the performance buffer plus supported progressive/HLS/broadcast candidates (the old conversation API returns 404, Syndication currently 403). No external dependencies, no server.
 
-**Deutsch 🇩🇪:** Greasemonkey-Metadaten: `@match https://x.com/*` und `https://twitter.com/*`; Grants `GM_download`, `GM_addStyle`, `GM_xmlhttpRequest`, `GM_registerMenuCommand`; `@connect` für `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `pscp.tv`, `cdn.syndication.twimg.com`; `@noframes`, `@run-at document-end`, Auto-Update via `@updateURL`/`@downloadURL` (raw GitHub `main`). Medienauflösung über Cache/gerenderte Metadaten, X-API, öffentliche Syndication-Metadaten und DOM-/progressive/HLS-/Broadcast-Fallbacks. Keine externen Abhängigkeiten, keine Server.
+**Deutsch 🇩🇪:** Greasemonkey-Metadaten: `@match https://x.com/*` und `https://twitter.com/*`; Grants `GM_download`, `GM_addStyle`, `GM_xmlhttpRequest`, `GM_registerMenuCommand`; `@connect` für `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `pscp.tv`, `cdn.syndication.twimg.com`; `@noframes`, `@run-at document-end`, Auto-Update via `@updateURL`/`@downloadURL` (raw GitHub `main`). Medienauflösung über sichtbare DOM-Medien, den gerenderten/gestarteten Video-Player und HLS-Playlists aus dem Performance-Puffer sowie unterstützte progressive/HLS-/Broadcast-Kandidaten (die alte conversation-API liefert 404, Syndication derzeit 403). Keine externen Abhängigkeiten, keine Server.
 
-**Русский 🇷🇺:** Метаданные Greasemonkey: `@match https://x.com/*` и `https://twitter.com/*`; гранты `GM_download`, `GM_addStyle`, `GM_xmlhttpRequest`, `GM_registerMenuCommand`; `@connect` для `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `pscp.tv`, `cdn.syndication.twimg.com`; `@noframes`, `@run-at document-end`, автообновление через `@updateURL`/`@downloadURL` (raw GitHub `main`). Медиа определяются через кэш/метаданные, X API, публичные Syndication-метаданные и DOM/progressive/HLS/трансляции. Без внешних зависимостей и серверов.
+**Русский 🇷🇺:** Метаданные Greasemonkey: `@match https://x.com/*` и `https://twitter.com/*`; гранты `GM_download`, `GM_addStyle`, `GM_xmlhttpRequest`, `GM_registerMenuCommand`; `@connect` для `x.com`, `twitter.com`, `pbs.twimg.com`, `video.twimg.com`, `abs.twimg.com`, `pscp.tv`, `cdn.syndication.twimg.com`; `@noframes`, `@run-at document-end`, автообновление через `@updateURL`/`@downloadURL` (raw GitHub `main`). Медиа определяются по видимому DOM, отрисованному/запущенному видеоплееру и HLS-плейлистам из performance buffer, а также по поддерживаемым progressive/HLS/трансляциям (старый conversation API возвращает 404, Syndication сейчас — 403). Без внешних зависимостей и серверов.
 
 ## Version history / Versionshistorie / История версий
 
-**English 🇬🇧:** Latest version: **v1.0.49** — the full changelog lives in the comment at the top of `xLoader.user.js`.
+**English 🇬🇧:** Latest version: **v1.0.58** — the full changelog lives in the comment at the top of `xLoader.user.js`.
+
+- **v1.0.58** — X x-web frontend support (new post/action-bar DOM, quoted media, button survives re-renders), video resolution via the started player and HLS performance playlists, multiple/large HLS downloads via handle streaming or Blob/OPFS + `GM_download` fallback, early picker with the real first DOM medium extension, no silent abort on internal fetch timeouts/foreign `AbortError`s, DOM `.m3u8` treated as MP4/HLS. Includes the local intermediate builds v1.0.50–v1.0.57; 181/181 subtests, practical run 16/16 files without zero-byte files.
 
 - **v1.0.49** — media inside quoted posts are downloadable again: embedded quote articles count towards the visible post; handles are read from absolute status links and `data-href`.
 
@@ -117,7 +119,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — Tampermonkey menu (save-as mode, clear cache), robust tweet-ID extraction.
 - **v1.0.6** — renamed to "xLoader" (previously "Downloadhilfe").
 
-**Deutsch 🇩🇪:** Neueste veröffentlichte Version: **v1.0.49** — der vollständige Changelog steht im Kommentar oben in `xLoader.user.js`.
+**Deutsch 🇩🇪:** Neueste veröffentlichte Version: **v1.0.58** — der vollständige Changelog steht im Kommentar oben in `xLoader.user.js`.
+
+- **v1.0.58** — Unterstützung für X' x-web-Frontend (neues Post-/Aktionsleisten-DOM, Medien in Zitaten, Button übersteht Re-Renders), Videoauflösung über den gestarteten Player und HLS-Performance-Playlists, mehrere/große HLS-Downloads über Handle-Streaming oder Blob/OPFS- + `GM_download`-Fallback, früher Picker mit der echten ersten DOM-Medienendung, kein stiller Abbruch bei internen Fetch-Timeouts/fremden `AbortError`s, DOM-`.m3u8` als MP4/HLS. Enthält die lokalen Zwischenstände v1.0.50–v1.0.57; 181/181 Subtests, Praxislauf 16/16 Dateien ohne 0-Byte-Dateien.
 
 - **v1.0.49** — Medien in zitierten Posts sind wieder herunterladbar: eingebettete Zitat-Artikel zählen zum sichtbaren Post; Handles kommen auch aus absoluten Status-Links und `data-href`.
 
@@ -158,7 +162,9 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — Tampermonkey-Menü (Speichern-Modus, Cache leeren), robustere Tweet-ID-Extraktion.
 - **v1.0.6** — Umbenennung auf „xLoader“ (zuvor „Downloadhilfe“).
 
-**Русский 🇷🇺:** Последняя версия: **v1.0.49** — полный журнал изменений находится в комментарии в начале `xLoader.user.js`.
+**Русский 🇷🇺:** Последняя версия: **v1.0.58** — полный журнал изменений находится в комментарии в начале `xLoader.user.js`.
+
+- **v1.0.58** — поддержка нового фронтенда x-web (новый DOM постов и панели действий, медиа в цитатах, кнопка переживает перерисовку), определение видео через запущенный плеер и HLS-плейлисты из performance buffer, несколько/больших HLS-загрузок через handle-поток или резервный путь Blob/OPFS + `GM_download`, ранний выбор файла с реальным расширением первого медиа в DOM, без тихой отмены при внутренних таймаутах fetch/чужих `AbortError`, DOM-`.m3u8` как MP4/HLS. Включает локальные промежуточные сборки v1.0.50–v1.0.57; 181/181 подтестов, практический прогон 16/16 файлов без файлов нулевого размера.
 
 - **v1.0.49** — медиа в цитируемых постах снова доступны для скачивания: встроенные статьи цитат относятся к видимому посту; Handle читается также из абсолютных ссылок на статус и `data-href`.
 
@@ -199,35 +205,37 @@ Medien-Downloader-Userscript für X.com/Twitter. Bei erkannten Medien erscheint 
 - **v1.0.7** — меню Tampermonkey (режим сохранения, очистка кэша), надёжное извлечение ID твита.
 - **v1.0.6** — переименование в «xLoader» (ранее «Downloadhilfe»).
 
-Git tags / Git-Tags / теги: v1.0.6 – v1.0.12, v1.0.15, v1.0.16, v1.0.21, v1.0.22, v1.0.23, v1.0.24, v1.0.26, v1.0.33, v1.0.39, v1.0.42, v1.0.43, v1.0.45, v1.0.46, v1.0.48, v1.0.49 (v1.0.25 was local only / war nur lokal / была только локальной; v1.0.13/v1.0.14 never published / wurden nie veröffentlicht / никогда не публиковались; v1.0.17–v1.0.20 were documentation-only updates without a tag / waren reine Beschreibungs-Updates ohne Tag / были только обновлениями описания без тега). Latest release on [GitHub](https://github.com/immerzu/xLoader/releases) and [Greasy Fork](https://greasyfork.org/de/scripts/589456-xloader).
+Git tags / Git-Tags / теги: v1.0.6 – v1.0.12, v1.0.15, v1.0.16, v1.0.21, v1.0.22, v1.0.23, v1.0.24, v1.0.26, v1.0.33, v1.0.39, v1.0.42, v1.0.43, v1.0.45, v1.0.46, v1.0.48, v1.0.49, v1.0.58 (v1.0.25 was local only / war nur lokal / была только локальной; v1.0.50–v1.0.57 were local intermediate builds bundled in v1.0.58 / waren lokale Zwischenstände, in v1.0.58 enthalten / были локальными промежуточными сборками, вошли в v1.0.58; v1.0.13/v1.0.14 never published / wurden nie veröffentlicht / никогда не публиковались; v1.0.17–v1.0.20 were documentation-only updates without a tag / waren reine Beschreibungs-Updates ohne Tag / были только обновлениями описания без тега). Latest release on [GitHub](https://github.com/immerzu/xLoader/releases) and [Greasy Fork](https://greasyfork.org/de/scripts/589456-xloader).
 
 ## Development / Entwicklung / Разработка
 
-Published source / veröffentlichte Quelle: **v1.0.49**. It keeps the v1.0.48 HLS path and makes media inside quoted posts downloadable again (embedded quote articles count towards the visible post); see [HANDOVER v1.0.49](memory/HANDOVER_v1.0.49.md). Earlier test builds remain historical local archives.
+Published source / veröffentlichte Quelle: **v1.0.58** (213.941 bytes, SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`). It includes all local intermediate builds v1.0.50–v1.0.57 and the two post-audit fixes (no silent abort on internal fetch timeouts/foreign `AbortError`s, DOM `.m3u8` treated as MP4/HLS); see [HANDOVER v1.0.58](memory/HANDOVER_v1.0.58.md). Earlier builds remain historical local archives.
 
-**English 🇬🇧:** Edit [xLoader.user.js](xLoader.user.js); its opening comment is the authoritative changelog. There is no compilation step or npm dependency installation. Tests use Node.js built-ins and run per file from the project root — `node --test tests/` does not drive these harnesses. Last full run 2026-12-19 (Node.js 22.24.0): 177 passing subtests in twelve files, 0 failures. Archives and evidence belong in ignored `Ausgabe/`. Release steps require explicit permission; see [FACT.md](memory/FACT.md).
+**English 🇬🇧:** Edit [xLoader.user.js](xLoader.user.js); its opening comment is the authoritative changelog. There is no compilation step or npm dependency installation. Tests use Node.js built-ins and run per file from the project root — `node --test tests/` does not drive these harnesses. Last full run 2026-12-20 (Node.js 26.12.1; v1.0.58): 181 passing subtests in twelve files, 0 failures. Archives and evidence belong in ignored `Ausgabe/`. Release steps require explicit permission; see [FACT.md](memory/FACT.md).
 
-**Deutsch 🇩🇪:** Arbeitsdatei ist [xLoader.user.js](xLoader.user.js); der Kommentar am Anfang enthält den maßgeblichen Changelog. Kein Kompilieren oder Installieren von npm-Abhängigkeiten nötig. Tests verwenden Node.js-Bordmittel und werden im Projektstamm einzeln ausgeführt — `node --test tests/` startet diese Harnesses nicht. Letzter vollständiger Lauf 2026-12-19 (Node.js 22.24.0): 177 bestandene Subtests in zwölf Dateien, 0 Fehler. Versionsarchive und Prüfnachweise gehören nach `Ausgabe/` (ignoriert). Release-Schritte benötigen ausdrückliche Freigabe; Ablauf in [FACT.md](memory/FACT.md).
+**Deutsch 🇩🇪:** Arbeitsdatei ist [xLoader.user.js](xLoader.user.js); der Kommentar am Anfang enthält den maßgeblichen Changelog. Kein Kompilieren oder Installieren von npm-Abhängigkeiten nötig. Tests verwenden Node.js-Bordmittel und werden im Projektstamm einzeln ausgeführt — `node --test tests/` startet diese Harnesses nicht. Letzter vollständiger Lauf 2026-12-20 (Node.js 26.12.1; v1.0.58): 181 bestandene Subtests in zwölf Dateien, 0 Fehler. Versionsarchive und Prüfnachweise gehören nach `Ausgabe/` (ignoriert). Release-Schritte benötigen ausdrückliche Freigabe; Ablauf in [FACT.md](memory/FACT.md).
 
-**Русский 🇷🇺:** Исходник — [xLoader.user.js](xLoader.user.js); основной журнал изменений находится в начальном комментарии. Компиляция и установка npm-зависимостей не нужны. Тесты используют встроенные модули Node.js и запускаются пофайлово из корня проекта — `node --test tests/` эти harnesses не запускает. Последний полный прогон 2026-12-19 (Node.js 22.24.0): 177 успешных подтестов в двенадцати файлах, 0 ошибок. Архивы и результаты проверок хранятся в игнорируемом `Ausgabe/`. Публикация требует явного разрешения; порядок — в [FACT.md](memory/FACT.md).
+**Русский 🇷🇺:** Исходник — [xLoader.user.js](xLoader.user.js); основной журнал изменений находится в начальном комментарии. Компиляция и установка npm-зависимостей не нужны. Тесты используют встроенные модули Node.js и запускаются пофайлово из корня проекта — `node --test tests/` эти harnesses не запускает. Последний полный прогон 2026-12-20 (Node.js 26.12.1; v1.0.58): 181 успешных подтестов в двенадцати файлах, 0 ошибок. Архивы и результаты проверок хранятся в игнорируемом `Ausgabe/`. Публикация требует явного разрешения; порядок — в [FACT.md](memory/FACT.md).
 
 ```powershell
 node --check xLoader.user.js
 node tests/action-bar.test.cjs
+node tests/button-click.test.cjs
 node tests/dom-media.test.cjs
 node tests/fixes.test.cjs
 node tests/download-flow.test.cjs
 node tests/hardening.test.cjs
 node tests/progressive-media.test.cjs
+node tests/hls-fallback.test.cjs
 node tests/hls-sources.test.cjs
 node tests/hls-fragment.test.cjs
 node tests/progress-badge.test.cjs
 node tests/watchdog.test.cjs
 ```
 
-Passing subtests per file (2026-12-19): action-bar 11, button-click 7, dom-media 12, download-flow 49, fixes 16, hardening 23, hls-fallback 8, hls-fragment 5, hls-sources 5, progress-badge 4, progressive-media 18, watchdog 19.
+Passing subtests per file (2026-12-20): action-bar 11, button-click 7, dom-media 12, download-flow 49, fixes 16, hardening 23, hls-fallback 11, hls-fragment 5, hls-sources 5, progress-badge 4, progressive-media 19, watchdog 19.
 
-The v1.0.34-dev hardening and later fixes remain documented in their handovers. v1.0.49 passed the full local suite; quoted-post media and handles from absolute status links were reported by the user and fixed with regression tests (browser end-to-end: quote image 74,400 bytes, HLS videos 68.9 MB and 30.2 MB at 100 %). Publication evidence is recorded in [HANDOVER v1.0.49](memory/HANDOVER_v1.0.49.md); earlier evidence remains in the historical handovers.
+The v1.0.34-dev hardening and later fixes remain documented in their handovers. **v1.0.58** passed the full local suite (181/181 subtests) and a practical run in an external Chrome for Testing with a profile copy and native save dialogs (final v1.0.58, no debug hook): 6 posts, 16/16 files (10 MP4, 6 JPEG), 0 zero-byte files, all hashes identical to the v1.0.57 references, real dialog cancel via Escape without a file or fallback. Publication evidence is recorded in [HANDOVER v1.0.58](memory/HANDOVER_v1.0.58.md); earlier evidence remains in the historical handovers.
 
 | Path / Pfad / Путь | Purpose / Zweck / Назначение |
 |---|---|

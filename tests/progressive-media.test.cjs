@@ -99,6 +99,20 @@ test('unresolved amplify poster is omitted by the DOM merge',async()=>{
  const items=await ctx.mergeDomItems({},[],null);
  assert.equal(items.length,0);
 });
+test('nicht aufgeloeste HLS-Quelle aus dem DOM bekommt die Endung mp4 statt jpg',async()=>{
+  const url='https://video.twimg.com/amplify_video/2113159347912237056/pl/master.m3u8';
+  Object.assign(ctx,{
+    ensureNotCancelled(){},performanceHlsFromTweet(){return[]},renderedTweetMedia(){return[]},
+    getTweetId(){return '2113159347912237056'},extractDomMedia(){return[url]},
+    mediaIdOf(){return '2113159347912237056'},normBase:u=>u,
+    resolvePosterVideoUrls:async()=>({}),extFromUrl:()=> 'jpg'
+  });
+  const items=await ctx.mergeDomItems({},[]);
+  assert.equal(items.length,1);
+  assert.equal(items[0].url,url);
+  assert.equal(items[0].ext,'mp4');
+  assert.equal(items[0].hls,true);
+});
 test('GM_download rejects init segment before transport',async()=>{
  ctx.GM_download=()=>{throw Error('transport must not start')};
  vm.runInContext(src.slice(src.indexOf('function downloadUrl('),src.indexOf('// ============================ Menü & Konfiguration')),ctx);

@@ -5,22 +5,35 @@ Laufender Arbeitsstand. Bei Sitzungsbeginn zuerst diese Datei lesen, danach
 und `memory/FACT.md`. Marker: `[V]` verifiziert, `[M]` manuell/Nutzerbestätigung,
 `[S]` unsicher oder ungeprüft.
 
-Stand: 2026-12-19
+Stand: 2026-12-20
 
 ## Gesamtziel
 
 xLoader (Tampermonkey-Userscript für X.com/Twitter) stabil und dokumentiert
-halten: veröffentlichte Version v1.0.43, lokale Tests grün, Doku/Git/Online-Stand
-konsistent. Releases, Tags, Pushes und Löschungen nur mit Auftrag/Freigabe.
+halten: veröffentlichter Stand v1.0.58 (GitHub + Greasy Fork), lokale Tests grün,
+Doku/Git/Online-Stand konsistent. Releases, Tags, Pushes und Löschungen nur mit
+Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-xLoader nach dem X-Update vom 2026-12-12 wieder benutzbar machen und
-veröffentlichen. [V] erledigt: v1.0.45 veröffentlicht (Commit `9d7ef7f`,
-Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
+**v1.0.58 auf GitHub und Greasy Fork veröffentlichen** (Auftrag 2026-12-20):
+Nachbesserungen aus dem v1.0.57-Arbeitsbaum übernehmen, Version konsistent auf
+1.0.58 anheben, Syntax/Tests/praktische Prüfung, Archiv, Doku, Push auf
+`origin/main`, Tag, GitHub-Release, Greasy-Fork-Veröffentlichung und
+unabhängige Nachweise. **Stand:** final geprüft und freigegeben; Veröffentlichung
+läuft (Nachweise siehe Abschnitt „Belege — v1.0.58“ und
+`memory/HANDOVER_v1.0.58.md`).
 
 ## Erledigt
 
+- 2026-12-20: **v1.0.58 final geprüft, zur Veröffentlichung freigegeben (GitHub + Greasy Fork).**
+  - **Versionsanhebung 1.0.57 → 1.0.58:** Metablock `@version 1.0.58`, neuer Changelog-Block v1.0.58, Init-Log `xLoader v1.0.58 aktiv …`; zwei uncommittete Nachbesserungen aus dem v1.0.57-Arbeitsbaum unverändert übernommen (keine stillen Fehler: `downloadAbortError()` markiert echte Abbrüche, `isCancellation` nur `signal.aborted`/Markierung, `selectDownloadFile` wirft markierten Fehler; DOM-`.m3u8` in `mergeDomItems` → `{ext:'mp4', hls:true}`). Keine weiteren Funktionseingriffe. **213.941 Bytes**, SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`. [V]
+  - **Archiv:** `Ausgabe/xLoader-v1.0.58.user.js`, 213.941 B, gleicher SHA-256; ältere Archive unverändert. [V]
+  - **Prüfungen:** `node --check` OK; **181/181** Tests in 12 Dateien grün, 0 Fehler (Node.js 26.12.1, 2026-12-20; hls-fallback 11, progressive-media 19). Gegenprobe auf `9b679bf`: genau die 4 neuen Regressionen rot. [V]
+  - **Praxistest mit finaler v1.0.58** (externer Chrome for Testing 155.0.8059.12, Profilkopie, echter nativer Dialog, kein Playwright/Hook; Startlog `xLoader v1.0.58 aktiv — überwache article …`): 6 Beiträge, **16/16 Dateien** in `Ausgabe/dl-test-v1.0.58` (10 MP4, 6 JPEG), **0 Nullbyte**, alle MP4 `complete=true, bad=0`, alle JPEG SOI/EOI + Dimensionen gültig, **alle 16 SHA-256 byteidentisch** mit den v1.0.57-Referenzdateien. #15 `freiformation/2134203393883443357` → Dialog `@freiformation_…_1.jpg`, 8/8 (3 JPEG + 5 MP4, 4×4K); #14 `InsidConflict/2134204279858831737` → Dialog `@InsidConflict_…_1.mp4`, 4/4; Einzelbild oida 159.971 B; Einzelvideo Jonas 18.050.844 B (29,68 s, 1264×1592); 2 GIFs 436.881/318.742 B. **Dialogabbruch per Escape** bei #14: `busy:null`, keine neue Datei (16 vorher/nachher), kein Toast/Fallback. Originalprofil und `E:\Downloads\!rar` unangetastet, Profilkopie gelöscht. Details: `memory/HANDOVER_v1.0.58.md`. [V]
+  - **Doku:** `memory/HANDOVER_v1.0.58.md` angelegt; `FACT.md`, `MEMORY.md`, `README.md`, `JOURNAL.jsonl`, `AGENT_STATUS.md` auf v1.0.58 aktualisiert (Versions-/Standangaben bereinigt). Veröffentlichungsnachweise werden nach Push/Release/GF-Sync ergänzt. [V]
+
+- 2026-12-19: **Nachprüfung „alle verfügbaren Video-Beiträge / keine stillen Fehler“ (Arbeitsbaum v1.0.57, unveröffentlicht):** zwei lokale, reproduzierbare Fehler belegt und behoben. (1) `isCancellation` wertete jeden `AbortError` als Nutzerabbruch; der eigene 60-s-Timeout von `hlsFetchBrowser` (und fremde `AbortError`s, z. B. Dateisystem) führte zu stillem `return` ohne GM-Fallback/Toast/Restmedien. Fix: `downloadAbortError()` markiert `xloaderCancelled=true`; `isCancellation` nur `signal.aborted` oder Markierung; `selectDownloadFile` wirft beim echten Dialogabbruch `downloadAbortError()`. (2) Unaufgelöste DOM-`.m3u8`-Quelle erhielt in `mergeDomItems` fälschlich `ext:'jpg'` (Konflikt mit frühem `.mp4`-Picker → 0-Byte-Platzhalter-Risiko); jetzt `{ext:'mp4', hls:true}`. **Vorher:** 4 neue Tests scheitern gegen HEAD `9b679bf` (`6F8F…`); **nachher:** 181/181 in 12 Dateien grün (`hls-fallback` 8→11, `progressive-media` 18→19), `node --check` OK, Node.js v26.12.1. Arbeitsdatei **212.579 B**, SHA-256 `4CE185E304F1CFACDA63B06085DECF6616E5238D4C00C5F167DBC10485837C2A`; Version bleibt 1.0.57, Archiv `Ausgabe/xLoader-v1.0.57.user.js` unverändert (`6F8F…`). Kein Live-Browserlauf (Browserstart/Installation im Profil nicht freigegeben). Details: `memory/HANDOVER_v1.0.57.md` Abschnitt 6. [V] (lokal/automatisiert; Live-X.com-Nachweis offen)
 - 2026-12-19: **v1.0.57 (lokale Testfassung, nicht veröffentlicht): falsche/verfrühte
   Dateitypauswahl beseitigt, keine 0-Byte-Platzhalter mehr.**
   - **Ursache:** v1.0.56 öffnete bei Cache-Miss pauschal einen `.mp4`-Picker, sobald
@@ -305,58 +318,34 @@ Tag `v1.0.45`, GitHub-Release, Greasy Fork 1.0.45).
 
 ## Offene Aufgaben
 
-- Lokale Commits ohne Push/Tag/Release: `768b032` (v1.0.50), `ac8db01`
-  (v1.0.51), `56a5886` (v1.0.52), `24bd836` (v1.0.53) und v1.0.56 (dieser
-  Commit, umfasst v1.0.54–v1.0.56). Veröffentlicht ist v1.0.49 (`848bf65`);
-  der Nutzer testet die neue Fassung im Yandex.
-- **Weiter offen (Umgebung):** Der native „Speichern unter“-Dialog ist in
-  Playwright durch `Page.setInterceptFileChooserDialog` blockiert; v1.0.54
-  erkennt die Interception (`/intercept|abgefangen/i`) und nutzt den
-  Fallback. Echter Nutzerabbruch bleibt Abbruch. In Playwright werden
-  GM_download-/Blob-Downloads als UUID-Artefakte in `playwright-artifacts-*`
-  gespeichert (Zielnamen nur im Log).
-- **Nicht abschließend belegt:** Ursache des Tab-Verlusts der Vorserie
-  (alle Tabs `about:blank`); kein Crash-Log. Speicherdruck ist plausibel
-  (v1.0.55 bis 6,1 GB WS bei 2,32 GB); mit v1.0.56 einzeln kein Absturz,
-  RAM konstant. Die 0-B-Dateien der Vorserie wurden nicht gewertet/entfernt.
-- `downloadHlsFallback` nutzt OPFS-Temp; ohne OPFS greift der Blob-Puffer
-  (v1.0.55). Temp-Datei wird 60 s nach dem Download entfernt (bei Absturz
-  in diesem Fenster kann `xl-tmp-*` liegen bleiben).
-- `zombieketamine/2134182289374589270` zeigte beim GIF-Regressionstest einen
-  anderen Tweet (nicht mehr verfügbar); Ersatz yeodangjeodang/…2134184767528518070.
-- `xcodex-costs.user.js`: fremd, nicht angefasst/committet.
-- Nutzer hat v1.0.45 in seinem Chrome installiert und bestätigt: „da funktioniert
-  alles“ (2026-12-12). Der Testbrowser kann den nativen Speichern-Dialog nicht
-  bedienen (Klick bleibt in der Dateiauswahl stehen, kein Download, kein Fehler)
-  — Umgebungsgrenze, kein Skriptfehler.
-- Uncommittet: nur `xcodex-costs.user.js` (fremd, nicht angefasst).
-- Keine offene Pflichtaufgabe aus dem letzten Auftrag.
-- Optional, nicht beauftragt: GitHub-Homepage (Greasy Fork) und Repository-Topics
-  setzen; beides ist derzeit leer.
-- Vorgefunden und nicht angefasst: `xcodex-costs.user.js` (34.638 Bytes,
-  2026-11-28) im Projektstamm; gehört nicht zu xLoader.
-- Bewusst erhalten: `ru-board_xloader_post.md` (historischer Entwurf v1.0.24,
-  nicht posten).
-- Nicht durchgeführt: Browser-/Tampermonkey-Lauf und Profiländerung (nicht
-  beauftragt; für reine Doku-/Skriptpflege nicht nötig).
+- **Veröffentlichung v1.0.58:** Push auf `origin/main`, Tag `v1.0.58`, GitHub-Release mit Asset, Greasy-Fork-Sync und unabhängige Nachweise stehen unmittelbar bevor bzw. werden nach Abschluss in `memory/HANDOVER_v1.0.58.md` und hier eingetragen. Danach keine offene Pflichtaufgabe.
+- **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
+- **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.
+- **Ursache Tab-Verlust der Vorserie** (alle Tabs `about:blank`, 0-B-Dateien) nicht abschließend belegt; kein Crash-Log. Speicherdruck ist plausibel; mit v1.0.56 einzeln kein Absturz, RAM konstant. Die 0-B-Dateien der Vorserie wurden nicht gewertet/entfernt.
+- **Playwright-Umgebung:** Der native „Speichern unter“-Dialog ist in Playwright durch `Page.setInterceptFileChooserDialog` blockiert; v1.0.54 erkennt die Interception (`/intercept|abgefangen/i`) und nutzt den Fallback. In Playwright werden GM_download-/Blob-Downloads als UUID-Artefakte in `playwright-artifacts-*` gespeichert (Zielnamen nur im Log). Die praktische v1.0.58-Prüfung lief deshalb im externen Chrome mit Profilkopie; Original-/Yandex-Profil des Nutzers wurden nicht angefasst. [V]
+- **Nutzerprüfung:** Laut Auftrag ist die Funktion augenscheinlich bestätigt. [M] Die eigene Prüfung vom 2026-12-20 (16/16 Dateien, 0 Nullbyte, SHA-256-identisch mit v1.0.57-Referenzen) ist davon unabhängig. [V]
+- **Fremd/unangetastet:** `xcodex-costs.user.js` (34.638 Bytes, 2026-11-28; nicht committet/angefasst) im Projektstamm; `ru-board_xloader_post.md` (historischer Entwurf v1.0.24, nicht posten). In `E:\Downloads\!rar` lagen zwei neue Nutzerdownloads vom 20.12.2026 08:33/08:34; nicht angefasst.
+- Optional, nicht beauftragt: GitHub-Homepage (Greasy Fork) und Repository-Topics setzen; Wiki ohne projektgepflegte Inhalte.
 
 ## Entscheidungen
 
-- Veröffentlichter Stand ist v1.0.45 (vorher v1.0.43; v1.0.44 war nur lokale
-  Testfassung). Doku-Pflege erhöht keine Version.
-- `memory/MEMORY.md` ist der Projekt-Index; keine zusätzliche
-  `memory/README.md` angelegt.
-- Löschungen nur nach ausdrücklicher Freigabe; erteilte Freigabe am 2026-11-22
-  vollständig umgesetzt.
+- Veröffentlichter Stand ist v1.0.58 (2026-12-20), Vorgänger v1.0.49; v1.0.44 sowie v1.0.50–v1.0.57 waren lokale Test-/Zwischenstände. Doku-Pflege erhöht keine Version.
+- `memory/MEMORY.md` ist der Projekt-Index; keine zusätzliche `memory/README.md` angelegt.
+- Löschungen nur nach ausdrücklicher Freigabe; erteilte Freigabe am 2026-11-22 vollständig umgesetzt.
+- v1.0.58 übernimmt die zwei Nachprüfungs-Fixes unverändert unter neuer Patchversion; das alte Archiv `xLoader-v1.0.57.user.js` bleibt als historischer Stand erhalten.
 
 ## Nächster konkreter Schritt
 
-Nutzer testet den Download auf x.com mit v1.0.45. Bei verbleibendem Timing-Fall
-(Button fehlt direkt nach dem Öffnen) gezielt mit der Browser-Konsole prüfen;
-sonst keine offene Arbeit. Neue Versionen nur nach Auftrag (Build-Regeln in
-`memory/FACT.md`).
+Keine offene Pflichtarbeit nach Abschluss der v1.0.58-Veröffentlichung; Doku, Git und Online-Stand sind abgeglichen. Neue Versionen nur nach Auftrag (Build-Regeln in `memory/FACT.md`). Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen.
 
-## Belege
+## Belege — v1.0.58 (2026-12-20)
+
+- **Quelle/Archiv:** `xLoader.user.js` = `Ausgabe/xLoader-v1.0.58.user.js`, `@version 1.0.58`, 213.941 Bytes, SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`. [V]
+- **Syntax/Tests:** `node --check xLoader.user.js` OK; 181/181 Subtests in 12 Dateien grün, 0 Fehler (Node.js v26.12.1, 2026-12-20): action-bar 11, button-click 7, dom-media 12, download-flow 49, fixes 16, hardening 23, hls-fallback 11, hls-fragment 5, hls-sources 5, progress-badge 4, progressive-media 19, watchdog 19. Gegenprobe auf HEAD `9b679bf`: genau die 4 neuen Tests rot. [V]
+- **Praxistest (finale v1.0.58):** externer Chrome for Testing 155.0.8059.12, Profilkopie, echter nativer Dialog, kein Playwright/Hook; Startlog `xLoader v1.0.58 aktiv — überwache article …`. 6 Beiträge → 16 Dateien in `Ausgabe/dl-test-v1.0.58` (10 MP4, 6 JPEG), 0 Nullbyte, alle MP4 `complete=true, bad=0`, alle JPEG SOI/EOI + Dimensionen gültig, 16/16 SHA-256 byteidentisch mit `Ausgabe/dl-test-v1.0.57`. Dialogabbruch per Escape bei #14: `busy:null`, keine neue Datei, kein Toast/Fallback. Externer Chrome beendet, Profilkopie gelöscht, `E:\Downloads\!rar` unverändert. Details/Tabelle: `memory/HANDOVER_v1.0.58.md`. [V]
+- **Veröffentlichung:** Nachweise (Commit, Remote-HEAD, Tag, Release-URL, Asset-Hash, Raw, Greasy Fork 1.0.58 und Inhaltsvergleich) werden nach Abschluss hier und in `HANDOVER_v1.0.58.md` eingetragen.
+
+### Historische Belege (frühere Stände)
 
 - Ursache 2026-12-12: DOM-Analyse im Playwright-Profil (0/11
   `data-testid="tweet"`, neue `article`/`role="article"`-Struktur,

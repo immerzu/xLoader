@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.57
+// @version      1.0.58
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,23 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.58 (Nachbesserung: keine stillen Fehler bei Timeouts/fremden AbortErrors, DOM-HLS als Video)
+ *  - isCancellation behandelte bisher jeden AbortError als Nutzerabbruch. Auch der
+ *    eigene 60-s-Timeout von hlsFetchBrowser und fremde AbortErrors (z. B. aus dem
+ *    Dateisystem) endeten dadurch still: kein GM-Fallback, kein Toast, Restmedien
+ *    uebersprungen. Jetzt markiert downloadAbortError() echte Nutzerabbrueche
+ *    (xloaderCancelled = true); isCancellation akzeptiert nur signal.aborted oder
+ *    diese Markierung. selectDownloadFile wirft beim echten Dialogabbruch den
+ *    markierten Fehler. Ein fremder AbortError fuehrt in den zweiten Transport
+ *    bzw. in einen sichtbaren Fehler.
+ *  - Unaufgeloeste HLS-Quelle aus dem DOM (.m3u8, z. B. <video src=...m3u8>)
+ *    bekam in mergeDomItems per extFromUrl faelschlich die Endung jpg. Das kollidierte
+ *    mit dem fruehen .mp4-Picker (0-Byte-Platzhalter-Risiko) und endete in
+ *    HLS_CONTAINER_MISMATCH. Jetzt { ext: 'mp4', hls: true }; fMP4-HLS laedt im
+ *    ersten Klick als .mp4, TS-Aufzeichnungen melden weiterhin sichtbar den
+ *    Container-Konflikt und werden beim naechsten Klick als .ts geladen.
+ *  - Tests: +4 Regressionen (hls-fallback 8->11, progressive-media 18->19), gesamt 181.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.57 (keine falsche/verfrühte Dateitypauswahl mehr)
  *  - Gemischte Beiträge mit Bild als erstem Medium (belegt:
  *    freiformation/2134203393883443357) öffneten bei Cache-Miss einen
@@ -681,13 +698,18 @@
     function downloadAbortError() {
         var e = new Error('Download vom Benutzer abgebrochen');
         e.name = 'AbortError';
+        // Kennzeichnet ausschliesslich Nutzerabbrueche dieser Erweiterung.
+        // Fremde AbortErrors (z. B. Browser-Fetch-Timeout, Dateisystemfehler)
+        // sind Fehler und duerfen nicht still als Abbruch gelten.
+        e.xloaderCancelled = true;
         return e;
     }
     function ensureNotCancelled(signal) {
         if (signal && signal.aborted) throw downloadAbortError();
     }
     function isCancellation(e, signal) {
-        return (signal && signal.aborted) || (e && e.name === 'AbortError');
+        return !!(signal && signal.aborted) ||
+            !!(e && e.name === 'AbortError' && e.xloaderCancelled === true);
     }
     function onDownloadAbort(signal, fn) {
         if (!signal) return function () {};
@@ -2385,7 +2407,7 @@
                     log.warn('Dateiauswahl wurde von der Umgebung abgefangen; verwende Browser-Download.');
                     return null;
                 }
-                throw err;
+                throw downloadAbortError();
             }
             if (err.name === 'SecurityError' || err.name === 'NotSupportedError' ||
                 err.name === 'NotAllowedError' || err.name === 'TypeError') {
@@ -3309,6 +3331,10 @@
             var item = pending[p];
             if (item.id && resolved[item.id]) {
                 result.push({ url: resolved[item.id], ext: 'mp4' });
+            } else if (hlsUrl(item.url)) {
+                // HLS-Playlist aus dem DOM ist eine Videoquelle (fMP4 -> mp4),
+                // kein Bild. extFromUrl wuerde hier sonst faelschlich jpg liefern.
+                result.push({ url: item.url, ext: 'mp4', hls: true });
             } else if (!isVideoPosterUrl(item.url)) {
                 // Ein Video-Poster ist kein Bildmedium des Tweets. Wenn seine
                 // Videoquelle nicht auflösbar ist, muss der Download scheitern,
@@ -4042,7 +4068,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.57 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.58 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

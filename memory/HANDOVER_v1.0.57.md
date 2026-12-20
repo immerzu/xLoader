@@ -1,9 +1,13 @@
 # HANDOVER v1.0.57 — keine falsche/verfrühte Dateitypauswahl mehr (0-Byte-Platzhalter)
 
 Stand: 2026-12-19. **Lokale Testfassung, nicht veröffentlicht, kein Push/Tag/Release.**
-Veröffentlicht bleibt v1.0.49. Arbeitsdatei **v1.0.57**, **211.980 Bytes**, SHA-256
+Veröffentlicht bleibt v1.0.49. Arbeitsdatei **v1.0.57**; urspünglicher Stand vor der
+Nachprüfung **211.980 Bytes**, SHA-256
 `6F8F994FFFEB9F8AC72FCD27B5F161A21E18848B893FE4E867A0E4B286C1241A`;
-Archiv `Ausgabe/xLoader-v1.0.57.user.js` (byteidentisch).
+Archiv `Ausgabe/xLoader-v1.0.57.user.js` (byteidentisch, unverändert).
+**Nachprüfung (Abschnitt 6):** Arbeitsbaum v1.0.57 enthält zwei zusätzliche Fixes,
+**212.579 Bytes**, SHA-256 `4CE185E304F1CFACDA63B06085DECF6616E5238D4C00C5F167DBC10485837C2A`;
+Version bleibt 1.0.57, Archiv wurde nicht angefasst.
 
 ## 1. Fehlerfall und Ursache
 
@@ -136,3 +140,51 @@ Ausgabe: `Ausgabe/dl-test-v1.0.57/` (16 Dateien; weitere automatisch per `GM_dow
   nachträgliche Löschung einer bereits vom Browser angelegten Datei wurde gemäß Vorgabe
   nicht eingebaut (Schutz möglicher Benutzerdateien). Im normalen, aufgelösten Fall
   entsteht keine falsche Datei.
+
+## 6. Nachprüfung 2026-12-19: stille Fehler und DOM-HLS-Endung (Arbeitsbaum, v1.0.57)
+
+Nachauftrag „Alle verfügbaren Video-Beiträge / keine stillen Fehler / korrekte Endung“.
+Keine Live-Browserprüfung: kein Browser der Testumgebung lief; ein Start mit
+v1.0.57-Installation würde das Playwright-Profil bzw. Tampermonkey ändern (nicht
+freigegeben). Belege ausschließlich lokal-reproduzierbar (Node).
+
+- **Fehler 1 — interne AbortErrors galten als Nutzerabbruch (stille Fehler):**
+  `isCancellation` behandelte jeden `AbortError` als Abbruch, auch wenn das Task-Signal
+  nicht abgebrochen war. `hlsFetchBrowser` bricht seinen Fetch nach 60 s selbst per
+  `AbortController` ab; der dabei entstehende `AbortError` wurde in `hlsFetch` als
+  Nutzerabbruch gewertet: kein GM-Fallback, danach `downloadAbortError`, in
+  `onDownloadClick` stiller `return` ohne Toast und ohne Restmedien. Ebenso hätten
+  fremde `AbortError`s (z. B. Dateisystem) still abgebrochen. **Vorher belegt:** 3 neue
+  Tests in `tests/hls-fallback.test.cjs` scheitern gegen HEAD `9b679bf` (`6F8F…`):
+  Browser-Timeout → GM-Fallback; Browser-Timeout ohne Fallback → sichtbarer
+  `HLS-Zugriff`-Fehler statt `AbortError`; fremde vs. gekennzeichnete Abbrüche.
+- **Fix 1:** `downloadAbortError()` markiert Nutzerabbrüche mit `xloaderCancelled = true`;
+  `isCancellation` prüft nur `signal.aborted` oder diese Markierung;
+  `selectDownloadFile` wirft beim echten Dialogabbruch `downloadAbortError()` statt des
+  rohen `AbortError`s. `hlsFetch` fällt bei fremdem `AbortError` wieder auf den zweiten
+  Transport zurück; scheitern beide, entsteht ein normaler Fehler und damit ein Toast
+  (`fehlgeschlagen`), kein stiller Abbruch. Echte Abbrüche (Popup, Dialog-Escape,
+  Interception-Fallback) bleiben unverändert Abbruch.
+- **Fehler 2 — HLS-Quelle aus dem DOM wurde als `.jpg` geführt:**
+  Akzeptiert `extractDomMedia` eine `.m3u8`-URL (z. B. `<video src=…m3u8>`), ließ
+  `mergeDomItems` sie bei nicht aufgelöstem Poster durch `extFromUrl` fallen → `ext: 'jpg'`.
+  Folge: der frühe Picker wählte `.mp4` (aus `firstDomMediaExtension`), die spätere
+  Endungsprüfung fand kein `mp4`-Medium, verwarf die Auswahl (0-Byte-`.mp4`-Platzhalter
+  möglich) und der HLS-Download lief mit erwarteter Endung `jpg` in
+  `HLS_CONTAINER_MISMATCH`. **Vorher belegt:** neuer Test in
+  `tests/progressive-media.test.cjs` scheitert gegen HEAD `9b679bf` (erwartet `mp4`,
+  erhält `jpg`).
+- **Fix 2:** `mergeDomItems` führt unaufgelöste DOM-HLS-URLs als
+  `{ url, ext: 'mp4', hls: true }`; fMP4-HLS lädt damit im ersten Klick unter `.mp4`
+  (TS-Aufzeichnungen melden weiterhin sichtbar `HLS_CONTAINER_MISMATCH` und werden beim
+  nächsten Klick als `.ts` geladen).
+- **Tests:** `node --check xLoader.user.js` OK; **181/181** in 12 Dateien grün
+  (hls-fallback 8→11, progressive-media 18→19; +4 Regressionen). Gegen HEAD `9b679bf`
+  genau diese 4 Tests rot, die übrigen 177 grün. Lauf Node.js v26.12.1, 2026-12-19.
+- **Offen:** Verhalten auf echtem X.com mit v1.0.57-Arbeitsbaum (insbesondere ob X
+  derzeit irgendwo `<video src="…m3u8">` rendert) nicht live geprüft; dafür wären
+  Browserstart und Installation im Playwright-Profil nötig (Freigabe erforderlich).
+  Unverändert bleiben die bekannten Grenzen aus Abschnitt 5 (u. a. kein Löschen
+  bereits angelegter Picker-Dateien; unaufgelöste Poster werden im DOM-Merge weiter
+  übersprungen). Version bleibt 1.0.57; Archiv `Ausgabe/xLoader-v1.0.57.user.js` bleibt
+  alter Stand (`6F8F…`), Arbeitsbaum neuer Stand (`4CE185E3…`). Kein Commit/Push/Tag.
