@@ -16,15 +16,25 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-**Downloadfehler bei `https://x.com/Stephen_1Q/status/2135096010632568994?s=20`
-beheben** (Auftrag 2026-12-22): Ursache analysieren, nachhaltig fixen, Tests und
-Praxis prüfen. **Stand:** [V] lokal erledigt – **v1.0.59** (217.295 B, SHA-256
-`8C729056…006D9`, 185/185 Tests) im Playwright-Profil installiert und am
-gemeldeten Tweet erfolgreich geprüft (`@Stephen_1Q_2135096010632568994_1.mp4`,
-100 %). **Nicht veröffentlicht:** kein Commit/Push/Tag/Release; veröffentlicht
-bleibt v1.0.58. Details: `memory/HANDOVER_v1.0.59.md`.
+**XL-FIX-059-F1 — v1.0.59 abschließen** (Auftrag 2026-12-22; Bezug XL-FIX-059):
+M01 nachweisen/beheben, yukivey111 klären, Beiträge 25–30 testen, Medienabdeckung,
+Doku, Commit/Push auf **Review-Branch `review/v1.0.59`** (kein `main`, keine
+Veröffentlichung). **Stand:** [V] erledigt – v1.0.59 final (221.112 B, SHA-256
+`CEEC1069…681854`, **190/190 Tests**, fixes 25) auf `review/v1.0.59` gepusht
+(Code-/Test-Commit `a813648`, Doku-Commit als HEAD); 30 verfügbare Beiträge + M01
+erfolgreich (48 Dateien, 685.712.956 B, 0 Decode-Fehler), wolf137xsc4228 extern
+(X-Inhaltswarnung), yukivey111 nach Recheck 2/2 JPG, einmalig `GM_download:
+not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
+`memory/HANDOVER_v1.0.59.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
 
 ## Erledigt
+
+- 2026-12-22: **XL-FIX-059-F1 abgeschlossen – v1.0.59 geprüft auf `review/v1.0.59` (nicht veröffentlicht).**
+  - **Fixes:** (1) Zitat-Badge-/Selbst-Zitat-ID & Handle: `authorHandleOf`, `getTweetId` mehrheitlich/letzter Autor-Statuslink (`aria-hidden` ignoriert), `getHandle` analog; (2) `clickVideoPlayerToPlay`/`resolvePosterVideoUrls` für Poster in `div[role=group][aria-label="Video"]` (Play-Button statt Poster-Wrapper, Video über Gruppe/Vorfahren, Pause über `targets[v].video`).
+  - **Tests:** **190/190** in 12 Dateien (`fixes` 25; +F11a–d, F12a–b, F13a–c; v1.0.58-Vorstand 181/181), `node --check` OK.
+  - **Praxis:** M01 mit v1.0.58 falsch (`@Juliedonuts_…`), mit v1.0.59 richtig (`@Stephen_1Q_2135096010632568994_1.mp4`, 3.605.667 B, H.264+AAC 68,24 s, 100 %); 30 verfügbare Testbeiträge + M01 erfolgreich (48 Dateien, 685.712.956 B, 31 MP4/16 JPG/1 WebP-Vorschau, 0 Decode-Fehler); wolf137xsc4228 = X-Inhaltswarnung ausgeschlossen; yukivey111 Button nach Recheck → 2/2 JPG; einmalig `GM_download: not_succeeded` bei Beitrag 10 (Einzelwiederholung OK, nicht reproduzierbar); DTS-Muxer-Hinweise bei 013/015/029 (Decode 0).
+  - **Artefakte:** 221.112 B, SHA-256 `CEEC1069E7CB565A62FBB4FBCF36CBDA3CB3E5EDF24A687CF7648B4931681854`; `Ausgabe/dl-test-v1.0.59` (`validierung.json`, `TESTBERICHT_v1.0.59.md`).
+  - **Git:** `review/v1.0.59`; Code-/Test-Commit `a813648` + Doku-Commit; kein Push auf `main` (`85c3ac8`), kein Tag/Release/GF.
 
 - 2026-12-22: **Downloadfehler `Stephen_1Q/status/2135096010632568994` behoben – lokale Fassung v1.0.59 (nicht veröffentlicht).**
   - **Ursache (belegt im Playwright-Browser):** Das x-web-DOM rendert den zitierten Tweet seit 22.12.2026 als Badge-Link `/Juliedonuts/status/1980664613026066813` (mit Avatar) vor dem eigenen Datums-Link `/Stephen_1Q/status/2135096010632568994`. `getTweetId`/`getHandle` nahmen den ersten Status-Link → falsche ID/Handle (`1980664613026066813`/`Juliedonuts`); Prefetch/API 404, Medienauflösung leer → Toast „Keine abrufbare Medienquelle gefunden (auch Broadcast geprueft)“, im Playwright-Lauf zuvor Datei `@Juliedonuts_1980664613026066813_1.mp4`.
