@@ -5,7 +5,7 @@ Laufender Arbeitsstand. Bei Sitzungsbeginn zuerst diese Datei lesen, danach
 und `memory/FACT.md`. Marker: `[V]` verifiziert, `[M]` manuell/Nutzerbestätigung,
 `[S]` unsicher oder ungeprüft.
 
-Stand: 2026-12-20
+Stand: 2026-12-22
 
 ## Gesamtziel
 
@@ -16,16 +16,22 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-**v1.0.58 auf GitHub und Greasy Fork veröffentlichen** (Auftrag 2026-12-20):
-Nachbesserungen aus dem v1.0.57-Arbeitsbaum übernehmen, Version konsistent auf
-1.0.58 anheben, Syntax/Tests/praktische Prüfung, Archiv, Doku, Push auf
-`origin/main`, Tag, GitHub-Release, Greasy-Fork-Veröffentlichung und
-unabhängige Nachweise. **Stand:** [V] erledigt – v1.0.58 auf GitHub gepusht,
-getaggt und veröffentlicht und auf Greasy Fork automatisch auf 1.0.58
-synchronisiert (Nachweise Abschnitt „Belege — v1.0.58“ und
-`memory/HANDOVER_v1.0.58.md`).
+**Downloadfehler bei `https://x.com/Stephen_1Q/status/2135096010632568994?s=20`
+beheben** (Auftrag 2026-12-22): Ursache analysieren, nachhaltig fixen, Tests und
+Praxis prüfen. **Stand:** [V] lokal erledigt – **v1.0.59** (217.295 B, SHA-256
+`8C729056…006D9`, 185/185 Tests) im Playwright-Profil installiert und am
+gemeldeten Tweet erfolgreich geprüft (`@Stephen_1Q_2135096010632568994_1.mp4`,
+100 %). **Nicht veröffentlicht:** kein Commit/Push/Tag/Release; veröffentlicht
+bleibt v1.0.58. Details: `memory/HANDOVER_v1.0.59.md`.
 
 ## Erledigt
+
+- 2026-12-22: **Downloadfehler `Stephen_1Q/status/2135096010632568994` behoben – lokale Fassung v1.0.59 (nicht veröffentlicht).**
+  - **Ursache (belegt im Playwright-Browser):** Das x-web-DOM rendert den zitierten Tweet seit 22.12.2026 als Badge-Link `/Juliedonuts/status/1980664613026066813` (mit Avatar) vor dem eigenen Datums-Link `/Stephen_1Q/status/2135096010632568994`. `getTweetId`/`getHandle` nahmen den ersten Status-Link → falsche ID/Handle (`1980664613026066813`/`Juliedonuts`); Prefetch/API 404, Medienauflösung leer → Toast „Keine abrufbare Medienquelle gefunden (auch Broadcast geprueft)“, im Playwright-Lauf zuvor Datei `@Juliedonuts_1980664613026066813_1.mp4`.
+  - **Fix:** `authorHandleOf(tweet)` (erster reiner Profil-Link `/handle`); `getTweetId` bevorzugt den Status-Link mit dem Autor-Handle und überspringt Zitat-Badge-Links mit Avatar in allen Fallbacks; `getHandle` nutzt denselben Autor, dann den ersten Status-Link ohne Avatar. Kein Downloadpfad geändert. Version 1.0.59 (Metablock, Changelog, Init-Log). **217.295 B**, SHA-256 `8C72905613DDF6E2CF9AEA41A27BB2F07E6178C7D760DE3BB1A76265D4F006D9`; Archiv `Ausgabe/xLoader-v1.0.59.user.js` byteidentisch. [V]
+  - **Tests:** `node --check` OK; **185/185** in 12 Dateien (Node.js 26.12.1), `fixes` 20 (+F11a–d); Gegenprobe gegen v1.0.58: genau F11a–d rot. [V]
+  - **Praxis (Playwright-MCP-Browser, eine Instanz PID 31216, Originalprofil, TM 5.5.1, v1.0.59 per TM-Import aktualisiert):** Startlog `xLoader v1.0.59 aktiv`; `Download-Button eingefügt für Tweet 2135096010632568994`; Klick → `Lade Medien 1/1 → @Stephen_1Q_2135096010632568994_1.mp4` → `Gespeichert: @Stephen_1Q_2135096010632568994_1.mp4`, Badge `100%`, `busy:null`, keine Toasts. Erweiterung nicht entfernt/deaktiviert, Browser bleibt offen. `E:\Downloads\!rar` durch den Agenten unverändert (dort vorbestehender 0-Byte-Fehlerrest `@Juliedonuts_1980664613026066813_1.mp4` von 06:40, nicht angefasst). Details: `memory/HANDOVER_v1.0.59.md`. [V]
+  - **Nicht veröffentlicht:** kein Commit/Push/Tag/Release; GitHub/Greasy Fork bleiben v1.0.58.
 
 - 2026-12-20: **v1.0.58 veröffentlicht (GitHub + Greasy Fork).**
   - **Versionsanhebung 1.0.57 → 1.0.58:** Metablock `@version 1.0.58`, neuer Changelog-Block v1.0.58, Init-Log `xLoader v1.0.58 aktiv …`; zwei uncommittete Nachbesserungen aus dem v1.0.57-Arbeitsbaum unverändert übernommen (keine stillen Fehler: `downloadAbortError()` markiert echte Abbrüche, `isCancellation` nur `signal.aborted`/Markierung, `selectDownloadFile` wirft markierten Fehler; DOM-`.m3u8` in `mergeDomItems` → `{ext:'mp4', hls:true}`). Keine weiteren Funktionseingriffe. **213.941 Bytes**, SHA-256 `AEED7D791F8298F218026709A4A4F101B1E5C284984C51D35EB1C7D3D4C757A5`. [V]
@@ -321,7 +327,8 @@ synchronisiert (Nachweise Abschnitt „Belege — v1.0.58“ und
 
 ## Offene Aufgaben
 
-- **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); **keine offene Pflichtaufgabe.** Offen bleibt nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
+- **v1.0.59 (lokale Arbeitsfassung, nicht veröffentlicht):** Commit/Push/Tag/Release und GitHub-/Greasy-Fork-Veröffentlichung nur auf ausdrücklichen Auftrag; bis dahin uncommittet im Arbeitsbaum (Details `memory/HANDOVER_v1.0.59.md`).
+- **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); offen aus dieser Veröffentlichung nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
 - **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
 - **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.
 - **Ursache Tab-Verlust der Vorserie** (alle Tabs `about:blank`, 0-B-Dateien) nicht abschließend belegt; kein Crash-Log. Speicherdruck ist plausibel; mit v1.0.56 einzeln kein Absturz, RAM konstant. Die 0-B-Dateien der Vorserie wurden nicht gewertet/entfernt.

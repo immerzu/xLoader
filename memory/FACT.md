@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht auf GitHub und Greasy Fork; 213.941 B, SHA-256 `AEED7D79…C757A5`, 181/181 Tests, 2026-12-20)
+# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; Arbeitsfassung v1.0.59 lokal/nicht veröffentlicht, 217.295 B, SHA-256 `8C729056…006D9`, 185/185 Tests, 2026-12-22)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -17,9 +17,15 @@ Einträge reichen bis v1.0.4 zurück).
 - **Install-Link:** `https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js` (Tampermonkey bietet Installation an).
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
 - **Aktueller Arbeitsstand:** v1.0.58 (2026-12-20), veröffentlicht auf GitHub (Commit `23a31fd`, Tag/Release `v1.0.58`) und Greasy Fork (1.0.58 automatisch synchronisiert); Details und Nachweise in `HANDOVER_v1.0.58.md`. Veröffentlichte Vorgänger: v1.0.49 und davor (v1.0.50–v1.0.57 waren lokale Zwischenstände).
-- **Arbeitsbaum:** Veröffentlicht und dokumentiert (Commit `23a31fd` = `origin/main`); Arbeitsbaum sauber bis auf das projektfremde `xcodex-costs.user.js`.
+- **Aktuelle Arbeitsfassung (nicht veröffentlicht):** v1.0.59 (2026-12-22), 217.295 B, SHA-256 `8C72905613DDF6E2CF9AEA41A27BB2F07E6178C7D760DE3BB1A76265D4F006D9`, 185/185 Tests; behebt die Zitat-Badge-Link-Verwechslung in `getTweetId`/`getHandle` (Details `HANDOVER_v1.0.59.md`).
+- **Arbeitsbaum:** `origin/main` = Dokumentations-Commit `85c3ac8` (v1.0.58 veröffentlicht); Arbeitsbaum enthält die uncommittete Arbeitsfassung v1.0.59 (`xLoader.user.js`, `tests/fixes.test.cjs`, `README.md`, `memory/*`, `AGENT_STATUS.md`) und das projektfremde `xcodex-costs.user.js`.
 
 ## Arbeits- und Release-Stand (v1.0.58 aktuell; v1.0.49 Vorgänger)
+
+- **Arbeitsfassung v1.0.59, 2026-12-22 (lokal, nicht veröffentlicht, nicht committet): Zitat-Badge-Link im x-web-DOM.**
+  - **Ursache:** X rendert den zitierten Tweet (22.12.2026) als Badge-Link `<a href="/Juliedonuts/status/1980664613026066813">` mit Avatar vor dem eigenen Datums-Link `/Stephen_1Q/status/2135096010632568994` (kein eingebettetes `<article>`, kein `<time>`). `getTweetId`/`getHandle` nahmen den ersten Status-Link → falsche ID/Handle (`1980664613026066813`/`Juliedonuts`); Prefetch/API 404, Medienauflösung leer → Toast „Keine abrufbare Medienquelle gefunden (auch Broadcast geprueft)“, Dateiname `@Juliedonuts_…_1.mp4`.
+  - **Fix:** `authorHandleOf(tweet)` = erster reiner Profil-Link (`/handle`); `getTweetId` bevorzugt den Status-Link mit Autor-Handle, Zitat-Badge-Links (Avatar `img[src*="profile_images"]`) werden in allen Fallbacks übersprungen; `getHandle` nutzt denselben Autor, dann ersten Status-Link ohne Avatar. Medien im selben Artikel bleiben zugeordnet; Downloadpfad unverändert.
+  - **Stand:** `@version 1.0.59`, 217.295 B, SHA-256 `8C72905613DDF6E2CF9AEA41A27BB2F07E6178C7D760DE3BB1A76265D4F006D9`; Archiv `Ausgabe/xLoader-v1.0.59.user.js` identisch. `node --check` OK; **185/185** Tests in 12 Dateien (`fixes` 20, +F11a–d; gegen v1.0.58 scheitern genau F11a–d). Praxis im Playwright-MCP-Browser (Originalprofil, TM 5.5.1, v1.0.59 installiert): Startlog `xLoader v1.0.59 aktiv`, Klick → `Lade Medien 1/1 → @Stephen_1Q_2135096010632568994_1.mp4`, `Gespeichert`, 100 %, keine Toasts. **Nicht veröffentlicht** (kein Commit/Push/Tag/Release); Details `memory/HANDOVER_v1.0.59.md`. [V]
 
 - **v1.0.58, 2026-12-20 (veröffentlicht): Nachbesserung + Versionsanhebung von 1.0.57 auf 1.0.58.**
   - Übernimmt die zwei uncommitteten Nachprüfungs-Fixes aus dem v1.0.57-Arbeitsbaum (212.579 B, `4CE185E3…837C2A`):
@@ -359,6 +365,8 @@ Keine zweite veraltete Zeilentabelle hier fortschreiben.
 
 ## Bekannte Fallstricke & Erkenntnisse
 
+- **Tampermonkey im Playwright-Browser nicht entfernen (Dauerregel 2026-12-22):** Der Nutzer hat die Erweiterung manuell hinzugefügt. Nicht entfernen/deaktivieren, nicht aus dem Profil löschen, keine Flags oder Reparaturen, die Erweiterungen abschalten; Profilzustand erhalten. Der Playwright-MCP-Browser startet mit `--load-extension=better-deepseek,adguard`; Tampermonkey muss als Profil-Erweiterung eingetragen bleiben und darf nicht nur per Kommandozeile geladen sein. Nach dem Herkunftswechsel standen die Userscripte in der Optionsliste auf „Herkunft nicht bestimmbar“ (durchgestrichen) – nur über Tampermonkeys regulären Bestätigungsweg freigeben.
+- **Immer nur EINE Browser-Instanz (Dauerregel 2026-12-22):** Vor jedem Browserstart die Main-Prozesse prüfen; niemals parallel zum Playwright-MCP-Browser eine Profilkopie oder einen zweiten Chrome starten. Eigene Kopien ausschließlich in `%TEMP%\opencode\…` und nach Gebrauch beenden und löschen; Originalprofile nie löschen.
 - **Nie dieselbe Version zweimal veröffentlichen** — Greasy Fork lehnt identische Versionen ab (auch nach mehreren Änderungen: erneut anheben).
 - **DOM-Fallback-Guard (v1.0.21-Lektion):** Filter gegen `article[data-testid="tweet"]` (nächstgelegenes) — niemals gegen den Body-Container `div[data-testid="tweet"]` prüfen, sonst werden eigene Medien verworfen.
 - **Eingebettete Tweets (v1.0.14-Lektion):** Tweet-ID/Handle vom Medien-Element aus ableiten (Status-Link), nicht vom ersten Zeitstempel.

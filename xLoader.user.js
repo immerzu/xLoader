@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.58
+// @version      1.0.59
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,28 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.59 (Zitat-Badge im x-web-DOM: eigener Statuslink/Autor statt Zitat-ID)
+ *  - X rendert einen zitierten Tweet im x-web-DOM (22.12.2026) nicht mehr als
+ *    eingebettetes <article>, sondern als Badge-Link (<a href="/anderer/status/<id>">
+ *    mit Avatar) VOR dem eigenen Datums-Link. getTweetId/getHandle nahmen den
+ *    ersten Status-Link und ordneten den aeusseren Post damit dem zitierten
+ *    Tweet zu (falsche ID/Handle im Dateinamen; Medienaufloesung konnte leer
+ *    ausgehen: "Keine abrufbare Medienquelle gefunden").
+ *  - Neu: authorHandleOf(tweet) bestimmt den Autor ueber den ersten reinen
+ *    Profil-Link (/handle). getTweetId nimmt unter den Status-Links des
+ *    Autors die haeufigste ID (Datum + Analytics + Quotes des eigenen Tweets;
+ *    bei Gleichstand der letzte Link), ignoriert aria-hidden-Overlays und
+ *    ueberspringt Zitat-Badge-Links (Avatar) in allen Fallbacks. So bleiben
+ *    auch Selbst-Zitate mit gleichem Handle korrekt. getHandle nutzt denselben
+ *    Autor, danach den ersten Status-Link ohne Avatar.
+ *  - Player-Aufloesung im neuen x-web-DOM: Poster liegen in einer
+ *    div[role="group"][aria-label="Video"] (Wrapper-Div, kein role=button).
+ *    clickVideoPlayerToPlay sucht die Video-Gruppe ueber Video/Container und
+ *    klickt den sichtbaren Abspielen-Button (statt den Poster-Wrapper);
+ *    resolvePosterVideoUrls findet das <video> auch ueber Gruppe/Vorfahren,
+ *    damit direkte Quellen und das Pausieren nach dem Resolver-Klick greifen.
+ *  - Tests: +7 Zitat-Badge-/Selbstzitat- + 2 Video-Gruppen-Regressionen (fixes 16->25), gesamt 190.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.58 (Nachbesserung: keine stillen Fehler bei Timeouts/fremden AbortErrors, DOM-HLS als Video)
  *  - isCancellation behandelte bisher jeden AbortError als Nutzerabbruch. Auch der
  *    eigene 60-s-Timeout von hlsFetchBrowser und fremde AbortErrors (z. B. aus dem
@@ -2292,19 +2314,45 @@
         var href = userLink ? (userLink.getAttribute('href') || '') : '';
         var m = href.match(/^\/([^/?#]+)/);
         if (m) return m[1];
-        // Neues X-DOM: kein data-testid="User-Name" mehr — der Status-Link
-        // (/handle/status/<id>) nennt denselben Autor.
-        var statusLink = scope.querySelector('a[href*="/status/"]');
-        var statusHref = statusLink ? (statusLink.getAttribute('href') || '') : '';
-        // Manche Status-Links sind absolut (https://x.com/handle/status/...).
-        var statusMatch = statusHref.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/\d+/i);
-        if (statusMatch) return statusMatch[1];
+        // Neues X-DOM: kein data-testid="User-Name" mehr. Der Autor steht im
+        // ersten reinen Profil-Link (/handle); ein zitierter Tweet ist dort
+        // nur ein Badge-Link (/anderer/status/<id>) und kein Profil-Link.
+        var author = authorHandleOf(scope);
+        if (author) return author;
+        // Fallback: erster Status-Link, der kein Zitat-Badge mit Avatar ist.
+        var statusLinks = scope.querySelectorAll('a[href*="/status/"]');
+        for (var s = 0; s < statusLinks.length; s++) {
+            if (statusLinks[s].querySelector && statusLinks[s].querySelector('img[src*="profile_images"]')) continue;
+            var statusHref = statusLinks[s].getAttribute('href') || '';
+            // Manche Status-Links sind absolut (https://x.com/handle/status/...).
+            var statusMatch = statusHref.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/\d+/i);
+            if (statusMatch) return statusMatch[1];
+        }
         // Eingebettete Tweets haben oft keinen Status-<a>-Link; der Container
         // traegt /handle/status/<id> in data-href.
         var dataHrefEl = scope.closest ? scope.closest('[data-href]') : null;
         var dataHref = dataHrefEl ? (dataHrefEl.getAttribute('data-href') || '') : '';
         var dataMatch = dataHref.match(/^\/([^/?#]+)\/status\/\d+/);
         return dataMatch ? dataMatch[1] : 'unknown';
+    }
+
+    /**
+     * Autor-Handle eines Artikels ueber den ersten reinen Profil-Link (/handle).
+     * Im x-web-DOM steht ein zitierter Tweet als Badge-Link
+     * (/anderer/status/<id>, mit Avatar) vor dem eigenen Datums-Link; der
+     * eigene Status-Link traegt das Handle des Autors.
+     */
+    function authorHandleOf(tweet) {
+        if (!tweet || !tweet.querySelectorAll) return null;
+        var links = tweet.querySelectorAll('a[href]');
+        for (var i = 0; i < links.length; i++) {
+            var href = links[i].getAttribute('href') || '';
+            var m = href.match(/^\/([A-Za-z0-9_]+)\/?$/);
+            if (!m) continue;
+            if (/^(home|explore|notifications|messages|i|search|settings|compose|login|signup|tos|privacy|about|download|jobs)$/i.test(m[1])) continue;
+            return m[1];
+        }
+        return null;
     }
 
     function getTweetId(tweet) {
@@ -2331,17 +2379,53 @@
         var m = timeLink ? (timeLink.getAttribute('href') || '').match(/\/status\/(\d+)/) : null;
         if (m) return m[1];
 
-        // 2) Bevorzugt "saubere" Links (ohne /photo|/video|/analytics-Suffix)
+        // 2) Eigener Status-Link: Handle muss zum Artikel-Autor passen. Im
+        //    x-web-DOM (22.12.2026) steht ein zitierter Tweet als Badge-Link
+        //    (/anderer/status/<id>, mit Avatar) VOR dem eigenen Datums-Link;
+        //    er darf nicht als eigene Tweet-ID gelten.
         var links = tweet.querySelectorAll('a[href*="/status/"]');
+        var author = authorHandleOf(tweet);
+        if (author) {
+            // Selbst-Zitat: Der Zitat-Overlay-Link kann denselben Handle tragen
+            // wie der Autor. Deshalb nicht den ersten Link nehmen, sondern die
+            // ID, die unter den Autor-Statuslinks am haeufigsten vorkommt
+            // (Datum + Analytics + Quotes des eigenen Tweets); bei Gleichstand
+            // gewinnt der letzte im DOM (der eigene Datums-Link steht nach dem
+            // Zitat). aria-hidden-Overlays sind nie der eigene Status-Link.
+            var idCounts = {}, idLast = {}, idOrder = [];
+            for (var a = 0; a < links.length; a++) {
+                if (links[a].getAttribute('aria-hidden') === 'true') continue;
+                var ah = links[a].getAttribute('href') || '';
+                var am = ah.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/(\d+)/i);
+                if (!am || am[1].toLowerCase() !== author.toLowerCase()) continue;
+                var aid = am[2];
+                if (!idCounts[aid]) { idCounts[aid] = 0; idOrder.push(aid); }
+                idCounts[aid]++;
+                idLast[aid] = a;
+            }
+            var bestId = null;
+            for (var oi = 0; oi < idOrder.length; oi++) {
+                var cid = idOrder[oi];
+                if (bestId === null || idCounts[cid] > idCounts[bestId] ||
+                    (idCounts[cid] === idCounts[bestId] && idLast[cid] > idLast[bestId])) bestId = cid;
+            }
+            if (bestId) return bestId;
+        }
+        // 2b) Bevorzugt saubere Links; aria-hidden-Overlays und Zitat-Badge-
+        //     Links (Avatar im Link) werden uebersprungen.
         for (var i = 0; i < links.length; i++) {
+            if (links[i].getAttribute('aria-hidden') === 'true') continue;
+            if (links[i].querySelector && links[i].querySelector('img[src*="profile_images"]')) continue;
             var h = links[i].getAttribute('href') || '';
             if (!/\/status\/\d+\/(photo|video|analytics)/.test(h)) {
                 var mm = h.match(/\/status\/(\d+)/);
                 if (mm) return mm[1];
             }
         }
-        // 3) Letzter Fallback: irgendein /status/-Link
+        // 3) Letzter Fallback: irgendein sichtbarer /status/-Link ohne Zitat-Badge.
         for (var j = 0; j < links.length; j++) {
+            if (links[j].getAttribute('aria-hidden') === 'true') continue;
+            if (links[j].querySelector && links[j].querySelector('img[src*="profile_images"]')) continue;
             var mm2 = (links[j].getAttribute('href') || '').match(/\/status\/(\d+)/);
             if (mm2) return mm2[1];
         }
@@ -3129,13 +3213,26 @@
     }
     function clickVideoPlayerToPlay(player) {
         if (!player) return false;
-        if (player.tagName === 'VIDEO') {
-            // Neues X-Web-Frontend: <video>.click() startet nichts. Der sichtbare
-            // Abspielen-Button in der Video-Gruppe startet die Wiedergabe und
-            // fuellt den Performance-Buffer mit der HLS-Playlist.
-            var group = player.closest ? player.closest('div[role="group"]') : null;
-            var playBtn = group ? group.querySelector('button:not([aria-hidden="true"])') : null;
-            if (playBtn) { playBtn.click(); return true; }
+        // Neues X-Web-Frontend: Der sichtbare Abspielen-Button in der Video-
+        // Gruppe startet die Wiedergabe und fuellt den Performance-Buffer mit
+        // der HLS-Playlist. Der Poster liegt in diesem DOM oft nur in einem
+        // Wrapper-Div innerhalb der Gruppe (kein role=button/data-testid);
+        // deshalb die Gruppe ueber das Video ODER den Player-Container suchen.
+        // Antwortleisten (alte DOM-Variante, div[role=group] ohne Video) werden
+        // nie als Player missbraucht.
+        var video = player.tagName === 'VIDEO' ? player :
+            (player.querySelector ? player.querySelector('video') : null);
+        var anchor = video || player;
+        var group = anchor.closest ? anchor.closest('div[role="group"]') : null;
+        if (group && !(group.querySelector('video') || /video/i.test(group.getAttribute('aria-label') || ''))) group = null;
+        if (!group && video && video.closest) group = video.closest('div[role="group"]');
+        if (group && !(group.querySelector('video') || /video/i.test(group.getAttribute('aria-label') || ''))) group = null;
+        var buttons = group ? group.querySelectorAll('button') :
+            (player.querySelectorAll ? player.querySelectorAll('button') : []);
+        for (var i = 0; i < buttons.length; i++) {
+            if (buttons[i].getAttribute('aria-hidden') === 'true') continue;
+            buttons[i].click();
+            return true;
         }
         player.click();
         return true;
@@ -3158,6 +3255,20 @@
                 (posterEl.closest('[data-testid="videoPlayer"], [data-testid="videoComponent"], div[role="button"]') || posterEl.parentElement);
             if (!player) continue;
             var video = posterEl.tagName === 'VIDEO' ? posterEl : player.querySelector('video');
+            if (!video) {
+                // Neues x-web-DOM: Poster und <video> liegen in einer
+                // div[role="group"][aria-label="Video"], der Poster selbst nur
+                // in einem Wrapper-Div. Das Video fuer Klick/Pause/direkte
+                // Quellen aus der Gruppe oder dem naechsten Vorfahren holen.
+                var vGroup = posterEl.closest ? posterEl.closest('div[role="group"]') : null;
+                if (vGroup && !(vGroup.querySelector('video') || /video/i.test(vGroup.getAttribute('aria-label') || ''))) vGroup = null;
+                if (vGroup) video = vGroup.querySelector('video');
+                var vUp = posterEl.parentElement, vHops = 0;
+                while (!video && vUp && vUp !== tweet && vHops < 8) {
+                    if (vUp.querySelector && vUp.querySelector('video')) video = vUp.querySelector('video');
+                    vUp = vUp.parentElement; vHops++;
+                }
+            }
             var directUrls = video ? collectVideoUrls(video) : [];
             var directUrl = null;
             for (var du = 0; du < directUrls.length; du++) {
@@ -3218,7 +3329,7 @@
             // Nur vom Resolver gestartete Wiedergaben wieder anhalten. Bereits
             // laufende Nutzervideos dürfen unverändert weiterlaufen.
             for (var v = 0; v < targets.length; v++) {
-                var startedVideo = targets[v].player.tagName === 'VIDEO' ? targets[v].player : targets[v].player.querySelector('video');
+                var startedVideo = targets[v].video || (targets[v].player.tagName === 'VIDEO' ? targets[v].player : targets[v].player.querySelector('video'));
                 if (startedVideo && targets[v].startedByResolver) {
                     startedVideo.muted = true;
                     startedVideo.pause();
@@ -4068,7 +4179,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.58 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.59 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

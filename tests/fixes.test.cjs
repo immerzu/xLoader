@@ -116,6 +116,7 @@ class El {
     return out;
   }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  get parentElement() { return this.parent; }
   click() { this.clicked++; }
   pause() { this.pauseCalls = (this.pauseCalls || 0) + 1; this.paused = true; }
 }
@@ -165,7 +166,7 @@ const B_scan = slice('// Maximale Anzahl Medien-Rechecks pro Tweet', 'function s
 eval([B_dom, B_names, B_names2, B_merge, B_prefetch, B_scan].join('\n') + `
 ;globalThis.__x = {
   extractDomMedia, findMediaElement, hasMediaIndicator, getHandle, getTweetId,
-  extFromUrl, mediaIdOf, normBase, mergeDomItems,
+  extFromUrl, mediaIdOf, normBase, mergeDomItems, resolvePosterVideoUrls, findPosterElementByMediaId, clickVideoPlayerToPlay,
   prefetch, failPrefetch, prefetchSeen, prefetchRetries, mediaCache,
   getCachedItems, prefetchQueue, processTweet, runningDownloadsByTweet, runningDownloads
 };`);
@@ -329,6 +330,71 @@ const sleep = ms => new Promise(r => realSetTimeout(r, ms));
   outer2.append(quotedWithLink);
   check('F7 getTweetId: Statuslink am Medien-Element => quoted Status-ID',
     X.getTweetId(outer2) === '987654321', 'erhalten: ' + X.getTweetId(outer2));
+
+  // ===== F11: x-web-DOM (22.12.2026): Zitat als Badge-Link vor dem eigenen Datums-Link =====
+  // Ein Zitat ist kein <article> mehr, sondern ein Link mit Avatar; der eigene
+  // Status-Link steht danach im DOM. ID und Handle muessen vom eigenen Post kommen.
+  function buildBadgeQuote(withProfileLink) {
+    const art = article();
+    const badge = link('/Juliedonuts/status/1980664613026066813');
+    badge.append(img('https://pbs.twimg.com/profile_images/1/a.jpg'));
+    art.append(badge);
+    if (withProfileLink) art.append(link('/Stephen_1Q'));
+    art.append(link('/Stephen_1Q/status/2135096010632568994'));
+    art.append(img('https://pbs.twimg.com/amplify_video_thumb/1980664413393768448/img/x.jpg'));
+    return art;
+  }
+  const badgeWithAuthor = buildBadgeQuote(true);
+  check('F11a getTweetId: Zitat-Badge vor eigenem Datums-Link => eigene ID (Handle-Abgleich)',
+    X.getTweetId(badgeWithAuthor) === '2135096010632568994', 'erhalten: ' + X.getTweetId(badgeWithAuthor));
+  check('F11b getHandle: Zitat-Badge => eigener Autor ueber Profil-Link',
+    X.getHandle(badgeWithAuthor) === 'Stephen_1Q', 'erhalten: ' + X.getHandle(badgeWithAuthor));
+  const badgeWithoutAuthor = buildBadgeQuote(false);
+  check('F11c getTweetId: Zitat-Badge (Avatar) wird ohne Profil-Link uebersprungen',
+    X.getTweetId(badgeWithoutAuthor) === '2135096010632568994', 'erhalten: ' + X.getTweetId(badgeWithoutAuthor));
+  check('F11d getHandle: Zitat-Badge (Avatar) wird ohne Profil-Link uebersprungen',
+    X.getHandle(badgeWithoutAuthor) === 'Stephen_1Q', 'erhalten: ' + X.getHandle(badgeWithoutAuthor));
+
+  // ===== F12: Neues Video-Gruppen-DOM: Play-Button statt Poster-Wrapper klicken =====
+  perf.entries = ['https://video.twimg.com/amplify_video/ID9/vid/avc1/1280x720/v9.mp4'];
+  perf.clears = 0; perf.totalCalls = 0; perf.cycleCalls = 0;
+  const groupTweet = article();
+  const vGroup = new El('div', { role: 'group', 'aria-label': 'Video' });
+  const posterWrap = new El('div');
+  posterWrap.append(img('https://pbs.twimg.com/amplify_video_thumb/ID9/img/x.jpg'));
+  const playBtn = new El('button', { 'aria-label': 'Abspielen' });
+  const grpVideo = new El('video'); grpVideo.paused = true;
+  vGroup.append(posterWrap); vGroup.append(playBtn); vGroup.append(grpVideo);
+  groupTweet.append(vGroup);
+  const resolvedGroup = await X.resolvePosterVideoUrls(groupTweet, ['ID9']);
+  check('F12a resolvePosterVideoUrls (Video-Gruppe): Play-Button geklickt, nicht der Poster-Wrapper',
+    playBtn.clicked === 1 && posterWrap.clicked === 0 && resolvedGroup.ID9 === perf.entries[0],
+    'playBtn=' + playBtn.clicked + ', posterWrap=' + posterWrap.clicked + ', resolved=' + JSON.stringify(resolvedGroup));
+  check('F12b resolvePosterVideoUrls (Video-Gruppe): gefundenes Video pausiert und stummgeschaltet',
+    grpVideo.paused === true && grpVideo.pauseCalls === 1 && grpVideo.muted === true,
+    'paused=' + grpVideo.paused + ', pauseCalls=' + grpVideo.pauseCalls + ', muted=' + grpVideo.muted);
+  perf.entries = perfEntries;
+  perf.clears = 0; perf.totalCalls = 0; perf.cycleCalls = 0;
+
+  // ===== F13: Selbst-Zitat: aria-hidden-Overlay mit gleichem Handle vor dem eigenen Datums-Link =====
+  function buildSelfQuote(withExtras) {
+    const art = article(); const own = 'RDog861', ownId = '2135108923229442067', quotedId = '2135091886989930728';
+    art.append(link('/' + own));
+    art.append(new El('a', { href: '/' + own + '/status/' + quotedId, 'aria-hidden': 'true' }));
+    art.append(link('/' + own + '/status/' + ownId));
+    if (withExtras) {
+      art.append(link('/' + own + '/status/' + ownId + '/analytics'));
+      art.append(link('/' + own + '/status/' + ownId + '/quotes'));
+    }
+    art.append(img('https://pbs.twimg.com/amplify_video_thumb/ID13/img/x.jpg'));
+    return art;
+  }
+  check('F13a getTweetId: Selbst-Zitat (Overlay gleicher Handle + Analytics/Quotes) => eigene ID',
+    X.getTweetId(buildSelfQuote(true)) === '2135108923229442067', 'erhalten: ' + X.getTweetId(buildSelfQuote(true)));
+  check('F13b getTweetId: Selbst-Zitat ohne Analytics/Quotes (Gleichstand) => eigener Datums-Link',
+    X.getTweetId(buildSelfQuote(false)) === '2135108923229442067', 'erhalten: ' + X.getTweetId(buildSelfQuote(false)));
+  check('F13c getHandle: Selbst-Zitat => eigener Autor',
+    X.getHandle(buildSelfQuote(true)) === 'RDog861', 'erhalten: ' + X.getHandle(buildSelfQuote(true)));
 
   // ===== F8–F10: onDownloadClick — Fehlerfreigabe, Statuszuordnung, Doppelklick =====
   const B_click = slice('function pruneTaskButtons', 'function normBase') +

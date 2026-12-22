@@ -116,3 +116,15 @@ Vorhandene Konfigurationssicherungen liegen neben der Konfiguration unter den
 Suffixen `.bak-xloader-repair-20261021`, `.bak-missing-extension-20261021` und
 `.bak-permanent-install-20261021`. Sie dokumentieren Zwischenstände und sind
 **keine** pauschal wiederherzustellenden funktionierenden Startkonfigurationen.
+
+## Nachtrag 2026-12-22 — Erweiterung bleibt (Dauerregel des Nutzers)
+
+- Der Nutzer hat Tampermonkey im Playwright-Browser **manuell hinzugefügt**.
+- **Nicht entfernen, nicht deaktivieren, nicht aus dem Profil löschen oder
+  überschreiben.** Keine Startflags/Reparaturen, die Erweiterungen abschalten
+  (`--disable-extensions`, Entfernen aus `--load-extension` o. ä.), und keine
+  Profilordner löschen. Der Zustand des Nutzers ist zu erhalten.
+- **Immer nur EINE Browser-Instanz (Dauerregel 2026-12-22):** Vor jedem Start
+  prüfen (`Get-CimInstance Win32_Process -Filter "Name='chrome.exe'"`, Main-
+  Prozesse), ob der Playwright-MCP-Browser oder eine andere Instanz läuft.
+  Niemals parallel eine Profilkopie oder einen zweiten Chrome starten.
