@@ -16,17 +16,29 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
+**XL-FIX-064-R1 — v1.0.64 nachvollziehbar sichern (abgeschlossen):** Vorhandene
+uncommittete Änderungen geprüft und auf `review/v1.0.59` gesichert. **v1.0.64**
+wertet `missingAudio` aus: reine Video-Varianten werden nur bei nachweislich
+stillem Original gespeichert; sonst kein Picker, keine Datei, kein falscher
+Erfolg, sondern sichtbarer Fehler `Audiospur nicht aufgelöst (nur Videovariante)`.
+**192.984 B, 3.824 Zeilen, SHA-256
+`77B1EE77A750F3CF23B22C70C59AAEB419364EE99C15C2A2847E5141C3B2E2AF`,
+216/216 Tests** in 13 Dateien; Build und Syntax OK; `xLoader.user.js` und
+`Ausgabe/xLoader-v1.0.64.user.js` identisch. Details:
+`memory/HANDOVER_v1.0.64.md`. **Offen [S]:** vollständige native Dialogmatrix
+(Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen); die Stille-Erkennung ist
+nur per Regressionstest abgesichert, kein neuer Browser-Gegencheck in dieser
+Sitzung. `xcodex-costs.user.js` bleibt projektfremd/unversioniert.
+
+## Frühere Aufträge
+
 **XL-FIX-062 (v1.0.62) und XL-FIX-063 (v1.0.63):** v1.0.62 (Commit `d09f69a`, gepusht)
 strukturelle Medienauflösung, Relay-Identität, Audio-Kombination, sichtbare unaufgelöste
 Poster, keine leeren Dateien durch frühen Picker; 207/207 Tests; fünf gemeldete Beiträge im
-Playwright-Profil geladen. v1.0.63: Modularisierung in `src/` (16 Module), `build.mjs`,
-`docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, 190.163 B, 3.784 Zeilen, 209/209 Tests; im
-Playwright-Profil/Tampermonkey geladen (Europa + M3G3MIKEQ → `Gespeichert`).
-**Offen [S]:** vollständige native Dialogmatrix mit v1.0.62/v1.0.63 in Chrome **und** Yandex,
-30 neue Beiträge, 10 Wiederholungen unter veränderten Bedingungen. Details:
-`memory/HANDOVER_v1.0.62.md`, `memory/HANDOVER_v1.0.63.md`, `docs/ARCHITECTURE.md`.
-
-## Frühere Aufträge
+Playwright-Profil geladen. v1.0.63 (Commit `6aec199`, gepusht): Modularisierung in `src/`
+(16 Module), `build.mjs`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, 190.163 B,
+3.784 Zeilen, 209/209 Tests; im Playwright-Profil/Tampermonkey geladen (Europa + M3G3MIKEQ
+→ `Gespeichert`). Details: `memory/HANDOVER_v1.0.62.md`, `memory/HANDOVER_v1.0.63.md`.
 
 **XL-FIX-061 — 0-Byte-Videos / „Keine abrufbare Medienquelle“ (`europa/2135461259642282060`,
 `M3G3MIKEQ__17/2135230258609590488`, `maikpi70/2135584240666550771` u. a.) analysieren und
@@ -73,6 +85,32 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 `memory/HANDOVER_v1.0.59.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
 
 ## Erledigt
+
+- 2026-12-23: **XL-FIX-064-R1 – v1.0.64 geprüft, dokumentiert und auf `review/v1.0.59` gesichert.**
+  - **Korrekturen:** `originalVideoConfirmedSilent` in `src/13-media-resolver.js` erkennt
+    ein Original nur bei dekodiertem Video, `webkitAudioDecodedByteCount === 0`, keinen
+    AudioTracks/`mozHasAudio` und Wiedergabefortschritt als bestätigt stumm; fehlende Zähler
+    gelten nicht als Nachweis. Reine Video-Varianten behalten sonst `missingAudio=true`.
+    `mergeDomItems` übernimmt `missingAudio`/`silent`. `src/14-download-control.js` prüft
+    `missingAudio` vor `selectDownloadFile` und Transfer: unvollständige Medien werden
+    übersprungen, als Fehler gezählt und sichtbar mit `Audiospur nicht aufgelöst
+    (nur Videovariante)` gemeldet; bestätigt stumme Videos bleiben downloadbar.
+  - **Version/Build:** `@version 1.0.64`, Changelog-Kopf, Init-Log und Build-Test angepasst.
+    `node build.mjs --check`: OK, 16 Module, 192.984 B, 3.824 Zeilen; `node --check`: OK.
+    SHA-256 `77B1EE77A750F3CF23B22C70C59AAEB419364EE99C15C2A2847E5141C3B2E2AF`;
+    `Ausgabe/xLoader-v1.0.64.user.js` identisch.
+  - **Tests:** 13 Dateien, **216/216 bestanden, 0 Fehler** (fixes 39→46: F24, F25a–d,
+    F26a–b; Gesamtzahlen: action-bar 11, build 2, button-click 7, dom-media 12,
+    download-flow 49, fixes 46, hardening 23, hls-fallback 13, hls-fragment 5,
+    hls-sources 6, progress-badge 4, progressive-media 19, watchdog 19).
+  - **Praxisbeleg (vorhanden, nicht neu ausgeführt):**
+    `Ausgabe/dl-test-v1.0.64/native-chrome/mensch_c01_@M3G3MIKEQ__17_2135230258609590488_1.mp4`
+    1.009.326 B, H.264+AAC, Decode 0; `cdp-mike.log` mit Startlog v1.0.64. Physischer
+    Nutzerklick öffnete den nativen Dialog; CDP-Klick allein nicht. Die Stille-Erkennung
+    selbst wurde in dieser Sitzung nicht im Browser gegengeprüft [S].
+  - **Git/Doku:** `memory/HANDOVER_v1.0.64.md`, `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`,
+    `README.md`, `memory/FACT.md`, `memory/MEMORY.md` aktualisiert; `xcodex-costs.user.js`
+    bleibt untracked. Kein `main`-Push, Tag, Release oder Greasy-Fork-Sync.
 
 - 2026-12-23: **XL-FIX-061 – v1.0.61 lokal (nicht veröffentlicht, uncommittet auf `review/v1.0.59`).**
   - **Gemeldet:** 0-Byte-Videos + `xLoader: Keine abrufbare Medienquelle gefunden (auch
@@ -445,9 +483,8 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Offene Aufgaben
 
-- **v1.0.61 (lokale Arbeitsfassung, nicht veröffentlicht):** Commit/Push/Tag/Release und GitHub-/Greasy-Fork-Veröffentlichung nur auf ausdrücklichen Auftrag; bis dahin uncommittet auf `review/v1.0.59` (Details `memory/HANDOVER_v1.0.61.md`). Der Nutzer muss v1.0.61 in Yandex selbst importieren (`Ausgabe\xLoader-v1.0.61.user.js`) und die gemeldeten Videos erneut testen. Bei Fortbestehen die xLoader-Konsolenzeilen (`Lade Medien …`, `Keine Medien …`, `Artikel nach DOM-Update …`) sichern; echter X-Re-Render mit React-Knoten praktisch nicht nachgestellt [S].
-- **v1.0.60 (durch v1.0.61 abgelöst):** Repost-/Antwort-Kontext-Fix (Details `memory/HANDOVER_v1.0.60.md`), uncommittet auf `review/v1.0.59`.
-- **v1.0.59 (durch v1.0.60 abgelöst):** Review-Branch `review/v1.0.59`, nicht veröffentlicht (Details `memory/HANDOVER_v1.0.59.md`).
+- **v1.0.64 (Review-Branch `review/v1.0.59`, nicht veröffentlicht):** Auf GitHub gesichert; weitere Veröffentlichung/Tag/Release/GF nur auf ausdrücklichen Auftrag. Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen) sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.64.md`.
+- **v1.0.63 und ältere Zwischenstände (durch v1.0.64 abgelöst):** auf `review/v1.0.59` versioniert; Details in den jeweiligen Handover-Dateien.
 - **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); offen aus dieser Veröffentlichung nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
 - **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
 - **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.
@@ -459,6 +496,7 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Entscheidungen
 
+- **Bei Bedienproblemen anhalten und den Nutzer fragen („Merken!“, Nutzeranweisung 2026-12-23):** Klappt die Bedienung nicht (native Dialoge, Browser, Test-Harness, simulierte Klicks), keine langen Alleingänge; anhalten, Lage kurz schildern, um Hilfe bitten. Physische Klicks des Nutzers sind ein zulässiger, bevorzugter Weg, wenn automatisierte Eingaben keine gültige Benutzergeste erzeugen. [V] Anlass: v1.0.64-Praxistest 2026-12-23 – CDP-Klick löste `Lade Medien` aus, `showSaveFilePicker` warf im Tampermonkey-Kontext aber `AbortError` ohne Dialog (Main World öffnete den Dialog); physischer Klick des Nutzers öffnete den Dialog, Datei `mensch_c01_@M3G3MIKEQ__17_2135230258609590488_1.mp4` (1.009.326 B, H.264+AAC, Decode 0).
 - Veröffentlichter Stand ist v1.0.58 (2026-12-20), Vorgänger v1.0.49; v1.0.44 sowie v1.0.50–v1.0.57 waren lokale Test-/Zwischenstände. Doku-Pflege erhöht keine Version.
 - `memory/MEMORY.md` ist der Projekt-Index; keine zusätzliche `memory/README.md` angelegt.
 - Löschungen nur nach ausdrücklicher Freigabe; erteilte Freigabe am 2026-11-22 vollständig umgesetzt.
@@ -466,7 +504,24 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Nächster konkreter Schritt
 
-Keine offene Pflichtarbeit nach Abschluss der v1.0.58-Veröffentlichung; Doku, Git und Online-Stand sind abgeglichen. Neue Versionen nur nach Auftrag (Build-Regeln in `memory/FACT.md`). Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen.
+v1.0.64 ist auf `review/v1.0.59` gesichert; veröffentlicht bleibt v1.0.58. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+
+## Belege — v1.0.64 (2026-12-23)
+
+- **Build:** `node build.mjs --check` OK (16 Module, 192.984 B, 3.824 Zeilen);
+  `node --check xLoader.user.js` OK. SHA-256
+  `77B1EE77A750F3CF23B22C70C59AAEB419364EE99C15C2A2847E5141C3B2E2AF`;
+  `xLoader.user.js` = `Ausgabe/xLoader-v1.0.64.user.js`. [V]
+- **Tests:** 13 Testdateien einzeln, 216/216 bestanden, 0 Fehler (Node.js v26.12.1,
+  2026-12-23): action-bar 11, build 2, button-click 7, dom-media 12,
+  download-flow 49, fixes 46, hardening 23, hls-fallback 13, hls-fragment 5,
+  hls-sources 6, progress-badge 4, progressive-media 19, watchdog 19. [V]
+- **Neue Regressionen:** F24 (kein Download/Fehler bei `missingAudio`), F25a–d
+  (Stille-Erkennung: still / Audiodaten / AudioTrack / Zähler fehlen), F26a–b
+  (Resolver: still bestätigt vs. `missingAudio=true`). [V]
+- **Praxisbeleg:** vorhandene Datei `Ausgabe/dl-test-v1.0.64/native-chrome/`
+  (1.009.326 B, H.264+AAC, Decode 0) und `cdp-mike.log`; kein neuer Browserlauf
+  in dieser Sitzung. [M]/[S] wie in `memory/HANDOVER_v1.0.64.md` beschrieben.
 
 ## Belege — v1.0.58 (2026-12-20)
 

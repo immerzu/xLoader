@@ -166,7 +166,7 @@ const B_scan = slice('// Maximale Anzahl Medien-Rechecks pro Tweet', 'function s
 eval([B_dom, B_names, B_names2, B_merge, B_prefetch, B_scan].join('\n') + `
 ;globalThis.__x = {
   extractDomMedia, findMediaElement, hasMediaIndicator, getHandle, getTweetId, findConnectedTweetById,
-  extFromUrl, mediaIdOf, normBase, mergeDomItems, resolvePosterVideoUrls, findPosterElementByMediaId, clickVideoPlayerToPlay,
+  extFromUrl, mediaIdOf, normBase, mergeDomItems, resolvePosterVideoUrls, originalVideoConfirmedSilent, findPosterElementByMediaId, clickVideoPlayerToPlay,
   prefetch, failPrefetch, prefetchSeen, prefetchRetries, mediaCache,
   getCachedItems, prefetchQueue, processTweet, runningDownloadsByTweet, runningDownloads
 };`);
@@ -513,6 +513,43 @@ const sleep = ms => new Promise(r => realSetTimeout(r, ms));
     fb21.clicked === 1 && resolved21.ID21 && resolved21.ID21.url === perfUrl21,
     'clicked=' + fb21.clicked + ', resolved=' + JSON.stringify(resolved21));
 
+  // ===== F25: tatsaechlich stummes Originalvideo vs. fehlende Audiospur =====
+  check('F25a originalVideoConfirmedSilent: Video dekodiert, keine Audiodaten => still',
+    X.originalVideoConfirmedSilent({ audioTracks: [], webkitAudioDecodedByteCount: 0, webkitVideoDecodedByteCount: 5000, currentTime: 0.8, readyState: 4 }) === true);
+  check('F25b originalVideoConfirmedSilent: Audiodaten dekodiert => nicht still',
+    X.originalVideoConfirmedSilent({ audioTracks: [], webkitAudioDecodedByteCount: 4096, webkitVideoDecodedByteCount: 5000, currentTime: 0.8, readyState: 4 }) === false);
+  check('F25c originalVideoConfirmedSilent: AudioTrack vorhanden => nicht still',
+    X.originalVideoConfirmedSilent({ audioTracks: [{ id: 'a' }], webkitAudioDecodedByteCount: 0, webkitVideoDecodedByteCount: 5000, currentTime: 0.8, readyState: 4 }) === false);
+  check('F25d originalVideoConfirmedSilent: Zaehler fehlen => nicht bestaetigt still',
+    X.originalVideoConfirmedSilent({ audioTracks: [], currentTime: 0.8, readyState: 4 }) === false);
+
+  // ===== F26: Variante ohne Tonspur: still bestaetigt vs. unvollstaendig =====
+  const variant22 = 'https://video.twimg.com/amplify_video/ID22/pl/avc1/720x1280/v22.m3u8';
+  perf.entries = [variant22];
+  perf.clears = 0; perf.totalCalls = 0; perf.cycleCalls = 0;
+  function buildVariantTweet(videoProps) {
+    const art = article();
+    const grp = new El('div', { role: 'group', 'aria-label': 'Video' });
+    const wrap = new El('div');
+    wrap.append(img('https://pbs.twimg.com/amplify_video_thumb/ID22/img/x.jpg'));
+    const vid = new El('video');
+    vid.paused = false;
+    Object.assign(vid, videoProps);
+    grp.append(wrap); grp.append(vid);
+    art.append(grp);
+    return art;
+  }
+  const silentRes = await X.resolvePosterVideoUrls(buildVariantTweet({ webkitAudioDecodedByteCount: 0, webkitVideoDecodedByteCount: 9000, currentTime: 1.2, readyState: 4 }), ['ID22'], null, { deadlineMs: 700, pollMs: 50 });
+  check('F26a resolvePosterVideoUrls: Video-Variante + bestaetigt stummes Original => missingAudio=false, silent=true',
+    silentRes.ID22 && silentRes.ID22.url === variant22 && silentRes.ID22.missingAudio === false && silentRes.ID22.silent === true,
+    JSON.stringify(silentRes));
+  perf.cycleCalls = 0; perf.totalCalls = 0;
+  const audioRes = await X.resolvePosterVideoUrls(buildVariantTweet({ webkitAudioDecodedByteCount: 8192, webkitVideoDecodedByteCount: 9000, currentTime: 1.2, readyState: 4 }), ['ID22'], null, { deadlineMs: 700, pollMs: 50 });
+  check('F26b resolvePosterVideoUrls: Video-Variante + dekodierte Audiodaten => missingAudio=true (unvollstaendig)',
+    audioRes.ID22 && audioRes.ID22.url === variant22 && audioRes.ID22.missingAudio === true && !audioRes.ID22.silent,
+    JSON.stringify(audioRes));
+  perf.entries = perfEntries; perf.totalCalls = 0; perf.cycleCalls = 0;
+
   // ===== F18: X-Re-Render waehrend des Speichern-Dialogs: frischen Artikel finden =====
   const oldTweet = article();
   oldTweet.isConnected = false;
@@ -629,6 +666,16 @@ function getHandle() { return 'u'; }
   await C.onDownloadClick({}, b23);
   check('F23 onDownloadClick: unaufgeloester Videoposter => sichtbarer Fehler, kein stiller Verlust',
     /1 von 2 fehlgeschlagen: Videoquelle nicht auflösbar/.test(C.flashMessages[0] || ''),
+    'msg=' + C.flashMessages[0] + ', downloads=' + C.downloads.length);
+
+  // F24: missingAudio (unvollstaendige Tonspur) fuehrt zu keinem Download und keinem Erfolg
+  C.setLoad(function () { return Promise.resolve({ items: [{ url: 'https://video.twimg.com/x/v.m3u8', ext: 'mp4', missingAudio: true }], apiStatus: null }); });
+  C.setMerge(function () { return Promise.resolve([{ url: 'https://video.twimg.com/x/v.m3u8', ext: 'mp4', missingAudio: true }]); });
+  C.flashMessages.length = 0; C.downloads.length = 0;
+  const b24 = mkBtn();
+  await C.onDownloadClick({}, b24);
+  check('F24 onDownloadClick: missingAudio => kein Download, sichtbarer Fehler, kein falscher Erfolg',
+    C.downloads.length === 0 && /Audiospur nicht aufgelöst/.test(C.flashMessages[0] || ''),
     'msg=' + C.flashMessages[0] + ', downloads=' + C.downloads.length);
 
   console.log('\n' + (failures === 0 ? 'ALLE FIXTESTS BESTANDEN' : failures + ' TEST(S) FEHLGESCHLAGEN'));

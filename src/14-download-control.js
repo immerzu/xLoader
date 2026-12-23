@@ -207,13 +207,9 @@
             items = await mergeDomItems(liveTweet, items, task.signal);
             ensureNotCancelled(task.signal);
             var unresolvedMedia = items.unresolved || [];
-            if (items.length) {
-                selectedFilename = sanitizeFilenamePart(formatFilename(getFilenameTemplate(), {
-                    handle: handle, id: tweetId, index: 1, ext: items[0].ext
-                }));
-                selectedFile = await selectDownloadFile(selectedFilename);
-            }
-
+            // Dateiauswahl erst im Download-Loop, nachdem missingAudio geprueft
+            // wurde: Ein unvollstaendiges Video darf weder einen Picker noch
+            // eine Datei anlegen und nicht als Erfolg gelten.
             ensureNotCancelled(task.signal);
             if (!items.length) {
                 errorMessage = 'Keine abrufbare Medienquelle gefunden (auch Broadcast geprueft)';
@@ -233,10 +229,20 @@
                         index: i + 1,
                         ext: items[i].ext
                     }));
+                    if (items[i].missingAudio) {
+                        // Nur Video-Variante, Audiospur nicht aufgeloest und
+                        // Original nicht als stumm bestaetigt: nicht speichern.
+                        failed++;
+                        if (!firstFailure) firstFailure = 'Audiospur nicht aufgelöst (nur Videovariante)';
+                        log.error('Download unvollständig: Medium ' + (i + 1) + '/' + items.length +
+                            ' – Audiospur nicht aufgelöst, nur Videovariante.');
+                        continue;
+                    }
                     if (i === 0 && selectedFile) filename = selectedFilename;
                     var saveAs = (saveAsMode === 'all') || (i === 0);
                     // Fortschritts-Badge nur bei Videos relevant (Bilder/kurze Videos: nein)
                     var isVideo = (items[i].ext === 'mp4' || items[i].ext === 'ts');
+                    if (items[i].silent) log.info('Originalvideo ohne Tonspur (bestätigt still) – vollständig.');
                     try {
                         log.info('Lade Medien ' + (i + 1) + '/' + items.length + ' → ' + filename);
                         // GM_download liefert im Browser-API-/Native-Modus nicht
@@ -276,7 +282,8 @@
                                     'Lade ' + (i + 1) + '/' + items.length + ' … ' + pct + '%');
                             }
                         };
-                        if (i === 0 && !selectedFile && !selectedFilename) {
+                        if (i === 0 && !selectedFile) {
+                            selectedFilename = filename;
                             selectedFile = await selectDownloadFile(filename);
                         }
                         if (items[i].broadcastId) {

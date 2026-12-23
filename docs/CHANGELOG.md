@@ -1,5 +1,13 @@
 # xLoader — Changelog
 
+## v1.0.64 — missingAudio ausgewertet
+
+- `originalVideoConfirmedSilent` in `src/13-media-resolver.js`: Eine Video-Variante ohne Master/Audio-Playlist gilt nur dann als vollständig, wenn das Original nachweislich stumm ist (Video dekodiert, keine Audiodaten, keine AudioTracks/mozHasAudio). Fehlen die Zähler, bleibt `missingAudio=true`.
+- `src/14-download-control.js`: Medien mit `missingAudio=true` werden nicht heruntergeladen, legen keine Datei an und beenden den Lauf mit sichtbarem Fehler `Audiospur nicht aufgelöst (nur Videovariante)`; kein „Gespeichert“.
+- Die Dateiauswahl erfolgt erst im Download-Loop nach der `missingAudio`-Prüfung (kein Picker/0-Byte-Rest für unvollständige Videos).
+- Tests: F24, F25a–d, F26a/b ergänzt (fixes 39→46, gesamt **216/216** in 13 Dateien).
+- Build: 192.984 Bytes, 3.824 Zeilen, SHA-256 `77B1EE77A750F3CF23B22C70C59AAEB419364EE99C15C2A2847E5141C3B2E2AF`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.64.user.js`. Nachweise: `memory/HANDOVER_v1.0.64.md`.
+
 ## v1.0.63 — Modularisierung und reproduzierbarer Build
 
 - Quellcode in `src/` nach Verantwortlichkeiten aufgeteilt (Konfiguration, Validierung, MP4/TS/HLS, HLS-Netzwerk, HLS-Download, DOM-Medien, X-API, Cache, Identitaet, Picker/Stream, Einstellungen, UI, Medien-Resolver, Downloadsteuerung, UI/Init).

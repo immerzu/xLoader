@@ -108,6 +108,26 @@
         return true;
     }
 
+    /**
+     * Erkennt ein tatsaechlich stummes Originalvideo: Der Browser hat bereits
+     * Videodaten dekodiert, aber keine Audiodaten; keine AudioTracks und kein
+     * mozHasAudio. Chrome/Chromium liefern webkitAudioDecodedByteCount und
+     * webkitVideoDecodedByteCount. Fehlen die Zaehler, gilt das Video nicht
+     * als bestaetigt still – dann bleibt missingAudio true und der Download
+     * wird als unvollstaendig gemeldet statt als Erfolg gespeichert.
+     */
+    function originalVideoConfirmedSilent(video) {
+        if (!video) return false;
+        try {
+            if (video.audioTracks && video.audioTracks.length > 0) return false;
+            if (video.mozHasAudio === true) return false;
+            var audioBytes = (typeof video.webkitAudioDecodedByteCount === 'number') ? video.webkitAudioDecodedByteCount : null;
+            var videoBytes = (typeof video.webkitVideoDecodedByteCount === 'number') ? video.webkitVideoDecodedByteCount : null;
+            var played = (typeof video.currentTime === 'number' && video.currentTime > 0) || (video.readyState >= 2);
+            return audioBytes === 0 && videoBytes !== null && videoBytes > 0 && played;
+        } catch (e) { return false; }
+    }
+
     async function resolvePosterVideoUrls(tweet, mediaIds, signal, options) {
         options = options || {};
         var deadlineMs = Math.max(500, Number(options.deadlineMs || CONFIG.videoResolveDeadlineMs || 15000));
@@ -120,7 +140,7 @@
         for (var i = 0; i < mediaIds.length; i++) {
             if (!mediaIds[i]) continue;
             targets.push({ id: mediaIds[i], url: null, audioUrl: null, missingAudio: false,
-                missing: false, attempts: 0, lastClickAt: 0, startedVideo: null, player: null, video: null });
+                silentConfirmed: false, missing: false, attempts: 0, lastClickAt: 0, startedVideo: null, player: null, video: null });
         }
         if (!targets.length) return {};
         var deadline = Date.now() + deadlineMs;
@@ -145,6 +165,12 @@
                     target.url = pick.url;
                     target.audioUrl = pick.audioUrl || null;
                     target.missingAudio = !!pick.missingAudio;
+                    if (target.missingAudio && originalVideoConfirmedSilent(target.startedVideo || target.video)) {
+                        // Original ist nachweislich stumm (Video dekodiert,
+                        // keine Audiodaten): kein unvollstaendiger Download.
+                        target.missingAudio = false;
+                        target.silentConfirmed = true;
+                    }
                 }
             }
         }
@@ -245,8 +271,13 @@
                     (lastError ? ', Fehler: ' + lastError.message : '') + ').');
                 continue;
             }
-            resolved[tr.id] = { url: tr.url, audioUrl: tr.audioUrl || null, missingAudio: !!tr.missingAudio };
-            if (tr.missingAudio) log.warn('Videoquelle ' + tr.id + ': nur Video-Variante ohne gefundene Audiospur.');
+            resolved[tr.id] = { url: tr.url, audioUrl: tr.audioUrl || null, missingAudio: !!tr.missingAudio,
+                silent: !!tr.silentConfirmed };
+            if (tr.missingAudio) {
+                log.warn('Videoquelle ' + tr.id + ': nur Video-Variante, Audiospur nicht aufgelöst – wird nicht als Erfolg gespeichert.');
+            } else if (tr.silentConfirmed) {
+                log.info('Videoquelle ' + tr.id + ': Originalvideo ohne Tonspur (bestätigt still).');
+            }
         }
         return resolved;
     }
@@ -360,6 +391,7 @@
                 if (hit && typeof hit === 'object') {
                     if (hit.audioUrl) hitItem.audioUrl = hit.audioUrl;
                     if (hit.missingAudio) hitItem.missingAudio = true;
+                    if (hit.silent) hitItem.silent = true;
                 }
                 result.push(hitItem);
             } else if (hlsUrl(item.url)) {

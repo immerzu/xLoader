@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.63
+// @version      1.0.64
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,11 +29,12 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.63 — Modularisierung (Build aus src/)
- *  - Quellcode nach Verantwortlichkeiten in src/*.js geteilt; build.mjs
- *    fuehrt die Module ohne externe Abhaengigkeiten zu dieser eigenstaendigen
- *    xLoader.user.js zusammen.
- *  - Historischer Changelog: docs/CHANGELOG.md
- *  - Architektur und Build: docs/ARCHITECTURE.md
- *  - Keine funktionalen Aenderungen gegenueber v1.0.62 (207 Tests + Build-Test).
+ * xLoader v1.0.64 — missingAudio ausgewertet (keine unvollstaendigen Videos als Erfolg)
+ *  - Video-Variante ohne Master/Audio wird nur noch gespeichert, wenn das
+ *    Originalvideo nachweislich stumm ist (Video dekodiert, keine Audiodaten,
+ *    keine AudioTracks; Chrome/Chromium-Zaehler). Sonst missingAudio=true:
+ *    onDownloadClick legt keine Datei an, laedt nicht und meldet sichtbar
+ *    "Audiospur nicht aufgelöst (nur Videovariante)".
+ *  - Build unveraendert aus src/ (16 Module) via build.mjs; v1.0.63-Struktur.
+ *  - Historischer Changelog: docs/CHANGELOG.md; Architektur: docs/ARCHITECTURE.md.
  */

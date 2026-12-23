@@ -1,4 +1,4 @@
-# xLoader — Architektur und Build (v1.0.63)
+# xLoader — Architektur und Build (v1.0.64)
 
 Stand: 2026-12-23. Die öffentliche Installation und Auto-Updates nutzen weiterhin
 ausschließlich die eine eigenständige `xLoader.user.js`. Der Entwicklungsquellcode liegt
@@ -12,16 +12,19 @@ Minifizierung**.
 Zeilen, davon Zeilen 31–652 ein historischer Changelog-Kommentar. Gesamter Code in einer
 IIFE, Funktionen in historisch gewachsener Reihenfolge.
 
-**Nachher (v1.0.63):** `src/` mit 16 Dateien (00–15), `build.mjs`, `docs/`, `tests/`.
-`xLoader.user.js` ist das reproduzierbare Build-Ergebnis (190.163 Bytes, 3.784 Zeilen;
-42.777 Bytes / 623 Zeilen weniger, ausschließlich durch den ausgelagerten Changelog).
-Funktionsumfang, UI, Einstellungen, Sicherheitsprüfungen und Downloadpfade sind unverändert.
+**Nachher (seit v1.0.63):** `src/` mit 16 Dateien (00–15), `build.mjs`, `docs/`, `tests/`.
+`xLoader.user.js` ist das reproduzierbare Build-Ergebnis; v1.0.63 hatte 190.163 Bytes /
+3.784 Zeilen (42.777 Bytes / 623 Zeilen weniger, ausschließlich durch den ausgelagerten
+Changelog). v1.0.64 ergänzt die `missingAudio`-Auswertung und Stille-Erkennung:
+**192.984 Bytes, 3.824 Zeilen**, SHA-256
+`77B1EE77A750F3CF23B22C70C59AAEB419364EE99C15C2A2847E5141C3B2E2AF`; UI,
+Einstellungen, Sicherheitsprüfungen und bestehende Downloadpfade bleiben unverändert.
 
 ## Module (`src/`, Reihenfolge = Build-Reihenfolge)
 
 | Datei | Zeilen | Verantwortung |
 |---|---:|---|
-| `00-metablock.js` | 39 | Userscript-Metablock (Grants/`@connect`/`@match`), Versionskopf, Verweis auf Doku |
+| `00-metablock.js` | 40 | Userscript-Metablock (Grants/`@connect`/`@match`), Versionskopf v1.0.64, Verweis auf Doku |
 | `01-config-logging.js` | 160 | IIFE-Start, `CONFIG` (inkl. Resolver-/Retry-Parameter), CSS, Logging, Abbruch-Helfer |
 | `02-network-validation.js` | 70 | Host-/Medien-Allowlists, HTTP-/Größen-/Content-Type-/Prefix-Prüfungen |
 | `03-mp4-ts-hls.js` | 245 | MP4-Boxen/Init/Fragment/Audio-Muxing, TS-Validierung, HLS-Playlist-Parser |
@@ -34,8 +37,8 @@ Funktionsumfang, UI, Einstellungen, Sicherheitsprüfungen und Downloadpfade sind
 | `10-download-picker.js` | 341 | `selectDownloadFile` (nativer Picker/Interception), progressiver Stream in Handle, `downloadUrl` (`GM_download`) |
 | `11-settings.js` | 100 | Menü, `saveAs`-Modus, Dateinamen-Template, Cache leeren |
 | `12-ui-behavior.js` | 242 | Busy/Fehler-Toast, Abbruch-Popup, Fortschritts-Badge, Task-Button-Bindung, `preferFreshItems` |
-| `13-media-resolver.js` | 380 | Videoquellen-Map (`master`/`variant`/`audio`), `pickVideoSource`, Player-Klick, wiederholbarer `resolvePosterVideoUrls`, `performanceHlsFromTweet`, `mergeDomItems` (inkl. `unresolved`) |
-| `14-download-control.js` | 380 | `loadItemsLive`, `firstDomMediaExtension`, `onDownloadClick` (Auflösung → Picker → Transfer, Fehlerzählung) |
+| `13-media-resolver.js` | 412 | Videoquellen-Map (`master`/`variant`/`audio`), `pickVideoSource`, Player-Klick, wiederholbarer `resolvePosterVideoUrls`, `originalVideoConfirmedSilent`/`missingAudio`/`silent`, `performanceHlsFromTweet`, `mergeDomItems` (inkl. `unresolved`) |
+| `14-download-control.js` | 387 | `loadItemsLive`, `firstDomMediaExtension`, `onDownloadClick` (Auflösung → `missingAudio`-Prüfung → Picker → Transfer, Fehlerzählung) |
 | `15-ui-init.js` | 317 | Aktionsleiste, Capture-Klick, Button-Klon, MutationObserver/Recheck, Scan, `init`, IIFE-Ende |
 
 ## Build
@@ -55,10 +58,12 @@ Nummer; die Reihenfolge ist durch die Dateinamen bestimmt.
 
 ## Tests
 
-Die vorhandenen 12 Testdateien lesen weiterhin die gebaute `xLoader.user.js` und blieben
-unverändert gültig (207 Subtests). Neu: `tests/build.test.cjs` prüft die Reproduzierbarkeit
-(`build.mjs --check`), Version 1.0.63, Eigenständigkeit (keine Laufzeit-Imports), 16 Module
-und das Vorhandensein zentraler Funktionen (2 Tests). Gesamt: **209/209**.
+Die 13 Testdateien lesen die gebaute `xLoader.user.js` und werden einzeln ausgeführt.
+`tests/build.test.cjs` prüft die Reproduzierbarkeit (`build.mjs --check`), Version 1.0.64,
+Eigenständigkeit (keine Laufzeit-Imports), 16 Module und zentrale Funktionen (2 Tests).
+`tests/fixes.test.cjs` enthält seit v1.0.64 zusätzlich F24 (`missingAudio` → kein Download,
+sichtbarer Fehler), F25a–d (`originalVideoConfirmedSilent`) und F26a–b (Video-Variante:
+bestätigt still vs. `missingAudio=true`). Gesamt: **216/216** in 13 Dateien (v1.0.63: 209).
 
 ## Entfernter/verschobener Code
 
@@ -77,6 +82,8 @@ und das Vorhandensein zentraler Funktionen (2 Tests). Gesamt: **209/209**.
 - Die Relay-Identität hängt an `__reactFiber$`/`memoizedProps.tweet`; bei X-Änderungen greift
   die Link-Heuristik als Fallback.
 - Die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen)
-  ist mit v1.0.63 nicht abgeschlossen; praktisch belegt sind die fünf gemeldeten Beiträge im
-  Playwright-Profil (v1.0.62/v1.0.63) sowie native Dialoge mit v1.0.60/61 in Chrome/Yandex-
-  Profilkopien.
+  ist mit v1.0.64 nicht abgeschlossen; praktisch belegt sind die fünf gemeldeten Beiträge im
+  Playwright-Profil (v1.0.62/v1.0.63), native Dialoge mit v1.0.60/61 in Chrome/Yandex-
+  Profilkopien und der vorhandene Nutzerklick-Beleg mit v1.0.64. Die Stille-Erkennung stützt
+  sich auf Chrome/Chromium-Zähler und ist synthetisch per F25/F26 abgesichert; ein realer
+  Browser-Gegencheck an stummen und tonspurigen Videos steht aus [S].

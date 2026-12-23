@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.63
+// @version      1.0.64
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,13 +29,14 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.63 — Modularisierung (Build aus src/)
- *  - Quellcode nach Verantwortlichkeiten in src/*.js geteilt; build.mjs
- *    fuehrt die Module ohne externe Abhaengigkeiten zu dieser eigenstaendigen
- *    xLoader.user.js zusammen.
- *  - Historischer Changelog: docs/CHANGELOG.md
- *  - Architektur und Build: docs/ARCHITECTURE.md
- *  - Keine funktionalen Aenderungen gegenueber v1.0.62 (207 Tests + Build-Test).
+ * xLoader v1.0.64 — missingAudio ausgewertet (keine unvollstaendigen Videos als Erfolg)
+ *  - Video-Variante ohne Master/Audio wird nur noch gespeichert, wenn das
+ *    Originalvideo nachweislich stumm ist (Video dekodiert, keine Audiodaten,
+ *    keine AudioTracks; Chrome/Chromium-Zaehler). Sonst missingAudio=true:
+ *    onDownloadClick legt keine Datei an, laedt nicht und meldet sichtbar
+ *    "Audiospur nicht aufgelöst (nur Videovariante)".
+ *  - Build unveraendert aus src/ (16 Module) via build.mjs; v1.0.63-Struktur.
+ *  - Historischer Changelog: docs/CHANGELOG.md; Architektur: docs/ARCHITECTURE.md.
  */
 (function () {
     'use strict';
@@ -2815,6 +2816,26 @@
         return true;
     }
 
+    /**
+     * Erkennt ein tatsaechlich stummes Originalvideo: Der Browser hat bereits
+     * Videodaten dekodiert, aber keine Audiodaten; keine AudioTracks und kein
+     * mozHasAudio. Chrome/Chromium liefern webkitAudioDecodedByteCount und
+     * webkitVideoDecodedByteCount. Fehlen die Zaehler, gilt das Video nicht
+     * als bestaetigt still – dann bleibt missingAudio true und der Download
+     * wird als unvollstaendig gemeldet statt als Erfolg gespeichert.
+     */
+    function originalVideoConfirmedSilent(video) {
+        if (!video) return false;
+        try {
+            if (video.audioTracks && video.audioTracks.length > 0) return false;
+            if (video.mozHasAudio === true) return false;
+            var audioBytes = (typeof video.webkitAudioDecodedByteCount === 'number') ? video.webkitAudioDecodedByteCount : null;
+            var videoBytes = (typeof video.webkitVideoDecodedByteCount === 'number') ? video.webkitVideoDecodedByteCount : null;
+            var played = (typeof video.currentTime === 'number' && video.currentTime > 0) || (video.readyState >= 2);
+            return audioBytes === 0 && videoBytes !== null && videoBytes > 0 && played;
+        } catch (e) { return false; }
+    }
+
     async function resolvePosterVideoUrls(tweet, mediaIds, signal, options) {
         options = options || {};
         var deadlineMs = Math.max(500, Number(options.deadlineMs || CONFIG.videoResolveDeadlineMs || 15000));
@@ -2827,7 +2848,7 @@
         for (var i = 0; i < mediaIds.length; i++) {
             if (!mediaIds[i]) continue;
             targets.push({ id: mediaIds[i], url: null, audioUrl: null, missingAudio: false,
-                missing: false, attempts: 0, lastClickAt: 0, startedVideo: null, player: null, video: null });
+                silentConfirmed: false, missing: false, attempts: 0, lastClickAt: 0, startedVideo: null, player: null, video: null });
         }
         if (!targets.length) return {};
         var deadline = Date.now() + deadlineMs;
@@ -2852,6 +2873,12 @@
                     target.url = pick.url;
                     target.audioUrl = pick.audioUrl || null;
                     target.missingAudio = !!pick.missingAudio;
+                    if (target.missingAudio && originalVideoConfirmedSilent(target.startedVideo || target.video)) {
+                        // Original ist nachweislich stumm (Video dekodiert,
+                        // keine Audiodaten): kein unvollstaendiger Download.
+                        target.missingAudio = false;
+                        target.silentConfirmed = true;
+                    }
                 }
             }
         }
@@ -2952,8 +2979,13 @@
                     (lastError ? ', Fehler: ' + lastError.message : '') + ').');
                 continue;
             }
-            resolved[tr.id] = { url: tr.url, audioUrl: tr.audioUrl || null, missingAudio: !!tr.missingAudio };
-            if (tr.missingAudio) log.warn('Videoquelle ' + tr.id + ': nur Video-Variante ohne gefundene Audiospur.');
+            resolved[tr.id] = { url: tr.url, audioUrl: tr.audioUrl || null, missingAudio: !!tr.missingAudio,
+                silent: !!tr.silentConfirmed };
+            if (tr.missingAudio) {
+                log.warn('Videoquelle ' + tr.id + ': nur Video-Variante, Audiospur nicht aufgelöst – wird nicht als Erfolg gespeichert.');
+            } else if (tr.silentConfirmed) {
+                log.info('Videoquelle ' + tr.id + ': Originalvideo ohne Tonspur (bestätigt still).');
+            }
         }
         return resolved;
     }
@@ -3067,6 +3099,7 @@
                 if (hit && typeof hit === 'object') {
                     if (hit.audioUrl) hitItem.audioUrl = hit.audioUrl;
                     if (hit.missingAudio) hitItem.missingAudio = true;
+                    if (hit.silent) hitItem.silent = true;
                 }
                 result.push(hitItem);
             } else if (hlsUrl(item.url)) {
@@ -3294,13 +3327,9 @@
             items = await mergeDomItems(liveTweet, items, task.signal);
             ensureNotCancelled(task.signal);
             var unresolvedMedia = items.unresolved || [];
-            if (items.length) {
-                selectedFilename = sanitizeFilenamePart(formatFilename(getFilenameTemplate(), {
-                    handle: handle, id: tweetId, index: 1, ext: items[0].ext
-                }));
-                selectedFile = await selectDownloadFile(selectedFilename);
-            }
-
+            // Dateiauswahl erst im Download-Loop, nachdem missingAudio geprueft
+            // wurde: Ein unvollstaendiges Video darf weder einen Picker noch
+            // eine Datei anlegen und nicht als Erfolg gelten.
             ensureNotCancelled(task.signal);
             if (!items.length) {
                 errorMessage = 'Keine abrufbare Medienquelle gefunden (auch Broadcast geprueft)';
@@ -3320,10 +3349,20 @@
                         index: i + 1,
                         ext: items[i].ext
                     }));
+                    if (items[i].missingAudio) {
+                        // Nur Video-Variante, Audiospur nicht aufgeloest und
+                        // Original nicht als stumm bestaetigt: nicht speichern.
+                        failed++;
+                        if (!firstFailure) firstFailure = 'Audiospur nicht aufgelöst (nur Videovariante)';
+                        log.error('Download unvollständig: Medium ' + (i + 1) + '/' + items.length +
+                            ' – Audiospur nicht aufgelöst, nur Videovariante.');
+                        continue;
+                    }
                     if (i === 0 && selectedFile) filename = selectedFilename;
                     var saveAs = (saveAsMode === 'all') || (i === 0);
                     // Fortschritts-Badge nur bei Videos relevant (Bilder/kurze Videos: nein)
                     var isVideo = (items[i].ext === 'mp4' || items[i].ext === 'ts');
+                    if (items[i].silent) log.info('Originalvideo ohne Tonspur (bestätigt still) – vollständig.');
                     try {
                         log.info('Lade Medien ' + (i + 1) + '/' + items.length + ' → ' + filename);
                         // GM_download liefert im Browser-API-/Native-Modus nicht
@@ -3363,7 +3402,8 @@
                                     'Lade ' + (i + 1) + '/' + items.length + ' … ' + pct + '%');
                             }
                         };
-                        if (i === 0 && !selectedFile && !selectedFilename) {
+                        if (i === 0 && !selectedFile) {
+                            selectedFilename = filename;
                             selectedFile = await selectDownloadFile(filename);
                         }
                         if (items[i].broadcastId) {
@@ -3773,7 +3813,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.63 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.64 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {
