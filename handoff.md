@@ -177,6 +177,39 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ---
 
+## Sitzung 006 – 23.12.2026 – Agent B – M5
+
+### Was wurde gelernt?
+- Ein konkreter Diagnose-Leak gefunden: `fetchLiveBearerToken` packte `scriptUrl` (inkl. Query/Signatur) in die Fehlermeldung. Ersetzt durch `'kein Token im geladenen Script'`. D01 gegen Baseline rot, Kandidat grün; D02 (getrennte 401/Token-/403-Diagnose, keine Secrets/URLs/Cookies geloggt) grün.
+- Offline-Benchmark (`tests/benchmark-robustness.cjs`, 5 Warmup/15 Messungen je Szenario) in 3 Serien: alle unter M1-Limits; erste Serie zeigte Rauschen bei `collectVideoSourcesMap` (99,8 vs. 145,2 ms, Limit 199,5; Folgeserien ~93 vs. ~93 ms). Grenzen nach Last: Cache 200, Seen 250 (von 500), Observer 240/240, Master-Order 1000/1000.
+- Gesamtsuite **243/243** in 15 Dateien (225 Bestand + 16 Korpus + 2 Diagnose). Build `16 Module, 203676 Bytes, 4020 Zeilen`, `node --check` Exit 0; SHA-256 `35E03E15B7AF0D95E1A2A2F315AEAEE7CB7D3D815AB0B24F29EEBA768360082D`.
+
+### Entscheidungen
+- Kein Umbau der Logging-/Transfer-/Validierungsarchitektur; nur belegter Leak-Fix plus reproduzierbare Tests/Messung. Keine Telemetrie, keine neuen Hosts/Requests/Grants.
+- Performance-Grenzen und Cache-/Observer-Konstanten unverändert übernommen; Abweichungen dokumentiert statt schöngerechnet.
+
+### Annahmen/Risiken
+- Synthetische Offline-Last ersetzt keine Realbrowser-Heap-/Netz-
+  Messung; jene bleibt M6 (Playwright) bzw. offener [S]-Punkt.
+- Logs enthalten Klartext-Tweet-IDs/Dateinamen (bisheriges Verhalten, keine Secrets).
+
+### Aktueller Stand
+- M1–M5 abgeschlossen; M6 offen. Produktversion weiter 1.0.67, Build 203.676 B lokal.
+- Doku `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md`; Logs extern `m5-diagnose-baseline.txt`, `m5-diagnose-kandidat.txt`, `m5-perf*.json`, `m5-suite.txt`. M5-Commit/Push auf `review/robustness-v1.0.68`.
+
+### Nächste konkrete Schritte
+1. M6: praktische Playwright-Prüfung im eigenen Profil gemäß Browserregeln (eine Instanz, Tampermonkey nicht neu laden) bzw. dokumentierte Blocker; native Dialogmatrix/Stille getrennt als [S]/Nutzerentscheidung führen.
+2. M6: Version 1.0.68 in Metablock/Changelog/Init-Log/Build-Archiv konsistent anheben, komplette Matrix/Regressionen, kompakte Belege, Abschlussbericht, Commit/Push; M7/M8 nicht ohne Freigabe.
+
+### Offene Fragen/Blocker
+- Keine kritischen. Offene Altprüflücken [S]: native Speicherdialogmatrix, nativer Dialog-Gegencheck, Browser-Gegencheck Stille; praktische Live-/Heap-Messung steht aus.
+
+### Nachweise
+- Geändert: `src/07-x-api.js`, Build `xLoader.user.js`; neu `tests/diagnostics.test.cjs`, `tests/benchmark-robustness.cjs`, Doku/Checkliste/Handoff/Status.
+- Externe Logs `%TEMP%\opencode\xl-robust-001\m5-*`.
+
+---
+
 ## Vorlage für jede folgende Sitzung
 ### Sitzung NNN – Datum – Agent – Meilenstein
 **Gelernt:** Befunde, Fundstellen, Tests, Quellen, Gegenbelege.

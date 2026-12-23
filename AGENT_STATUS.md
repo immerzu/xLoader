@@ -15,12 +15,14 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-001 — Fortschritt: M1–M4 abgeschlossen; M5–M6 offen.** M4: `video[poster]`
-und unabhängige/tolerante API-Medienquellen (R06/R07/R10/R11 rot→grün), Korpus 16/16 gegen
-Baseline 6/16, Gesamt 241/241 Tests, Build 16 Module/203.672 B/4.020 Zeilen, SHA-256
-`2FA6CBFE…65BE8`; Doku `docs/ROBUSTNESS_M4_MEDIEN.md`, Handoff Sitzung 005. M3: Identitäts-/
-Aktionsleisten-/Klick-Härtung (R16 ergänzt), Doku `docs/ROBUSTNESS_M3_IDENTITAET.md`. M2-Testkorpus
-`tests/robustness.test.cjs`; `docs/ROBUSTNESS_M2_CORPUS.md`. M1-Befund und Plan wie folgt:
+**XL-ROBUST-001 — Fortschritt: M1–M5 abgeschlossen; M6 offen.** M5: Diagnose-Leak
+(`scriptUrl` in Fehlermeldung) behoben, D01 rot→grün, D02 getrennte Ursachen ohne
+Secrets grün; Offline-Benchmark in 3 Serien unter M1-Limits, Cache/Observer-Grenzen
+belegt; Gesamt **243/243** Tests in 15 Dateien, Build 16 Module/203.676 B/4.020 Zeilen,
+SHA-256 `35E03E15…60082D`; Doku `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md`, Handoff
+Sitzung 006. M4: `video[poster]` und API-Medienquellen, `docs/ROBUSTNESS_M4_MEDIEN.md`.
+M3: Identitäts-/Aktionsleisten-/Klick-Härtung, `docs/ROBUSTNESS_M3_IDENTITAET.md`.
+M2-Testkorpus `tests/robustness.test.cjs`; `docs/ROBUSTNESS_M2_CORPUS.md`. M1-Befund und Plan:
 
 **M1 Baseline und Abhängigkeitsmatrix (abgeschlossen):**
 Branch `review/robustness-v1.0.68` auf `2178b0e840ae7413e4ab2850842216b662823e7b`.

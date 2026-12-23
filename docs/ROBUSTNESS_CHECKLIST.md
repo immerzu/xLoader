@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1–M4 abgeschlossen, M5–M6 offen; Planung M0 abgeschlossen.
+Status: 23.12.2026 – M1–M5 abgeschlossen, M6 offen; Planung M0 abgeschlossen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -38,10 +38,10 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C04.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Baseline 6/16 vs. Kandidat 16/16, Gesamt **241/241** in 14 Dateien, Build `16 Module, 203672 Bytes, 4020 Zeilen`, `node --check` Exit 0, SHA-256 `2FA6CBFE…65BE8`; M4-Commit/Push auf `review/robustness-v1.0.68`.
 
 ## M5 – Diagnose, Last und Sicherheit
-- [ ] C05.1 Aussagekräftige Fehlerursachen ohne Secrets/Telemetrie.
-- [ ] C05.2 Vergleichbare Performance-/Netz-/Heap-/Cache-/Observer-Prüfungen; Abbrüche/Begrenzungen erhalten.
-- [ ] C05.3 Netz-, Host- und Dateivalidierung, Sicherheit, UI-/Downloadregressionen geprüft.
-- [ ] C05.4 Ergebnisse/Checkliste/Handoff committen und pushen; Agent A reviewt.
+- [x] C05.1 Aussagekräftige Fehlerursachen ohne Secrets/Telemetrie. Beleg: Diagnose-Leak D01 (`kein Token in <scriptUrl>`) behoben → `kein Token im geladenen Script`; `diagnostics.test.cjs` D01 rot→grün, D02 (401/Auth-/403-Fälle getrennt, keine Secrets/URLs) grün; Ursachenmatrix in `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md` Abschnitt 1; weiterhin nur `console` mit `[xLoader]`, keine Telemetrie.
+- [x] C05.2 Vergleichbare Performance-/Netz-/Heap-/Cache-/Observer-Prüfungen; Abbrüche/Begrenzungen erhalten. Beleg: `tests/benchmark-robustness.cjs` (5 Aufwärmläufe, 15 Messläufe) in 3 Serien unter M1-Limits; `mediaCache` 200, `prefetchSeen` 250, Observer-IDs/Order 240, Master-Order 1000; keine Änderung an Abbrüchen/Queue/Retry/Transfergrenzen.
+- [x] C05.3 Netz-, Host- und Dateivalidierung, Sicherheit, UI-/Downloadregressionen geprüft. Beleg: Validatoren/Allowlist unverändert; Gesamtsuite **243/243** in 15 Dateien (u. a. `hardening` 23, `download-flow` 49, `watchdog` 19, `hls-*` 33, `fixes` 46, UI 22), `node --check` Exit 0.
+- [x] C05.4 Ergebnisse/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md`; Build `16 Module, 203676 Bytes, 4020 Zeilen`, SHA-256 `35E03E15…60082D`; M5-Commit/Push auf `review/robustness-v1.0.68`. Praktische Playwright-/Heap-Messung und native [S]-Lücken bleiben ausdrücklich für M6 offen.
 
 ## M6 – Gesamtprüfung
 - [ ] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet.

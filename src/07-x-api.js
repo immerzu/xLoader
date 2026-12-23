@@ -521,7 +521,7 @@
                             ensureNotCancelled(signal);
                             var match = TOKEN_RE.exec(js);
                             if (match && match[1]) return match[1];
-                            throw new Error('kein Token in ' + scriptUrl);
+                            throw new Error('kein Token im geladenen Script');
                         });
                     });
                 });
