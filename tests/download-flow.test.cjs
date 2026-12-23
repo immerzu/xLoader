@@ -43,7 +43,7 @@ test('picker uses native receiver, preserves name and starts no transfer',async(
 test('missing File System Access API uses legacy fallback',async()=>{const f=fixture();f.context.window={};assert.equal(await f.context.selectDownloadFile('a'),null)});
 test('expired activation uses legacy fallback',async()=>{const f=fixture();f.context.navigator.userActivation.isActive=false;assert.equal(await f.context.selectDownloadFile('a'),null);assert.equal(f.state.events.length,0)});
 for(const name of ['SecurityError','NotSupportedError','NotAllowedError','TypeError'])test(name+' uses legacy fallback',async()=>{const f=fixture();f.context.window.showSaveFilePicker=()=>{const e=Error();e.name=name;throw e};assert.equal(await f.context.selectDownloadFile('a'),null)});
-test('picker cancellation is not retried as legacy download',async()=>{const f=clickFixture({cancel:true}),btn={};await f.context.onDownloadClick({},btn);assert.deepEqual(f.state.events,['picker']);assert.equal(btn.disabled,false)});
+test('picker cancellation after resolution is not retried as legacy download',async()=>{const f=clickFixture({cancel:true}),btn={};await f.context.onDownloadClick({},btn);assert.deepEqual(f.state.events,['metadata','merge','picker']);assert.equal(btn.disabled,false)});
 test('video player of a quoted tweet does not belong to the outer tweet',()=>{
  const fn=source.slice(source.indexOf('function playerBelongsToTweet('),source.indexOf('function getCookies('));
  assert.ok(fn.includes('playerBelongsToTweet'),'playerBelongsToTweet nicht gefunden');
@@ -61,7 +61,7 @@ test('video player of a quoted tweet does not belong to the outer tweet',()=>{
  assert.equal(ctx.playerBelongsToTweet(player({quote:true,host:{id:'123'}}),'123'),false);
  assert.equal(ctx.playerBelongsToTweet(player({host:{id:'123'}}),'123'),true);
 });
-test('rejected .mp4 picker keeps running with the correct extension',async()=>{
+test('picker follows the resolved first medium (jpg), no early .mp4 placeholder',async()=>{
  const f=clickFixture({cached:true,picker:true});
  f.context.getCachedItems=()=>[{url:'https://video.twimg.com/amplify_video/1/vid/a.mp4',ext:'mp4'}];
  f.context.mergeDomItems=async()=>[{url:'https://pbs.twimg.com/media/x.jpg',ext:'jpg'}];
@@ -71,9 +71,10 @@ test('rejected .mp4 picker keeps running with the correct extension',async()=>{
  await f.context.onDownloadClick({},btn);
  assert.equal(f.state.error,undefined,'Lauf darf nicht abbrechen');
  assert.equal(pickers,1,'keine zweite Dateiauswahl');
- const legacy=f.state.events.filter(e=>e&&e.legacy);
- assert.equal(legacy.length,1);
- assert.ok(/\.jpg$/.test(legacy[0].name),'GM_download nutzt die korrigierte Endung');
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ const selected=f.state.events.find(e=>e&&e.selected);
+ assert.equal(selected.url,'https://pbs.twimg.com/media/x.jpg');
+ assert.equal(f.state.events.some(e=>e&&e.legacy),false);
  assert.equal(btn.disabled,false);
 });
 test('firstDomMediaExtension erkennt Bild-, Video-/GIF-Poster und video.twimg.com synchron; Karten/Broadcast bleiben unsicher',()=>{
@@ -101,7 +102,7 @@ test('Cache-Miss Bild-zuerst: früher Picker schlägt .jpg vor und lädt Bild pl
  f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
  const btn={};await f.context.onDownloadClick(tweet,btn);
  assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
- assert.deepEqual(f.state.events.slice(0,3),['picker','metadata','merge']);
+ assert.deepEqual(f.state.events.slice(0,3),['metadata','merge','picker']);
  assert.equal(f.state.events.find(e=>e&&e.selected).url,jpg.url);
  const legacy=f.state.events.filter(e=>e&&e.legacy);assert.equal(legacy.length,1);assert.equal(legacy[0].url,mp4.url);assert.equal(legacy[0].name,'@author_123_2.mp4');
  assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
@@ -142,25 +143,28 @@ test('Cache-Miss GIF: früher Picker schlägt für tweet_video .mp4 vor und läd
  assert.equal(f.state.events.some(e=>e&&e.legacy),false);
  assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
 });
-test('Abbruch des frühen Speicherdialogs (Bild-zuerst) startet keine Metadaten, keinen Download und keinen Fallback',async()=>{
+test('Abbruch des Speicherdialogs nach der Auflösung startet keinen Download und keinen Fallback',async()=>{
  const f=clickFixture({cached:false,cancel:true}),tweet={querySelectorAll(){return[]}},btn={};
  f.context.extractDomMedia=()=>['https://pbs.twimg.com/media/HZ?format=jpg&name=large'];
+ f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[{url:'https://pbs.twimg.com/media/HZ?format=jpg&name=orig',ext:'jpg'}]}};
+ f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
  await f.context.onDownloadClick(tweet,btn);
- assert.deepEqual(f.state.events,['picker']);
+ assert.deepEqual(f.state.events,['metadata','merge','picker']);
  assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ assert.equal(f.state.events.some(e=>e&&(e.selected||e.legacy)),false);
  assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
 });
-test('Abweichende aufgelöste Reihenfolge: gewählte Bildendung wird bedient, kein zweiter Picker und kein Platzhalter',async()=>{
+test('aufgeloeste Reihenfolge bestimmt die Dateiauswahl: Video zuerst, kein Platzhalter',async()=>{
  const f=clickFixture({cached:false}),tweet={querySelectorAll(){return[]}},btn={};
  const jpg={url:'https://pbs.twimg.com/media/HZ?format=jpg&name=orig',ext:'jpg'},mp4={url:'https://video.twimg.com/amplify_video/1/vid/1x1/a.mp4',ext:'mp4'};
  f.context.extractDomMedia=()=>['https://pbs.twimg.com/media/HZ?format=jpg&name=large'];
  f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[mp4,jpg]}};
  f.context.mergeDomItems=async(t,items)=>{f.state.events.push('merge');return items};
  await f.context.onDownloadClick(tweet,btn);
- assert.deepEqual(f.state.pickerNames,['@author_123_1.jpg']);
+ assert.deepEqual(f.state.pickerNames,['@author_123_1.mp4']);
  assert.equal(f.state.events.filter(e=>e==='picker').length,1);
- assert.equal(f.state.events.find(e=>e&&e.selected).url,jpg.url);
- const legacy=f.state.events.filter(e=>e&&e.legacy);assert.equal(legacy.length,1);assert.equal(legacy[0].url,mp4.url);assert.equal(legacy[0].name,'@author_123_2.mp4');
+ assert.equal(f.state.events.find(e=>e&&e.selected).url,mp4.url);
+ const legacy=f.state.events.filter(e=>e&&e.legacy);assert.equal(legacy.length,1);assert.equal(legacy[0].url,jpg.url);assert.equal(legacy[0].name,'@author_123_2.jpg');
  assert.equal(btn.disabled,false);assert.equal(f.state.error,undefined);
 });
 test('HEAD size probe supplies a missing stream total without downloading media',async()=>{
@@ -208,14 +212,14 @@ test('unsupported GM stream fails visibly without committing',async()=>{const f=
 test('watchdog aborts a stalled request',async()=>{const f=fixture();let aborts=0;f.context.GM_xmlhttpRequest=()=>({abort(){aborts++}});const p=f.context.downloadSelectedFile('u',f.file);const rejected=assert.rejects(p,/Timeout/);[...f.state.timers.values()][0]();await rejected;assert.equal(aborts,1);assert.equal(f.state.timers.size,0)});
 test('disk error aborts instead of closing',async()=>{const f=fixture();f.file.createWritable=async()=>({async write(){throw Error('disk full')},async close(){f.state.closed++},async abort(){f.state.aborted++}});await assert.rejects(f.context.downloadSelectedFile('u',f.file),/disk full/);assert.equal(f.state.closed,0);assert.equal(f.state.aborted,1)});
 test('transport abort during read does not commit partial bytes',async()=>{const f=fixture();f.context.GM_xmlhttpRequest=o=>{queueMicrotask(()=>{const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array([1]));},pull(){queueMicrotask(()=>o.onabort())}});o.onloadstart({status:200,responseHeaders:'',response:stream})});return {abort(){}}};await assert.rejects(f.context.downloadSelectedFile('u',f.file),/abgebrochen/);assert.equal(f.state.closed,0);assert.equal(f.state.aborted,1)});
-test('cache hit selects file before metadata refresh and video merge, preserves multi-media filenames',async()=>{const f=clickFixture(),b={};await f.context.onDownloadClick({},b);assert.deepEqual(f.state.events.slice(0,3),['picker','metadata','merge']);const next=f.state.events.find(x=>x.legacy);assert.equal(next.name,'@author_123_2.png');assert.equal(next.saveAs,false);assert.equal(b.disabled,false)});
-test('timeline cache hit replaces stale video URL only after the picker',async()=>{
+test('cache hit refreshes metadata before merge; picker follows resolved first medium; multi-media names preserved',async()=>{const f=clickFixture(),b={};await f.context.onDownloadClick({},b);assert.deepEqual(f.state.events.slice(0,3),['metadata','merge','picker']);assert.equal(f.state.events.find(x=>x&&x.selected).url,'first');const leg=f.state.events.filter(x=>x&&x.legacy);assert.equal(leg.length,1);assert.equal(leg[0].name,'@author_123_2.png');assert.equal(leg[0].saveAs,false);assert.equal(b.disabled,false)});
+test('timeline cache hit replaces stale video URL before merge and picker',async()=>{
  const f=clickFixture(),stale='https://video.twimg.com/amplify_video/99/vid/old.mp4?tag=1',fresh='https://video.twimg.com/amplify_video/99/vid/fresh.mp4?tag=2';
  f.context.getCachedItems=()=>[{url:stale,ext:'mp4'}];
  f.context.loadItemsLive=async()=>{f.state.events.push('metadata');return {items:[{url:fresh,ext:'mp4'}]}};
  f.context.mergeDomItems=async(t,v)=>{f.state.events.push('merge');return v};
  await f.context.onDownloadClick({},{});
- assert.deepEqual(f.state.events.slice(0,3),['picker','metadata','merge']);
+ assert.deepEqual(f.state.events.slice(0,3),['metadata','merge','picker']);
  assert.equal(f.state.events.find(e=>e.selected).url,fresh);
 });
 test('incomplete fresh response updates its matching item without dropping other media',()=>{
@@ -228,12 +232,12 @@ test('incomplete fresh response updates its matching item without dropping other
 });
 test('tweet detail view keeps its rendered source and skips the timeline refresh',async()=>{
  const f=clickFixture({detail:true});await f.context.onDownloadClick({},{});
- assert.deepEqual(f.state.events.slice(0,2),['picker','merge']);
+ assert.deepEqual(f.state.events.slice(0,2),['merge','picker']);
  assert.equal(f.state.events.some(e=>e==='metadata'),false);
 });
 test('all mode keeps legacy saveAs for subsequent media',async()=>{const f=clickFixture({all:true});await f.context.onDownloadClick({},{});assert.equal(f.state.events.find(x=>x.legacy).saveAs,true)});
-test('cache miss resolves metadata before choosing file',async()=>{const f=clickFixture({cached:false});await f.context.onDownloadClick({},{});assert.deepEqual(f.state.events.slice(0,3),['metadata','picker','merge'])});
-test('double click while picker pending opens one picker',async()=>{const f=clickFixture({pending:true}),b={};const p=f.context.onDownloadClick({},b);await f.context.onDownloadClick({},b);assert.equal(f.state.events.filter(e=>e==='picker').length,1);f.accept();await p;assert.equal(b.disabled,false)});
+test('cache miss resolves metadata and merge before choosing file',async()=>{const f=clickFixture({cached:false});await f.context.onDownloadClick({},{});assert.deepEqual(f.state.events.slice(0,3),['metadata','merge','picker'])});
+test('double click while picker pending opens one picker',async()=>{const f=clickFixture({pending:true}),b={};const p=f.context.onDownloadClick({},b);await f.context.onDownloadClick({},b);await new Promise(r=>setImmediate(r));assert.equal(f.state.events.filter(e=>e==='picker').length,1);f.accept();await p;assert.equal(b.disabled,false)});
 test('legacy fallback downloads all media',async()=>{const f=clickFixture({picker:false});await f.context.onDownloadClick({},{});assert.equal(f.state.events.filter(e=>e.legacy).length,2)});
 test('legacy video shows indeterminate progress when GM_download reports no total',async()=>{const f=clickFixture({picker:false});f.context.__progressEvent={done:1024,total:0};await f.context.onDownloadClick({},{});assert.equal(f.state.progress.includes('…'),true);assert.equal(f.state.progress.some(v=>String(v).includes('NaN')),false)});
 test('legacy large video switches from indeterminate state to percentage',async()=>{const f=clickFixture({picker:false});f.context.__progressEvent={done:25e6,total:50e6};await f.context.onDownloadClick({},{});assert.equal(f.state.progress.includes('…'),true);assert.equal(f.state.progress.includes(50),true)});

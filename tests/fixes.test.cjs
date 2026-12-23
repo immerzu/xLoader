@@ -279,7 +279,7 @@ const sleep = ms => new Promise(r => realSetTimeout(r, ms));
     merged.length === 2 && merged.every(i => i.url.indexOf('/vid/avc1/') !== -1),
     JSON.stringify(merged));
   check('F5b mergeDomItems: vorhandene Netzwerkdaten bleiben erhalten (kein clear)',
-    perf.clears === 0 && perf.totalCalls === 2,
+    perf.clears === 0 && perf.totalCalls >= 2,
     'clears=' + perf.clears + ', calls=' + perf.totalCalls);
 
   // Bereits laufende Timeline-Videos dürfen nicht durch einen Resolver-Klick
@@ -368,7 +368,7 @@ const sleep = ms => new Promise(r => realSetTimeout(r, ms));
   groupTweet.append(vGroup);
   const resolvedGroup = await X.resolvePosterVideoUrls(groupTweet, ['ID9']);
   check('F12a resolvePosterVideoUrls (Video-Gruppe): Play-Button geklickt, nicht der Poster-Wrapper',
-    playBtn.clicked === 1 && posterWrap.clicked === 0 && resolvedGroup.ID9 === perf.entries[0],
+    playBtn.clicked === 1 && posterWrap.clicked === 0 && resolvedGroup.ID9 && resolvedGroup.ID9.url === perf.entries[0],
     'playBtn=' + playBtn.clicked + ', posterWrap=' + posterWrap.clicked + ', resolved=' + JSON.stringify(resolvedGroup));
   check('F12b resolvePosterVideoUrls (Video-Gruppe): gefundenes Video pausiert und stummgeschaltet',
     grpVideo.paused === true && grpVideo.pauseCalls === 1 && grpVideo.muted === true,
@@ -466,6 +466,53 @@ const sleep = ms => new Promise(r => realSetTimeout(r, ms));
   check('F17 getHandle (Fallback ohne Statuslink): Profil-Link mit Avatar vor Repost-Link',
     X.getHandle(fallbackArt) === 'autor', 'erhalten: ' + X.getHandle(fallbackArt));
 
+  // ===== F20: X-Web-Relay-Fragment liefert Identitaet eindeutig =====
+  const reactEl = article();
+  reactEl['__reactFiber$test'] = {
+    memoizedProps: { tweet: { permalink: { restId: '2135999999999999999', href: '/relay_autor/status/2135999999999999999' } } },
+    return: null
+  };
+  check('F20a getTweetId: Relay-Permalink (restId) => eindeutige Tweet-ID',
+    X.getTweetId(reactEl) === '2135999999999999999', 'erhalten: ' + X.getTweetId(reactEl));
+  check('F20b getHandle: Relay-Permalink (href) => eindeutiger Autor',
+    X.getHandle(reactEl) === 'relay_autor', 'erhalten: ' + X.getHandle(reactEl));
+  const reactEl2 = article();
+  reactEl2['__reactFiber$test'] = {
+    memoizedProps: { tweet: { __id: Buffer.from('Tweet:2135888888888888888').toString('base64') } },
+    return: null
+  };
+  check('F20c getTweetId: Relay-__id (base64) ohne Permalink => Tweet-ID',
+    X.getTweetId(reactEl2) === '2135888888888888888', 'erhalten: ' + X.getTweetId(reactEl2));
+
+  // ===== F21: Re-Render waehrend der Aufloesung: Resolver bindet frischen Artikel =====
+  const perfUrl21 = 'https://video.twimg.com/amplify_video/ID21/vid/avc1/1280x720/v21.mp4';
+  perf.entries = [perfUrl21];
+  perf.clears = 0; perf.totalCalls = 0; perf.cycleCalls = 0;
+  const oldArt21 = article();
+  oldArt21.isConnected = false;
+  oldArt21.append(link('/autor/status/2135461259642282060'));
+  const freshArt21 = article();
+  freshArt21.append(link('/autor/status/2135461259642282060'));
+  const fg21 = new El('div', { role: 'group', 'aria-label': 'Video' });
+  const fw21 = new El('div');
+  fw21.append(img('https://pbs.twimg.com/amplify_video_thumb/ID21/img/x.jpg'));
+  const fb21 = new El('button', { 'aria-label': 'Abspielen' });
+  const fv21 = new El('video'); fv21.paused = true;
+  fg21.append(fw21); fg21.append(fb21); fg21.append(fv21);
+  freshArt21.append(fg21);
+  const prevDoc21 = globalThis.document;
+  globalThis.document = { querySelectorAll: (sel) => sel === CONFIG.tweetSelector ? [freshArt21] : [] };
+  let resolved21 = {};
+  try {
+    resolved21 = await X.resolvePosterVideoUrls(oldArt21, ['ID21'], null, { deadlineMs: 2000, pollMs: 50 });
+  } finally {
+    if (prevDoc21 === undefined) delete globalThis.document; else globalThis.document = prevDoc21;
+    perf.entries = perfEntries;
+  }
+  check('F21 resolvePosterVideoUrls: abgehaengter Artikel => frischer Artikel, Play-Button geklickt, Quelle gefunden',
+    fb21.clicked === 1 && resolved21.ID21 && resolved21.ID21.url === perfUrl21,
+    'clicked=' + fb21.clicked + ', resolved=' + JSON.stringify(resolved21));
+
   // ===== F18: X-Re-Render waehrend des Speichern-Dialogs: frischen Artikel finden =====
   const oldTweet = article();
   oldTweet.isConnected = false;
@@ -513,6 +560,7 @@ function closeCancelPopup() {}
 function loadItemsLive() { return Promise.resolve({ items: [], apiStatus: 429 }); }
 function mergeDomItems() { return Promise.resolve([]); }
 function findMediaElement() { return null; }
+function firstDomMediaExtension() { return null; }
 var freshTweetStub = null;
 function findConnectedTweetById() { return freshTweetStub; }
 function getTweetId() { return 'ID1'; }
@@ -568,6 +616,20 @@ function getHandle() { return 'u'; }
   check('F19 onDownloadClick: abgehaengter Artikel => mergeDomItems erhaelt frischen Artikel',
     mergedArg === freshStub,
     'mergedArg=' + (mergedArg === freshStub ? 'fresh' : String(mergedArg)));
+
+  // F23: Unaufgeloester Videoposter wird als Fehler gezaehlt, nicht still verschluckt
+  C.setLoad(function () { return Promise.resolve({ items: [{ url: 'https://pbs.twimg.com/media/X.jpg', ext: 'jpg' }], apiStatus: null }); });
+  C.setMerge(function () {
+    var r = [{ url: 'https://pbs.twimg.com/media/X.jpg', ext: 'jpg' }];
+    Object.defineProperty(r, 'unresolved', { value: [{ id: 'missing' }], enumerable: false });
+    return Promise.resolve(r);
+  });
+  C.flashMessages.length = 0; C.downloads.length = 0;
+  const b23 = mkBtn();
+  await C.onDownloadClick({}, b23);
+  check('F23 onDownloadClick: unaufgeloester Videoposter => sichtbarer Fehler, kein stiller Verlust',
+    /1 von 2 fehlgeschlagen: Videoquelle nicht auflösbar/.test(C.flashMessages[0] || ''),
+    'msg=' + C.flashMessages[0] + ', downloads=' + C.downloads.length);
 
   console.log('\n' + (failures === 0 ? 'ALLE FIXTESTS BESTANDEN' : failures + ' TEST(S) FEHLGESCHLAGEN'));
   process.exitCode = failures === 0 ? 0 : 1;

@@ -10,7 +10,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../xLoader.user.js'), 'utf8');
 const stop = source.indexOf("    if (document.readyState === 'loading')");
-const exposed = 'globalThis.X={downloadHlsFile,downloadHlsFallback,selectDownloadFile,hlsFetch,isCancellation,CONFIG,setHlsFetch:fn=>{hlsFetch=fn}};})();';
+const exposed = 'globalThis.X={downloadHlsFile,downloadHlsFallback,selectDownloadFile,hlsFetch,hlsResolve,isCancellation,CONFIG,setHlsFetch:fn=>{hlsFetch=fn}};})();';
 
 function box(type, ...parts) {
   const payload = Buffer.concat(parts.map(Buffer.from));
@@ -165,6 +165,19 @@ test('TS-Aufzeichnung ohne Handle wird als video/mp2t-Blob gespeichert', async (
   assert.equal(blob.size, 188);
 });
 
+test('hlsResolve kombiniert Video-Variante mit separater Audio-Playlist (audioUrl)', async () => {
+  const r = runtime();
+  r.X.setHlsFetch(async (u, k) => {
+    if (u.endsWith('/video.m3u8')) return k === 'text' ? '#EXTM3U\n#EXT-X-MAP:URI="vinit.mp4"\n#EXTINF:1,\nv.m4s\n#EXT-X-ENDLIST' : (u.endsWith('vinit.mp4') ? validInit(1) : validFragment(1));
+    if (u.endsWith('/audio.m3u8')) return k === 'text' ? '#EXTM3U\n#EXT-X-MAP:URI="ainit.mp4"\n#EXTINF:1,\na.m4s\n#EXT-X-ENDLIST' : (u.endsWith('ainit.mp4') ? validInit(2) : validFragment(2));
+    throw new Error('unerwarteter Abruf ' + u);
+  });
+  const playlist = await r.X.hlsResolve('https://video.twimg.com/x/video.m3u8', null, 'https://video.twimg.com/x/audio.m3u8');
+  assert.equal(playlist.video.segments.length, 1);
+  assert.ok(playlist.audio, 'Audio-Playlist muss geladen sein');
+  assert.equal(playlist.audio.segments.length, 1);
+});
+
 test('Segmentfehler bricht ab, ohne Blob-Download oder Anchor-Klick zu starten', async () => {
   const r = runtime();
   r.X.setHlsFetch(async (u, k) => {
@@ -222,6 +235,7 @@ function browserResponse(text) {
 
 test('Browser-Fetch-Timeout (eigener AbortError) ist kein Nutzerabbruch und nutzt den GM-Fallback', async () => {
   const r = runtime();
+  r.X.CONFIG.networkRetries = 0; // Transport-Fallback isoliert pruefen
   const gmText = '#EXTM3U\n#EXTINF:1,\na.ts\n#EXT-X-ENDLIST';
   let gmCalls = 0, browserCalls = 0, gmSucceeds = false;
   r.ctx.GM_xmlhttpRequest = opts => {
@@ -254,8 +268,26 @@ test('Browser-Fetch-Timeout (eigener AbortError) ist kein Nutzerabbruch und nutz
   assert.ok(gmCalls >= 2, 'GM-Fallback muss versucht werden');
 });
 
+test('hlsFetch wiederholt voruebergehende Netzwerkfehler begrenzt (networkRetries)', async () => {
+  const r = runtime();
+  r.X.CONFIG.networkRetries = 2;
+  const origSetTimeout = r.ctx.setTimeout;
+  r.ctx.setTimeout = (fn, ms) => ms < 5000 ? (queueMicrotask(fn), 0) : origSetTimeout(fn, ms);
+  let gmCalls = 0;
+  r.ctx.GM_xmlhttpRequest = opts => {
+    gmCalls++;
+    if (gmCalls <= 2) queueMicrotask(() => opts.onerror({ error: 'network' }));
+    else queueMicrotask(() => opts.onload({ status: 200, responseHeaders: '', responseText: '#EXTM3U\n' }));
+    return { abort() {} };
+  };
+  r.ctx.fetch = () => Promise.reject(new Error('Failed to fetch'));
+  assert.equal(await r.X.hlsFetch('https://video.pscp.tv/x/master.m3u8', 'text', null), '#EXTM3U\n');
+  assert.ok(gmCalls >= 3, 'nach zwei transienten Fehlern muss ein weiterer Versuch erfolgen');
+});
+
 test('Browser-Fetch-Timeout ohne Fallback endet als sichtbarer Fehler, nicht als stiller Abbruch', async () => {
   const r = runtime();
+  r.X.CONFIG.networkRetries = 0; // einen Abrufversuch isoliert pruefen
   r.ctx.GM_xmlhttpRequest = opts => { queueMicrotask(() => opts.onerror({ error: 'network' })); return { abort() {} }; };
   r.ctx.fetch = (url, opts) => new Promise((resolve, reject) => {
     opts.signal.addEventListener('abort', () => {

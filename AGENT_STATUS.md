@@ -16,6 +16,16 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
+**XL-FIX-062 (v1.0.62) und XL-FIX-063 (v1.0.63):** v1.0.62 strukturelle Medienauflösung,
+Relay-Identität, Audio-Kombination, sichtbare unaufgelöste Poster, keine leeren Dateien durch
+frühen Picker; 207/207 Tests. Im Playwright-Profil laden die fünf gemeldeten Beiträge mit
+v1.0.62 (`Gespeichert`). Die vollständige native Dialoglauf-Matrix (30 neue Beiträge, 10
+Wiederholungen, Chrome+Yandex) ist offen [S]. Danach v1.0.63: Modularisierung + Build
+(`src/`, `build.mjs`, `docs/`), Tests und Praxis erneut. Details:
+`memory/HANDOVER_v1.0.62.md` und `memory/HANDOVER_v1.0.63.md`.
+
+## Frühere Aufträge
+
 **XL-FIX-061 — 0-Byte-Videos / „Keine abrufbare Medienquelle“ (`europa/2135461259642282060`,
 `M3G3MIKEQ__17/2135230258609590488`, `maikpi70/2135584240666550771` u. a.) analysieren und
 fixen** (Auftrag 2026-12-23). **Stand:** [V] Fix gebaut als lokale Fassung **v1.0.61**

@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; lokale Arbeitsfassung v1.0.61, 226.701 B, SHA-256 `9B1E81E5…9388`, 199/199 Tests, 2026-12-23; v1.0.60 auf Review-Branch `review/v1.0.59`)
+# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; lokale Arbeitsfassung v1.0.62, 232.940 B, SHA-256 `731884D0…E9E9`, 207/207 Tests, 2026-12-23; v1.0.63 Modularisierung in Arbeit)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -16,13 +16,18 @@ Einträge reichen bis v1.0.4 zurück).
 - **Auto-Update im Skript:** `@updateURL`/`@downloadURL` = raw GitHub `main`.
 - **Install-Link:** `https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js` (Tampermonkey bietet Installation an).
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
-- **Aktueller Arbeitsstand:** Veröffentlicht ist v1.0.58 (2026-12-20, Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58; Details `HANDOVER_v1.0.58.md`). Lokale Arbeitsfassung ist **v1.0.61** (2026-12-23, uncommittet, nicht veröffentlicht): 226.701 B, SHA-256 `9B1E81E59F3F7F544D3A3A4D47F4ADF405E643695580FC6FD3E580FAA3E99388`, 199/199 Tests; Details `HANDOVER_v1.0.61.md`.
+- **Aktueller Arbeitsstand:** Veröffentlicht ist v1.0.58 (2026-12-20, Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58; Details `HANDOVER_v1.0.58.md`). Lokale Arbeitsfassung ist **v1.0.62** (2026-12-23, Review-Branch, nicht veröffentlicht): 232.940 B, SHA-256 `731884D097FBC5D707C24C5B0306D1658AFC904458FDFCC71A9741B31419E9E9`, 207/207 Tests; Details `HANDOVER_v1.0.62.md`. v1.0.63 (Modularisierung) folgt.
 - **Geprüfte Arbeitsfassung v1.0.59 (Review-Branch `review/v1.0.59`, nicht veröffentlicht, durch v1.0.60 abgelöst):** 221.112 B, SHA-256 `CEEC1069E7CB565A62FBB4FBCF36CBDA3CB3E5EDF24A687CF7648B4931681854`, 190/190 Tests; Fixes: Zitat-Badge-/Selbst-Zitat-ID & Handle (Mehrheits-/Letzter-Link-Regel, `aria-hidden`-Overlays ignoriert), Player-Gruppe `div[role=group][aria-label="Video"]`; 31 Beiträge praktisch geprüft (48 Dateien, 685.712.956 B, 0 Decode-Fehler; Details `HANDOVER_v1.0.59.md`).
 - **Arbeitsbaum:** Branch `review/v1.0.59` (auf `origin` mit dem v1.0.59-Stand gepusht); v1.0.60/v1.0.61 liegen uncommittet im Arbeitsbaum (`xLoader.user.js`, `tests/fixes.test.cjs`, `tests/download-flow.test.cjs`); `origin/main` bleibt `85c3ac8` (v1.0.58 veröffentlicht). Weiterhin projektfremd/unversioniert `xcodex-costs.user.js`; keine Veröffentlichung/Tags/Releases.
 
-## Arbeits- und Release-Stand (veröffentlicht v1.0.58; lokal v1.0.61; v1.0.59/v1.0.60 Review-Branch)
+## Arbeits- und Release-Stand (veröffentlicht v1.0.58; lokal v1.0.62; v1.0.63 in Arbeit)
 
-- **Lokale Arbeitsfassung v1.0.61, 2026-12-23 (nicht veröffentlicht, uncommittet auf `review/v1.0.59`): DOM-Re-Render während des Speichern-Dialogs.**
+- **Lokale Arbeitsfassung v1.0.62, 2026-12-23 (Review-Branch `review/v1.0.59`, nicht veröffentlicht): strukturelle Medienauflösung, Identität, Audio, keine leeren Dateien.**
+  - `reactTweetInfo` (Relay-Permalink/`__id`) für eindeutige Tweet-ID/Handle; `resolvePosterVideoUrls` wiederholbar (15 s Deadline, 3 Klicks, aktueller Artikel je Runde, kein stilles catch); Audio-Playlist `/pl/mp4a/` + Kombination Variante+Audio ohne Master; `mergeDomItems.unresolved` wird in `onDownloadClick` als sichtbarer Fehler gezählt; kein früher Speichern-Dialog mehr (Picker erst nach Auflösung); `hlsFetch` mit 2 begrenzten Netzwerk-Retries.
+  - **Tests:** 207/207 in 12 Dateien (fixes 39: +F20a–c, F21, F23; hls-fallback 13, hls-sources 6, progressive-media 19; download-flow 49 an Picker-nach-Auflösung angepasst).
+  - **Praxis:** Playwright-Profil mit v1.0.62; alle fünf gemeldeten Beiträge (Stephen_1Q, lana231023, europa, M3G3MIKEQ__17, maikpi70) → `Gespeichert`. Native Dialoge mit v1.0.60/61 in Chrome/Yandex-Kopie belegt; vollständige native Matrix mit v1.0.62 (30 neue Beiträge, 10 Wiederholungen, Chrome+Yandex) offen [S].
+  - **Artefakt:** 232.940 B, SHA-256 `731884D097FBC5D707C24C5B0306D1658AFC904458FDFCC71A9741B31419E9E9`; `Ausgabe/xLoader-v1.0.62.user.js` identisch. Details `memory/HANDOVER_v1.0.62.md`.
+- **Lokale Arbeitsfassung v1.0.61, 2026-12-23 (nicht veröffentlicht, uncommittet auf `review/v1.0.59`, durch v1.0.62 abgelöst): DOM-Re-Render während des Speichern-Dialogs.**
   - **Gemeldet:** `europa/status/2135461259642282060` u. a. → 0-Byte-Datei und `xLoader: Keine abrufbare Medienquelle gefunden (auch Broadcast geprueft)`; `MarkelGerald/status/2135593619998363856` funktionierte im selben Browser.
   - **Ursache (im Playwright-Browser reproduziert):** Wird der `<article>` während des Pickers/Dialogs neu gerendert (geleerter Performance-Puffer, geklickter Knoten danach `isConnected=false`), überspringt `resolvePosterVideoUrls` die Poster (`!posterEl.isConnected`) → keine Medien → 0-Byte-Datei + Fehlermeldung. Europa, M3G3MIKEQ und maikpi70 laden dagegen vollständig, wenn der Artikel verbunden bleibt (Playwright-Fallback, externer Chrome und Yandex-Profilkopie mit nativem Dialog).
   - **Fix:** `findConnectedTweetById(tweetId)` sucht den verbundenen Artikel über `getTweetId` (bevorzugt mit Medien); `onDownloadClick` bindet vor `mergeDomItems` neu, wenn der geklickte Knoten oder sein Medien-Element nicht mehr verbunden ist; Log `Artikel nach DOM-Update neu gebunden (<id>).`.

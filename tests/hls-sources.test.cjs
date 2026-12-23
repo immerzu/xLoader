@@ -40,12 +40,31 @@ const BUFFER = [
   BASE + '/aud/mp4a/0/3000/128000/yBNwbDk8uAsN9Ebd.m4s'
 ];
 
-test('Master-Playlist und Video-Variante getrennt; Audio-Variante und Segmente ignoriert', () => {
+test('Master-Playlist, Video- und Audio-Variante getrennt erfasst; Segmente ignoriert', () => {
   const ctx = load(BUFFER);
   const src = ctx.collectVideoSourcesMap()[ID];
   assert.ok(src, 'Quelle nicht gefunden');
   assert.strictEqual(src.master, BASE + '/pl/XRZ2NxE79E1nD6Bb.m3u8?tag=29&v=f89');
   assert.strictEqual(src.variant, BASE + '/pl/avc1/320x568/_y_-f-ujSDNAamof.m3u8');
+  assert.strictEqual(src.audio, BASE + '/pl/mp4a/32000/YnrGhgAFDAwj9EmK.m3u8');
+});
+
+test('pickVideoSource: Master bevorzugt, sonst Variante+Audio, Variante ohne Audio nur als Notnagel', () => {
+  const ctx = load(BUFFER);
+  const src = { progressive: null, master: BASE + '/pl/XRZ2NxE79E1nD6Bb.m3u8?tag=29&v=f89', variant: BASE + '/pl/avc1/320x568/_y_-f-ujSDNAamof.m3u8', audio: BASE + '/pl/mp4a/32000/YnrGhgAFDAwj9EmK.m3u8' };
+  const master = ctx.pickVideoSource(src, false);
+  assert.strictEqual(master.url, src.master);
+  assert.strictEqual(master.audioUrl, null);
+  const variantOnly = { variant: BASE + '/pl/avc1/720x1280/BHpZ9mgw2UKBsq0B.m3u8', audio: null };
+  assert.strictEqual(ctx.pickVideoSource(variantOnly, false), null);
+  const lastResort = ctx.pickVideoSource(variantOnly, true);
+  assert.strictEqual(lastResort.url, variantOnly.variant);
+  assert.strictEqual(lastResort.missingAudio, true);
+  const withAudio = { variant: variantOnly.variant, audio: BASE + '/pl/mp4a/128000/qW-SeDgtnJjg8v9-.m3u8' };
+  const combined = ctx.pickVideoSource(withAudio, false);
+  assert.strictEqual(combined.url, withAudio.variant);
+  assert.strictEqual(combined.audioUrl, withAudio.audio);
+  assert.strictEqual(combined.missingAudio, false);
 });
 
 test('nur Varianten (kein Master): master null, variant gesetzt', () => {
@@ -62,11 +81,14 @@ test('progressive MP4 hat Vorrang und wird erkannt', () => {
   assert.strictEqual(src.master, null);
 });
 
-test('reine Audiospur wird nie als Videoquelle geliefert', () => {
+test('reine Audiospur wird als Audio erfasst, aber nie als Videoquelle geliefert', () => {
   const ctx = load([BASE + '/pl/mp4a/128000/qW-SeDgtnJjg8v9-.m3u8']);
   const src = ctx.collectVideoSourcesMap()[ID];
   assert.strictEqual(src.master, null);
   assert.strictEqual(src.variant, null);
+  assert.strictEqual(src.audio, BASE + '/pl/mp4a/128000/qW-SeDgtnJjg8v9-.m3u8');
+  assert.strictEqual(ctx.pickVideoSource(src, false), null);
+  assert.strictEqual(ctx.pickVideoSource(src, true), null);
 });
 
 test('unbekannte Media-ID liefert leere Quelle', () => {

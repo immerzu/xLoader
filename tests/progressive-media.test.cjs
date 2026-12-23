@@ -98,6 +98,8 @@ test('unresolved amplify poster is omitted by the DOM merge',async()=>{
  vm.runInContext(src.slice(src.indexOf('async function mergeDomItems('),src.indexOf('/**\n     * Live-Fallback für den Klick')),ctx);
  const items=await ctx.mergeDomItems({},[],null);
  assert.equal(items.length,0);
+ assert.equal(items.unresolved.length,1);
+ assert.equal(items.unresolved[0].id,'2113159347912237056');
 });
 test('nicht aufgeloeste HLS-Quelle aus dem DOM bekommt die Endung mp4 statt jpg',async()=>{
   const url='https://video.twimg.com/amplify_video/2113159347912237056/pl/master.m3u8';
