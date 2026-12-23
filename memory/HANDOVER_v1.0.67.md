@@ -88,6 +88,32 @@ Auftrag: **XL-FIX-067**, Ausgangscommit `facd5f0e9b48b6cbf63ca90d23ea86ae7f8180f
   **Pfad:** Playwright-Downloadfallback (File-Chooser abgefangen; OPFS-Temp +
   `GM_download`/Blob → Playwright-Artefakt). **Kein nativer Speicherdialog** [S].
 
+## Veröffentlichung v1.0.67 (XL-RELEASE-067, 2026-12-23)
+
+- **Freigabe:** Nutzerauftrag `XL-RELEASE-067`; abgenommener Commit
+  `bae3819a2738b581a3d5cb72f5855195ac79ab77` auf `review/v1.0.59`; Code unverändert.
+- **GitHub `main`:** Fast-Forward von `85c3ac8` auf
+  `bae3819a2738b581a3d5cb72f5855195ac79ab77` und Push; Tag `v1.0.67` auf denselben
+  Commit gepusht. Vor dem Push: 0 GitHub-Actions-Workflows, keine Actions-Läufe.
+- **GitHub-Release:** https://github.com/immerzu/xLoader/releases/tag/v1.0.67 ,
+  Titel `v1.0.67 — HLS-Master chronologisch, robuste Downloads, Audiospur-Prüfung`,
+  kein Entwurf/Prerelease, Asset `xLoader-v1.0.67.user.js` (200.582 B, SHA-256
+  `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`).
+- **GitHub-Nachweise:** `raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js`
+  heruntergeladen: 200.582 B, SHA-256 `6CAF5E2A…AAA2`; Release-Asset heruntergeladen:
+  200.582 B, SHA-256 `6CAF5E2A…AAA2`; lokale Arbeitsdatei (nach LF-Restaurierung via
+  `node build.mjs`) und `Ausgabe/xLoader-v1.0.67.user.js` byteidentisch.
+- **Greasy Fork:** Automatische Synchronisation nach Main-Push; Skriptseite
+  https://greasyfork.org/de/scripts/589456-xloader zeigt Version 1.0.67 (Größe 196 KB),
+  Versionsseite führt `v1.0.67` mit Changelog `v1.0.67: HLS-Master chronologisch auswaehlen`.
+  Rohdatei `https://update.greasyfork.org/scripts/589456/xLoader.user.js` heruntergeladen:
+  200.558 B, SHA-256 `3842F1F3A8FD86951645EA4C2D89D3FEE2D8B6DB7832883BD4B393AF50783C74`;
+  GF ersetzt ausschließlich `@downloadURL`/`@updateURL` durch ihre eigenen URLs. Nach
+  Entfernen dieser URL-Zeilen aus Quell- und GF-Datei: beide 200.406 B, SHA-256
+  `E60AAE072929D28DD4C13858C350D5AFCFC87451AD3AD5BD13243E76B0C92D12`, identisch.
+- **Grenzen:** Native Speicherdialoge/Dialogmatrix und Stille-Gegencheck bleiben offen [S];
+  `main`-Doku-Commit nach Veröffentlichung ändert den freigegebenen Code nicht.
+
 ## Abgrenzung / Grenzen
 
 - **Nicht durchgeführt:** nativer Speicherdialog-Test (Playwright fängt den File-Chooser
@@ -97,5 +123,4 @@ Auftrag: **XL-FIX-067**, Ausgangscommit `facd5f0e9b48b6cbf63ca90d23ea86ae7f8180f
   Entdeckungsreihenfolge; im Browser liefern Resource-Timing-Einträge `startTime` und
   `responseEnd`.
 - Yandex-Browser und `E:\Downloads\!rar` wurden nicht bedient/verändert;
-  `xcodex-costs.user.js` bleibt projektfremd/untracked. Kein main-Push, Tag, Release oder
-  Greasy-Fork-Sync.
+  `xcodex-costs.user.js` bleibt projektfremd/untracked.

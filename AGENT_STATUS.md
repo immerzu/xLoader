@@ -10,32 +10,31 @@ Stand: 2026-12-23
 ## Gesamtziel
 
 xLoader (Tampermonkey-Userscript für X.com/Twitter) stabil und dokumentiert
-halten: veröffentlichter Stand v1.0.58 (GitHub + Greasy Fork), lokale Tests grün,
-Doku/Git/Online-Stand konsistent. Releases, Tags, Pushes und Löschungen nur mit
-Auftrag/Freigabe.
+halten: veröffentlichter Stand **v1.0.67** (GitHub `main`, Tag/Release `v1.0.67`,
+Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-FIX-067 — HLS-Master streng chronologisch auswählen (abgeschlossen):**
-v1.0.66 ließ den Observer-Cache immer gewinnen; enthielt der Live-Puffer bereits eine
-neuere Master-URL, während der Cache noch die ältere hielt, wurde fälschlich die alte
-Cache-URL gewählt. Drei neue Chronologie-Tests gegen v1.0.66 rot reproduziert.
-**Fix v1.0.67:** Master-Kandidaten tragen Resource-Timing-Zeitstempel (`startTime`,
-`responseEnd` als Tiebreaker) und eine stabile Entdeckungsreihenfolge als Fallback ohne
-Zeitstempel; die tatsächlich neuere Ressource gewinnt unabhängig von der Quelle.
-Verspätete ältere Beobachtungen downgraden weder Cache noch Live-URL; Puffer-Verlust-
-Schutz bleibt erhalten. **200.582 B, 3.964 Zeilen, SHA-256
-`6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`, 225/225 Tests**
-in 13 Dateien (hls-sources 11→15); v1.0.67 im Playwright-Profil/Tampermonkey aktiv
-(Startlog + Dashboard). Praxis: `DrLuetke` mit alten 404-Master-Einträgen vor der neuen
-gültigen Master-URL (Live-Puffer-Zeitstempel 9430 ms vs. 21632 ms) → neue URL gewählt,
-2.127.397 B; `sch79258` nach `clearResourceTimings()` bei laufendem Video → 105.675.012 B;
-beide H.264+AAC, Decode 0, Hashes identisch mit Referenzen. **Playwright-Fallbackpfad**,
-kein nativer Speicherdialog [S]. Details: `memory/HANDOVER_v1.0.67.md`. Offen bleiben
-native Dialogmatrix, nativer Dialog-Gegencheck und Browser-Gegencheck der Stille-Erkennung.
-`xcodex-costs.user.js` bleibt projektfremd/unversioniert.
+**XL-RELEASE-067 — xLoader v1.0.67 veröffentlichen (abgeschlossen):**
+Abgenommener Commit `bae3819a2738b581a3d5cb72f5855195ac79ab77` (Branch `review/v1.0.59`)
+wurde per Fast-Forward auf `main` veröffentlicht, Code unverändert. Tag und Release
+`v1.0.67` erstellt; GitHub-Release-Asset und `raw/main` sind byteidentisch mit dem Build
+(**200.582 B**, SHA-256
+`6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`, 225/225 Tests).
+Greasy Fork wurde automatisch auf **1.0.67** aktualisiert (Skript- und Versionsseite
+geprüft); GF-Rohdatei weicht nur durch die beiden ersetzten `@downloadURL`/`@updateURL`-
+Zeilen ab, nach Entfernen dieser Zeilen byteidentisch (SHA-256 `E60AAE07…2D12`).
+Details: `memory/HANDOVER_v1.0.67.md`; Release:
+https://github.com/immerzu/xLoader/releases/tag/v1.0.67 . Offen bleiben native
+Speicherdialogmatrix, nativer Dialog-Gegencheck und Browser-Gegencheck der
+Stille-Erkennung [S]. `xcodex-costs.user.js` bleibt projektfremd/unversioniert.
 
 ## Frühere Aufträge
+
+**XL-FIX-067 (v1.0.67):** HLS-Master streng chronologisch auswählen; 225/225 Tests,
+praktische Playwright-Downloads mit erneuertem Master und Puffer-Verlust. Details
+`memory/HANDOVER_v1.0.67.md`.
+
 
 **XL-FIX-066 (v1.0.66):** zuletzt gelistete/beobachtete Master-URL bevorzugt; 196.794 B,
 SHA-256 `343BE5B6…4F88`, 221/221 Tests; auf `review/v1.0.59` gesichert.
@@ -104,6 +103,25 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 `memory/HANDOVER_v1.0.59.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
 
 ## Erledigt
+
+- 2026-12-23: **XL-RELEASE-067 – v1.0.67 auf GitHub und Greasy Fork veröffentlicht.**
+  - **GitHub `main`:** Fast-Forward `85c3ac8` → `bae3819a2738b581a3d5cb72f5855195ac79ab77`,
+    Push erfolgreich; vorher 0 Actions-Workflows/0 Läufe. Tag `v1.0.67` auf denselben
+    Commit gepusht.
+  - **GitHub-Release:** https://github.com/immerzu/xLoader/releases/tag/v1.0.67 ,
+    Titel `v1.0.67 — HLS-Master chronologisch, robuste Downloads, Audiospur-Prüfung`,
+    Asset `xLoader-v1.0.67.user.js`, kein Entwurf/Prerelease. Heruntergeladenes Asset
+    **200.582 B**, SHA-256 `6CAF5E2A…AAA2`; `raw/main` ebenfalls 200.582 B,
+    `6CAF5E2A…AAA2`; lokale Arbeitsdatei und Archiv byteidentisch.
+  - **Greasy Fork:** Nach Main-Push automatisch auf **1.0.67** aktualisiert. Skriptseite
+    zeigt Version 1.0.67, Größe 196 KB; Versionsseite führt `v1.0.67` mit Changelog.
+    Rohdatei 200.558 B, SHA-256 `3842F1F3…3C74`; GF ersetzt nur `@downloadURL`/`@updateURL`.
+    Nach Entfernen dieser Zeilen aus Quell- und GF-Datei: 200.406 B, SHA-256
+    `E60AAE072929D28DD4C13858C350D5AFCFC87451AD3AD5BD13243E76B0C92D12`, identisch.
+  - **Grenzen:** Native Speicherdialoge/Dialogmatrix und Stille-Gegencheck bleiben offen [S].
+  - **Doku:** `README.md`, `memory/FACT.md`, `memory/MEMORY.md`,
+    `memory/HANDOVER_v1.0.67.md`, `memory/JOURNAL.jsonl`, `AGENT_STATUS.md`; Code in
+    `xLoader.user.js`/`src/` unverändert.
 
 - 2026-12-23: **XL-FIX-067 – v1.0.67: HLS-Master streng chronologisch auswählen.**
   - **Reproduktion:** Harness um Resource-Timing-Zeitstempel, `liveOnly` und verspätete
@@ -592,9 +610,9 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Offene Aufgaben
 
-- **v1.0.67 (Review-Branch `review/v1.0.59`, nicht veröffentlicht):** Auf GitHub gesichert; weitere Veröffentlichung/Tag/Release/GF nur auf ausdrücklichen Auftrag. Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen), der native Speicherdialog-Gegencheck sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.67.md`.
-- **v1.0.66 und ältere Zwischenstände (durch v1.0.67 abgelöst):** auf `review/v1.0.59` versioniert; Details in den jeweiligen Handover-Dateien.
-- **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); offen aus dieser Veröffentlichung nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
+- **v1.0.67 ist veröffentlicht** (GitHub `main` `bae3819a2738b581a3d5cb72f5855195ac79ab77`, Tag/Release `v1.0.67`, Greasy Fork 1.0.67). Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen), der native Speicherdialog-Gegencheck sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.67.md`.
+- **v1.0.66 und ältere Zwischenstände (durch v1.0.67 abgelöst):** im Gitverlauf enthalten; Details in den jeweiligen Handover-Dateien.
+- **Vorherige veröffentlichte Version v1.0.58** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58) ist historisch; v1.0.67 löst sie ab.
 - **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
 - **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.
 - **Ursache Tab-Verlust der Vorserie** (alle Tabs `about:blank`, 0-B-Dateien) nicht abschließend belegt; kein Crash-Log. Speicherdruck ist plausibel; mit v1.0.56 einzeln kein Absturz, RAM konstant. Die 0-B-Dateien der Vorserie wurden nicht gewertet/entfernt.
@@ -606,14 +624,33 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 ## Entscheidungen
 
 - **Bei Bedienproblemen anhalten und den Nutzer fragen („Merken!“, Nutzeranweisung 2026-12-23):** Klappt die Bedienung nicht (native Dialoge, Browser, Test-Harness, simulierte Klicks), keine langen Alleingänge; anhalten, Lage kurz schildern, um Hilfe bitten. Physische Klicks des Nutzers sind ein zulässiger, bevorzugter Weg, wenn automatisierte Eingaben keine gültige Benutzergeste erzeugen. [V] Anlass: v1.0.64-Praxistest 2026-12-23 – CDP-Klick löste `Lade Medien` aus, `showSaveFilePicker` warf im Tampermonkey-Kontext aber `AbortError` ohne Dialog (Main World öffnete den Dialog); physischer Klick des Nutzers öffnete den Dialog, Datei `mensch_c01_@M3G3MIKEQ__17_2135230258609590488_1.mp4` (1.009.326 B, H.264+AAC, Decode 0).
-- Veröffentlichter Stand ist v1.0.58 (2026-12-20), Vorgänger v1.0.49; v1.0.44 sowie v1.0.50–v1.0.57 waren lokale Test-/Zwischenstände. Doku-Pflege erhöht keine Version.
+- Veröffentlichter Stand ist **v1.0.67** (2026-12-23, GitHub `main`/Tag/Release, Greasy Fork 1.0.67); vorherige Veröffentlichung war v1.0.58. v1.0.50–v1.0.57 und v1.0.59–v1.0.66 waren Zwischenstände. Doku-Pflege erhöht keine Version.
 - `memory/MEMORY.md` ist der Projekt-Index; keine zusätzliche `memory/README.md` angelegt.
 - Löschungen nur nach ausdrücklicher Freigabe; erteilte Freigabe am 2026-11-22 vollständig umgesetzt.
 - v1.0.58 übernimmt die zwei Nachprüfungs-Fixes unverändert unter neuer Patchversion; das alte Archiv `xLoader-v1.0.57.user.js` bleibt als historischer Stand erhalten.
 
 ## Nächster konkreter Schritt
 
-v1.0.67 ist auf `review/v1.0.59` gesichert; veröffentlicht bleibt v1.0.58. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+v1.0.67 ist auf GitHub (`main`, Tag/Release `v1.0.67`) und Greasy Fork veröffentlicht. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+
+## Belege — XL-RELEASE-067 (v1.0.67, 2026-12-23)
+
+- **GitHub `main`:** `bae3819a2738b581a3d5cb72f5855195ac79ab77` = `origin/main`
+  (Fast-Forward von `85c3ac8`, 13 Commits); Tag `v1.0.67` = derselbe Commit;
+  `gh release view v1.0.67`: `isDraft=false`, `isPrerelease=false`,
+  https://github.com/immerzu/xLoader/releases/tag/v1.0.67 . [V]
+- **Dateien:** Release-Asset `xLoader-v1.0.67.user.js` heruntergeladen 200.582 B,
+  SHA-256 `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`;
+  `raw/main` heruntergeladen 200.582 B, gleicher SHA-256; lokale Arbeitsdatei nach
+  LF-Restaurierung und `Ausgabe/xLoader-v1.0.67.user.js` gleich. [V]
+- **Greasy Fork:** Skriptseite zeigt Version 1.0.67 (196 KB), Versionsseite enthält
+  `v1.0.67: HLS-Master chronologisch auswaehlen`; GF-Rohdatei 200.558 B
+  (`3842F1F3…3C74`), nur `@downloadURL`/`@updateURL` durch GF-URLs ersetzt; ohne diese
+  Zeilen GF = Quelltext (200.406 B, SHA-256 `E60AAE07…2D12`). [V]
+- **Actions:** 0 Workflows im Repo, `gh run list` leer; kein CI-/Actions-Lauf. [V]
+- **Teststand:** 225/225 bestätigt (Agent A) und lokal; Code gegenüber `bae3819` unverändert. [V]
+- **Offene Grenzen:** native Speicherdialogmatrix, nativer Dialog-Gegencheck und
+  Stille-Gegencheck [S]. Haupt-Doku-Commit nach Release ändert nur Doku.
 
 ## Belege — v1.0.67 (2026-12-23)
 

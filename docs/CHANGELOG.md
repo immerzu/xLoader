@@ -6,6 +6,7 @@
 - Verspätet zugestellte ältere Beobachtungen überschreiben weder einen neueren Cache-Eintrag noch eine neuere Live-URL. Der Cache verliert seine Funktion nach Leerung des Live-Puffers nicht.
 - Tests: `tests/hls-sources.test.cjs` um vier Chronologie-Regressionen erweitert (neuere Live-URL gegen älteren Cache, verspätete ältere Beobachtung gegen neuere Live-URL, verspätete ältere Beobachtung gegen neueren Cache, gleicher `startTime` mit späterem `responseEnd`); hls-sources 11→15, gesamt **225/225** in 13 Dateien. Drei der neuen Tests waren gegen v1.0.66 rot.
 - Build: 200.582 Bytes, 3.964 Zeilen, SHA-256 `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.67.user.js`. Nachweise: `memory/HANDOVER_v1.0.67.md`.
+- Veröffentlicht am 2026-12-23 auf GitHub (`main` Commit `bae3819a2738b581a3d5cb72f5855195ac79ab77`, Tag/Release `v1.0.67`, https://github.com/immerzu/xLoader/releases/tag/v1.0.67) und Greasy Fork 1.0.67. Release-Asset und `raw/main` byteidentisch mit dem Build; GF-Rohdatei ersetzt nur `@downloadURL`/`@updateURL`, nach Entfernen dieser Zeilen byteidentisch.
 
 ## v1.0.66 — erneuerte HLS-Master-URLs zuverlässig auswählen
 
