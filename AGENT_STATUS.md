@@ -15,7 +15,11 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-003 — R-A6 behoben (Review-Build 1.0.70, nicht veröffentlicht); M7-Wiederholung/M8 offen.**
+**Projektpflege und Synchronisierung (23.12.2026, abgeschlossen):** Branch `review/robustness-v1.0.68` per Fast-Forward auf Agent-A-Review `67f5db538a782c25d13dd67c6f34786f2263b5c9` synchronisiert; keine Codeänderung. README (Entwicklungsstand v1.0.70 vs. veröffentlicht v1.0.67, 268/268, Versions-/Testlisten), `docs/ARCHITECTURE.md`, `memory/FACT.md`, `memory/MEMORY.md`, Checklisten-Journal und Handoff Sitzung 011 aktualisiert. Bestand geprüft: keine `.playwright-mcp/`, `_tmp_*`, `node_modules` oder Testresultate im Projekt; `Ausgabe/` mit 2.447.501 B (6 Archive v1.0.65–v1.0.70 + kompakte historische Nachweise inkl. eines bewusst erhaltenen 1-MB-Nativklick-Belegs v1.0.64) unter dem 10-MiB-Rahmen; `xcodex-costs.user.js` bytegleich untracked (SHA-256 `E391BBEBBFD92EAA0C35A135E144AA7173F36E874A94DC0788655BB848E63F62`). Build/Tests: 16 Module, 215.799 B, 4.266 Zeilen, `--check`/Syntax OK, **268/268** in 17 Dateien. Lokaler Doku-Commit; **kein Push** (keine ausdrückliche Push-Freigabe in diesem Auftrag). Offen [S]: C06.5 native Dialogmatrix/Stille/tiefere Realbrowser-Reihe; C07.2/C07.4/M8; Nutzerentscheidung.
+
+## Vorheriger Auftrag
+
+**XL-ROBUST-003 — R-A6 behoben (Review-Build 1.0.70, nicht veröffentlicht); Agent-A-Review `67f5db5` bestätigt.**
 Ausgangscommit `7fedc392…`. Neuer Korpus `tests/robustness-003.test.cjs` (8 Fälle):
 Baseline 1.0.69 **5 rot / 3 Kontrollen grün**, Kandidat **8/8**; Gesamt **268/268**
 in 17 Dateien. Kanonischer Tweet-Besitzer (`resolveTweetContainer`/`queryTweetContainers`):
@@ -27,7 +31,7 @@ Version **1.0.70**; Build 16 Module/**215.799 B/4.266 Zeilen**, SHA-256
 Detail-Foto 176.242 B SHA `4C50A845…4C32D` gespeichert. Doku
 `docs/ROBUSTNESS_003_R-A6.md`, `memory/HANDOVER_v1.0.70.md`. Offen [S]: C06.5
 (Stille-Browser-Gegencheck, native Speicherdialogmatrix, tiefere Realbrowser-Reihe);
-M7-Wiederholung/M8. `main` unverändert `96879f5…`; `xcodex-costs.user.js` untracked.
+M7-Nutzerentscheidung/M8. `main` unverändert `96879f5…`; `xcodex-costs.user.js` untracked.
 Details M1–M6/A5 in den `ROBUSTNESS_*`-Dokumenten und `handoff.md`.
 
 ## Frühere Aufträge

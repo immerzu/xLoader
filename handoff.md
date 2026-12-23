@@ -371,3 +371,21 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 **Offene Fragen:** Akzeptiert der Nutzer die dokumentierten Prüflücken oder sollen die fehlenden Prüfungen mit erforderlichem Zugriff nachgeholt werden?
 
 **Nachweise:** https://github.com/immerzu/xLoader/compare/7fedc392a934e7709c55ac2c5b681f9fe0f1ea71...1370be235e7ffc89b5f79ef2e6e025463407de17
+
+## Sitzung 011 – 23.12.2026 – Projektpflege
+
+**Gelernt:** Remote-Branch war um Agent-A-Review `67f5db538a782c25d13dd67c6f34786f2263b5c9` voraus; per Fast-Forward von `1370be2` synchronisiert. `main`/`origin/main` unverändert `96879f5740bc445f1c64f681018246270cb9be80`; Agent-A-Review bestätigt R-A6/C07.1/C07.3 (R-A1–R-A6-Korpora, 268/268, Build 215.799 B/4.266 Zeilen, SHA-256 `8D2D26E4D99ECB25B163C5DA44ED133165F27853CDA5FA3CD05354D83E22A6B0`). Keine Codeänderung in dieser Pflege.
+
+**Bestand/Bereinigung:** Projektwurzel ohne `.playwright-mcp/`, `_tmp_*`, `node_modules`, `test-results/` oder `playwright-report/`; `.gitignore` deckt übliche Toolartefakte ab. `Ausgabe/` (gitignored) enthält 6 reguläre Archive v1.0.65–v1.0.70 und 4 kompakte historische Nachweisordner/Dateien mit zusammen 2.447.501 B (unter 10-MiB-Rahmen); der 1.009.326-B-Altbeleg `dl-test-v1.0.64/native-chrome/mensch_c01_...mp4` bleibt gemäß `memory/CLEANUP_2026-12-23.md` als historischer Nativklick-Nachweis erhalten. Keine Löschung in `Ausgabe/` wegen fehlender Einzelfreigabe für endgültige Löschungen; keine Waisen/Duplikate im Arbeitsbaum. `xcodex-costs.user.js` blieb bytegleich untracked (SHA-256 `E391BBEBBFD92EAA0C35A135E144AA7173F36E874A94DC0788655BB848E63F62`).
+
+**Doku-Abgleich:** README trilingual um Entwicklungsstand v1.0.70 (nicht veröffentlicht) vs. veröffentlichte v1.0.67, Versionshistorie v1.0.68–70, Testliste/268/268 und präzisierte `Ausgabe/`-Beschreibung ergänzt; `docs/ARCHITECTURE.md` auf Review v1.0.70/Module/268 Tests/robustheitspfade aktualisiert; `memory/FACT.md` Stand/Kerndaten/Arbeitsbaum aktualisiert; `memory/MEMORY.md` um v1.0.68 ergänzt und v1.0.70-Status präzisiert; Checklisten-Journal und AGENT_STATUS fortgeschrieben. `description.md` bleibt versionsneutral; `ru-board_xloader_post.md` bleibt als historischer Entwurf gekennzeichnet.
+
+**Prüfung:** `node build.mjs --check` OK (16 Module, 215.799 B, 4.266 Zeilen), `node --check xLoader.user.js` Exit 0, Gesamtsuite 17 Testdateien **268/268** bestanden (Node.js v26.12.1), `git diff --check` sauber. `xLoader.user.js` und `Ausgabe/xLoader-v1.0.70.user.js` SHA-256 identisch.
+
+**Entscheidungen:** Ein lokaler Doku-Commit; **kein Push**, da der Auftrag Push nur mit ausdrücklicher Freigabe erlaubt. Keine Änderungen an Code, Version, Archiven, `.git`-Historie, Browserprofilen oder Fremddatei. Offene [S]-Prüflücken (native Speicherdialogmatrix, Stille-Browser-Gegencheck, tiefere Realbrowser-Reihe) und M7-Nutzerentscheidung/M8 bleiben unverändert offen.
+
+**Nächste Schritte:** Bei ausdrücklicher Freigabe Projektpflege-Commit pushen bzw. Veröffentlichung M8 separat vorbereiten; sonst keine weitere Reparaturserie ohne belegten Bedarf.
+
+**Offene Fragen:** Push-Freigabe für diesen Doku-Commit; Nutzerentscheidung zu [S]-Abweichungen und M8.
+
+**Nachweise:** `git log -1` (lokaler Projektpflege-Commit), `git status -sb` (nur `xcodex-costs.user.js` untracked), `node build.mjs --check`, Gesamtsuite 268/268, `docs/ARCHITECTURE.md`, `README.md`, `memory/FACT.md`.

@@ -77,3 +77,4 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - 23.12.2026: Initial erstellt. C00.5 nach unabhängiger GitHub-Prüfung geschlossen. Keine Codearbeit begonnen.
 
 - 23.12.2026: Agent A schließt gezielte M7-Codeprüfung für 1.0.70; R-A6 unabhängig rot/grün bestätigt. C06.5/C07.2/C07.4 und M8 offen, Nutzerentscheidung erforderlich.
+- 23.12.2026: Projektpflege – Branch auf Agent-A-Review `67f5db5` synchronisiert; README/ARCHITEKTUR/FACT/Status/Handoff an Review-Kandidat 1.0.70 und veröffentlichte v1.0.67 angepasst; Build/Tests unverändert grün (268/268), lokaler Doku-Commit, kein Push.
