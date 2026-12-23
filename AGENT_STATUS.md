@@ -16,24 +16,31 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-**XL-FIX-066 — Auswahl aktueller HLS-Quellen korrigieren (abgeschlossen):**
-Bei mehreren Master-Playlists derselben Media-ID lieferte v1.0.65 die erste/alte
-Live-Puffer-URL, obwohl der Beobachtungs-Cache die neuere enthielt. Regressionstest gegen
-v1.0.65 rot reproduziert. **Fix v1.0.66:** Live-Scan behält die zuletzt gelistete
-Master-URL; der zuletzt beobachtete Master aus dem `PerformanceObserver`-Cache gewinnt
-auch gegen ältere Live-Einträge. v1.0.65-Funktion (Puffer-Verlust) bleibt erhalten.
-**196.794 B, 3.893 Zeilen, SHA-256
-`343BE5B676F83886D4D149B8E7DE0A0F13CFE400AF4B772E2A2638CAD32B4F88`, 221/221 Tests**
-in 13 Dateien (hls-sources 8→11); v1.0.66 im Playwright-Profil/Tampermonkey aktiv
-(Startlog + Dashboard). Praxis: `DrLuetke` mit alter ungültiger + neuer gültiger
-Master-URL im Puffer → neue URL gewählt, 2.127.397 B, Decode 0; `sch79258` nach
-`clearResourceTimings()` bei laufendem Video → 105.675.012 B, Decode 0; Hashes
-byteidentisch mit den Referenzen. **Playwright-Fallbackpfad**, kein nativer
-Speicherdialog [S]. Details: `memory/HANDOVER_v1.0.66.md`. Offen bleiben native
-Dialogmatrix, nativer Dialog-Gegencheck und Browser-Gegencheck der Stille-Erkennung.
+**XL-FIX-067 — HLS-Master streng chronologisch auswählen (abgeschlossen):**
+v1.0.66 ließ den Observer-Cache immer gewinnen; enthielt der Live-Puffer bereits eine
+neuere Master-URL, während der Cache noch die ältere hielt, wurde fälschlich die alte
+Cache-URL gewählt. Drei neue Chronologie-Tests gegen v1.0.66 rot reproduziert.
+**Fix v1.0.67:** Master-Kandidaten tragen Resource-Timing-Zeitstempel (`startTime`,
+`responseEnd` als Tiebreaker) und eine stabile Entdeckungsreihenfolge als Fallback ohne
+Zeitstempel; die tatsächlich neuere Ressource gewinnt unabhängig von der Quelle.
+Verspätete ältere Beobachtungen downgraden weder Cache noch Live-URL; Puffer-Verlust-
+Schutz bleibt erhalten. **200.582 B, 3.964 Zeilen, SHA-256
+`6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`, 225/225 Tests**
+in 13 Dateien (hls-sources 11→15); v1.0.67 im Playwright-Profil/Tampermonkey aktiv
+(Startlog + Dashboard). Praxis: `DrLuetke` mit alten 404-Master-Einträgen vor der neuen
+gültigen Master-URL (Live-Puffer-Zeitstempel 9430 ms vs. 21632 ms) → neue URL gewählt,
+2.127.397 B; `sch79258` nach `clearResourceTimings()` bei laufendem Video → 105.675.012 B;
+beide H.264+AAC, Decode 0, Hashes identisch mit Referenzen. **Playwright-Fallbackpfad**,
+kein nativer Speicherdialog [S]. Details: `memory/HANDOVER_v1.0.67.md`. Offen bleiben
+native Dialogmatrix, nativer Dialog-Gegencheck und Browser-Gegencheck der Stille-Erkennung.
 `xcodex-costs.user.js` bleibt projektfremd/unversioniert.
 
 ## Frühere Aufträge
+
+**XL-FIX-066 (v1.0.66):** zuletzt gelistete/beobachtete Master-URL bevorzugt; 196.794 B,
+SHA-256 `343BE5B6…4F88`, 221/221 Tests; auf `review/v1.0.59` gesichert.
+Details `memory/HANDOVER_v1.0.66.md`.
+
 
 **XL-FIX-065 (v1.0.65):** Persistenter `PerformanceObserver` für HLS-Quellen (max. 240 IDs),
 196.634 B, SHA-256 `AAFCD1D1…101D`, 218/218 Tests; auf `review/v1.0.59` gesichert.
@@ -97,6 +104,38 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 `memory/HANDOVER_v1.0.59.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
 
 ## Erledigt
+
+- 2026-12-23: **XL-FIX-067 – v1.0.67: HLS-Master streng chronologisch auswählen.**
+  - **Reproduktion:** Harness um Resource-Timing-Zeitstempel, `liveOnly` und verspätete
+    Beobachtungen erweitert. Gegen v1.0.66 rot: (1) neuere Live-URL gegen älteren
+    Observer-Cache → alte Cache-URL gewählt; (2) verspätete ältere Beobachtung gegen
+    neuere Live-URL → alte URL gewählt; (3) verspätete ältere Beobachtung überschrieb
+    neueren Cache. Der `responseEnd`-Tiebreaker-Test war grün.
+  - **Ursache:** v1.0.66 überschrieb beim Merge den Live-Master pauschal mit
+    `seen.master` und aktualisierte den Cache unabhängig von der zeitlichen Reihenfolge.
+  - **Fix in `src/13-media-resolver.js`:** `hlsMasterCandidate` führt `startTime`,
+    `responseEnd` und stabile Entdeckungsreihenfolge (`hlsMasterOrderFor`, begrenzt auf
+    1000 Schlüssel); `isNewerHlsMasterCandidate` vergleicht zuerst `startTime`, dann
+    `responseEnd`, dann Sequenz/Fallback. Live-Scan, Cache-Update und Merge verwenden
+    denselben Vergleich; ältere verspätete Beobachtungen werden ignoriert.
+  - **Build/Tests:** `node build.mjs --check` OK (16 Module, **200.582 B, 3.964 Zeilen**),
+    `node --check` OK, 13 Dateien **225/225** bestanden, 0 Fehler; hls-sources 15
+    (+4 Regressionen). SHA-256
+    `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`;
+    `Ausgabe/xLoader-v1.0.67.user.js` identisch.
+  - **Playwright-Praxis v1.0.67:** Tampermonkey-Dashboard `1.0.67`, Startlog `xLoader
+    v1.0.67 aktiv`. `DrLuetke`: alte ungültige 404-Master-Requests (`startTime` 9430 ms)
+    vor neuer gültiger Master-URL (`startTime` 21632 ms) im Live-Puffer; Download wählte
+    die neue URL, `Gespeichert`, Datei 2.127.397 B, SHA-256 `EB39E848…8787E`, H.264
+    576×1024 + AAC, 30,933 s, Decode 0. `sch79258`: laufendes Video, danach
+    `clearResourceTimings()` (0 Video-Einträge) → `Gespeichert`, 105.675.012 B, SHA-256
+    `18C38510…647C`, H.264 1920×1080 + AAC, 479,419 s, Decode 0. **Playwright-
+    Downloadfallback**, kein nativer Speicherdialog [S].
+  - **Git/Doku:** `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `README.md`,
+    `memory/HANDOVER_v1.0.67.md`, `memory/FACT.md`, `memory/MEMORY.md`,
+    `memory/JOURNAL.jsonl`; Commit/Push auf `review/v1.0.59` (kein main/Tag/Release/GF).
+    Browser bleibt mit einem Tab auf `sch79258` offen; Yandex und `E:\Downloads\!rar`
+    unangetastet.
 
 - 2026-12-23: **XL-FIX-066 – v1.0.66: erneuerte HLS-Master-URLs zuverlässig auswählen.**
   - **Reproduktion:** Neuer Harness-Test in `tests/hls-sources.test.cjs` gegen v1.0.65 rot:
@@ -553,8 +592,8 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Offene Aufgaben
 
-- **v1.0.66 (Review-Branch `review/v1.0.59`, nicht veröffentlicht):** Auf GitHub gesichert; weitere Veröffentlichung/Tag/Release/GF nur auf ausdrücklichen Auftrag. Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen), der native Speicherdialog-Gegencheck sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.66.md`.
-- **v1.0.65 und ältere Zwischenstände (durch v1.0.66 abgelöst):** auf `review/v1.0.59` versioniert; Details in den jeweiligen Handover-Dateien.
+- **v1.0.67 (Review-Branch `review/v1.0.59`, nicht veröffentlicht):** Auf GitHub gesichert; weitere Veröffentlichung/Tag/Release/GF nur auf ausdrücklichen Auftrag. Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen), der native Speicherdialog-Gegencheck sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.67.md`.
+- **v1.0.66 und ältere Zwischenstände (durch v1.0.67 abgelöst):** auf `review/v1.0.59` versioniert; Details in den jeweiligen Handover-Dateien.
 - **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); offen aus dieser Veröffentlichung nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
 - **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
 - **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.
@@ -574,7 +613,34 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Nächster konkreter Schritt
 
-v1.0.66 ist auf `review/v1.0.59` gesichert; veröffentlicht bleibt v1.0.58. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+v1.0.67 ist auf `review/v1.0.59` gesichert; veröffentlicht bleibt v1.0.58. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+
+## Belege — v1.0.67 (2026-12-23)
+
+- **Build:** `node build.mjs --check` OK (16 Module, 200.582 B, 3.964 Zeilen);
+  `node --check xLoader.user.js` OK; SHA-256
+  `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`;
+  `xLoader.user.js` = `Ausgabe/xLoader-v1.0.67.user.js`. [V]
+- **Tests:** 13 Testdateien einzeln, **225/225 bestanden, 0 Fehler** (Node.js v26.12.1,
+  2026-12-23): action-bar 11, build 2, button-click 7, dom-media 12, download-flow 49,
+  fixes 46, hardening 23, hls-fallback 13, hls-fragment 5, hls-sources 15, progress-badge 4,
+  progressive-media 19, watchdog 19. Neue Chronologie-Regressionen in
+  `tests/hls-sources.test.cjs`; drei waren gegen v1.0.66 rot. [V]
+- **Playwright-Profil:** Tampermonkey-Dashboard `xLoader 1.0.67`, 200 KB; Startlog
+  `xLoader v1.0.67 aktiv — überwache article …`. [V]
+- **Praxis erneuerter Master (`DrLuetke`, Playwright-Fallbackpfad):** Im Live-Puffer lagen
+  alter 404-Master (`startTime` 9430,2 ms) und danach neue gültige Master-URL
+  (`startTime` 21632,7 ms). Download -> `Gespeichert`, Datei 2.127.397 B, SHA-256
+  `EB39E848177502CD8DC8207738FD25EF4E946403C17842B1842DC670D8D8787E`, H.264 576×1024
+  + AAC, 30,933 s, ffmpeg-Dekodierung Exit 0. [V]
+- **Praxis Puffer-Verlust (`sch79258`):** Video lief (~2,94 s), danach
+  `performance.clearResourceTimings()` (0 Video-Einträge), Download -> `Gespeichert`,
+  Datei 105.675.012 B, SHA-256
+  `18C385108B8B4A4619DEF6A9157F94860EFD8A791E1C2B60FDE0E0AB3050647C`, H.264 1920×1080
+  + AAC, 479,419 s, ffmpeg-Dekodierung Exit 0. [V]
+- **Grenze:** Beide Praxisdownloads liefen über den Playwright-Downloadfallback
+  (File-Chooser abgefangen, OPFS/GM_download → Playwright-Artefakt); kein nativer
+  Speicherdialog. Native Dialogmatrix bleibt [S]. [V]
 
 ## Belege — v1.0.66 (2026-12-23)
 

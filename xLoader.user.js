@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.66
+// @version      1.0.67
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,14 +29,16 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.66 — erneuerte HLS-Master-URLs zuverlaessig bevorzugen
- *  - Liegen im Resource-Timing-Puffer mehrere Master-Playlists derselben
- *    Media-ID, gewinnt die spaeter geladene (zuletzt beobachtete) URL statt
- *    der ersten. Der PerformanceObserver-Cache fuehrt ebenfalls die zuletzt
- *    beobachtete Master-URL und bleibt nach Puffer-Verlust als Rueckfall.
- *  - Die v1.0.65-Funktion (HLS-Quellen ueberleben Puffer-Verlust) bleibt
- *    unveraendert erhalten; keine Aenderung an Picker/UI/Downloadpfaden.
- *  - Build aus src/ (16 Module) via build.mjs; Changelog: docs/CHANGELOG.md.
+ * xLoader v1.0.67 — HLS-Master streng chronologisch auswaehlen
+ *  - Live-Puffer und PerformanceObserver-Cache fuehren fuer Master-URLs
+ *    Resource-Timing-Zeitstempel (startTime, responseEnd als Tiebreaker) mit.
+ *    Die tatsaechlich neuere Ressource gewinnt - unabhaengig davon, ob sie
+ *    aus dem Live-Puffer oder dem asynchron aktualisierten Cache stammt.
+ *  - Verspaetet zugestellte aeltere Beobachtungen downgraden weder den Cache
+ *    noch eine bereits neuere Live-URL. Ohne Zeitstempel (Testumgebung) dient
+ *    eine stabile Entdeckungsreihenfolge als Rueckfall.
+ *  - Puffer-Verlust-Schutz aus v1.0.65 bleibt erhalten; Picker, Audio und UI
+ *    unveraendert. Build aus src/ (16 Module) via build.mjs.
  */
 (function () {
     'use strict';
@@ -2749,12 +2751,68 @@
             return hlsUrl(url) && /\/pl\/mp4a\/[^\/]+\/[^\/]+\.m3u8$/i.test(new URL(url).pathname);
         } catch (e) { return false; }
     }
+    var hlsObservedById = Object.create(null);
+    var hlsObservedOrder = [];
+    var hlsResourceObserver = null;
+    var HLS_OBSERVED_LIMIT = 240;
+    var hlsMasterOrderByKey = Object.create(null);
+    var hlsMasterOrderQueue = [];
+    var hlsMasterOrderSeq = 0;
+    var HLS_MASTER_ORDER_LIMIT = 1000;
+
+    function hlsMasterEntryKey(entry, url) {
+        var start = entry && typeof entry.startTime === 'number' && isFinite(entry.startTime) ? entry.startTime : '';
+        var end = entry && typeof entry.responseEnd === 'number' && isFinite(entry.responseEnd) ? entry.responseEnd : '';
+        return url + '|' + start + '|' + end;
+    }
+
+    function hlsMasterOrderFor(entry, url) {
+        var key = hlsMasterEntryKey(entry, url);
+        var known = hlsMasterOrderByKey[key];
+        if (known) return known;
+        var seq = ++hlsMasterOrderSeq;
+        hlsMasterOrderByKey[key] = seq;
+        hlsMasterOrderQueue.push(key);
+        while (hlsMasterOrderQueue.length > HLS_MASTER_ORDER_LIMIT) {
+            var oldestKey = hlsMasterOrderQueue.shift();
+            if (oldestKey) delete hlsMasterOrderByKey[oldestKey];
+        }
+        return seq;
+    }
+
+    function hlsMasterCandidate(entryOrUrl, fallbackUrl) {
+        var entry = (typeof entryOrUrl === 'string') ? { name: entryOrUrl } : entryOrUrl;
+        var url = (entry && typeof entry.name === 'string' && entry.name) || fallbackUrl || '';
+        if (!url) return null;
+        var start = entry && typeof entry.startTime === 'number' && isFinite(entry.startTime) ? entry.startTime : null;
+        var end = entry && typeof entry.responseEnd === 'number' && isFinite(entry.responseEnd) ? entry.responseEnd : null;
+        return { url: url, startTime: start, responseEnd: end, seq: hlsMasterOrderFor(entry, url) };
+    }
+
+    function isNewerHlsMasterCandidate(candidate, current) {
+        if (!candidate || !candidate.url) return false;
+        if (!current || !current.url) return true;
+        if (typeof candidate.startTime === 'number' && typeof current.startTime === 'number') {
+            if (candidate.startTime !== current.startTime) return candidate.startTime > current.startTime;
+            if (typeof candidate.responseEnd === 'number' && typeof current.responseEnd === 'number' &&
+                candidate.responseEnd !== current.responseEnd) {
+                return candidate.responseEnd > current.responseEnd;
+            }
+            return candidate.seq > current.seq;
+        }
+        // Test-/Umgebungsfall ohne Resource-Timing-Zeitstempel: stabile
+        // Entdeckungsreihenfolge dient nur als Rueckfall, nie gegen Zeitstempel.
+        return candidate.seq > current.seq;
+    }
+
     function collectVideoSourcesMap() {
         var map = {};
+        var liveMasters = Object.create(null);
         if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
             var entries = performance.getEntriesByType('resource');
             for (var i = 0; i < entries.length; i++) {
-                var u = entries[i] && entries[i].name;
+                var entry = entries[i];
+                var u = entry && entry.name;
                 if (!u) continue;
                 var id = mediaIdOf(u);
                 if (!id) continue;
@@ -2762,9 +2820,14 @@
                 if (!slot.progressive && isProgressiveVideoUrl(u)) { slot.progressive = u; continue; }
                 if (!hlsUrl(u)) continue;
                 if (hlsMasterPlaylistUrl(u)) {
-                    // Mehrere Master-URLs derselben Media-ID sind chronologisch
-                    // geordnet: die spaetere ist die erneuerte Quelle.
-                    slot.master = u;
+                    // Mehrere Master-URLs derselben Media-ID werden nach ihrer
+                    // tatsaechlichen Ladezeit (startTime/responseEnd) verglichen,
+                    // nicht nach ihrer Position allein.
+                    var liveCandidate = hlsMasterCandidate(entry, u);
+                    if (isNewerHlsMasterCandidate(liveCandidate, liveMasters[id])) {
+                        liveMasters[id] = liveCandidate;
+                        slot.master = liveCandidate.url;
+                    }
                 } else if (hlsAudioPlaylistUrl(u)) { if (!slot.audio) slot.audio = u; }
                 else if (hlsVideoVariantUrl(u)) { if (!slot.variant) slot.variant = u; }
             }
@@ -2780,9 +2843,13 @@
                 if (!seen) continue;
                 var target = map[observedId] || (map[observedId] = { progressive: null, master: null, variant: null, audio: null });
                 if (!target.progressive && seen.progressive) target.progressive = seen.progressive;
-                // Der Beobachtungs-Cache fuehrt die zuletzt gesehene Master-URL
-                // und gewinnt daher auch gegen aeltere Live-Puffer-Eintraege.
-                if (seen.master) target.master = seen.master;
+                // Live-Puffer und Observer-Cache sind asynchron. Nur der nach
+                // Zeitstempel tatsaechlich neuere Master darf den anderen
+                // verdraengen; eine verspaetet zugestellte alte Beobachtung
+                // darf eine neuere Live-URL nicht ueberschreiben.
+                if (seen.masterCandidate && isNewerHlsMasterCandidate(seen.masterCandidate, liveMasters[observedId])) {
+                    target.master = seen.masterCandidate.url;
+                }
                 if (!target.variant && seen.variant) target.variant = seen.variant;
                 if (!target.audio && seen.audio) target.audio = seen.audio;
             }
@@ -2808,12 +2875,10 @@
         var slot = (mediaId && map[mediaId]) || null;
         return slot || { progressive: null, master: null, variant: null, audio: null };
     }
-    var hlsObservedById = Object.create(null);
-    var hlsObservedOrder = [];
-    var hlsResourceObserver = null;
-    var HLS_OBSERVED_LIMIT = 240;
 
-    function rememberObservedHlsUrl(url) {
+    function rememberObservedHlsUrl(entryOrUrl) {
+        var entry = (typeof entryOrUrl === 'string') ? { name: entryOrUrl } : entryOrUrl;
+        var url = entry && entry.name;
         if (typeof url !== 'string' || !url) return;
         var id = mediaIdOf(url);
         if (!id) return;
@@ -2822,7 +2887,7 @@
         if (!progressive && !playlist) return;
         var slot = hlsObservedById[id];
         if (!slot) {
-            slot = hlsObservedById[id] = { progressive: null, master: null, variant: null, audio: null };
+            slot = hlsObservedById[id] = { progressive: null, master: null, masterCandidate: null, variant: null, audio: null };
             hlsObservedOrder.push(id);
             while (hlsObservedOrder.length > HLS_OBSERVED_LIMIT) {
                 var oldest = hlsObservedOrder.shift();
@@ -2830,10 +2895,16 @@
             }
         }
         if (progressive) { if (!slot.progressive) slot.progressive = url; return; }
-        // Master-URLs tragen zeitlich begrenzte Tokens; die zuletzt beobachtete
-        // URL ist daher die beste Rueckfallebene nach einem Puffer-Verlust.
-        if (hlsMasterPlaylistUrl(url)) { slot.master = url; }
-        else if (hlsAudioPlaylistUrl(url)) { if (!slot.audio) slot.audio = url; }
+        // Master-URLs tragen zeitlich begrenzte Tokens. Nur eine tatsaechlich
+        // spaetere Ressource ersetzt den bisherigen Master; eine verspaetet
+        // eintreffende aeltere Beobachtung wird ignoriert.
+        if (hlsMasterPlaylistUrl(url)) {
+            var candidate = hlsMasterCandidate(entry, url);
+            if (!slot.masterCandidate || isNewerHlsMasterCandidate(candidate, slot.masterCandidate)) {
+                slot.masterCandidate = candidate;
+                slot.master = candidate.url;
+            }
+        } else if (hlsAudioPlaylistUrl(url)) { if (!slot.audio) slot.audio = url; }
         else if (hlsVideoVariantUrl(url)) { if (!slot.variant) slot.variant = url; }
     }
 
@@ -2846,7 +2917,7 @@
             hlsResourceObserver = new Observer(function (list) {
                 var items = list && typeof list.getEntries === 'function' ? list.getEntries() : [];
                 for (var i = 0; i < items.length; i++) {
-                    if (items[i] && items[i].name) rememberObservedHlsUrl(items[i].name);
+                    if (items[i] && items[i].name) rememberObservedHlsUrl(items[i]);
                 }
             });
             try { hlsResourceObserver.observe({ type: 'resource', buffered: true }); }
@@ -3882,7 +3953,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.66 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.67 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {
