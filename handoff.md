@@ -22,15 +22,14 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 - Offene native Chrome-/Yandex-Dialogmatrix und praktischer Stille-Gegencheck sind Alt-Prüflücken, nicht neue Fehler.
 
 ### Aktueller Stand
-- Planung M0: drei Dokumente erstellt; keine Änderungen an src, Tests, Build oder Versionsnummer. Remote-Check wird unmittelbar nach Planungscommit ausgeführt; Ergebnis im Agent-A-Abschlussbericht.
+- Planung M0 abgeschlossen: drei Dokumente erstellt; keine Änderungen an src, Tests, Build oder Versionsnummer. Remote-Planungscommit 6c66a597ce285d1f519ccdcb0925d84fbb0dc47c verifiziert; drei Dateien bytegleich zurückgelesen, Main-HEAD unverändert.
 - Basiscommit und Produktversion siehe Plan. Alle Implementierungs- und Testmeilensteine offen.
 - Lokaler Arbeitsbaum von Agent B nicht geprüft; projektfremde Dateien nicht anfassen.
 
 ### Nächste konkrete Schritte
-1. C00.5 Remote-Planungscommit und unverändertes Main verifizieren; Nachweis in Checkliste übernehmen.
-2. Agent A erstellt Auftrag M1: vollständige Abhängigkeitsmatrix, Baseline-Build/Tests und Messprotokoll; keine vorzeitige Implementierung.
-3. Agent B dokumentiert M1, pusht auf Review-Branch und berichtet mit Commit/Diff; Agent A prüft und konkretisiert M2/M3.
-4. Native Praxis-/Nutzerprüfungen rechtzeitig abstimmen, sobald M6 sie benötigt.
+1. Agent A erstellt Auftrag M1: vollständige Abhängigkeitsmatrix, Baseline-Build/Tests und Messprotokoll; keine vorzeitige Implementierung.
+2. Agent B dokumentiert M1, pusht auf Review-Branch und berichtet mit Commit/Diff; Agent A prüft und konkretisiert M2/M3.
+3. Native Praxis-/Nutzerprüfungen rechtzeitig abstimmen, sobald M6 sie benötigt.
 
 ### Offene Fragen
 - Welche konkreten Mutationstestfälle liefern gegen v1.0.67 reproduzierbare Fehlschläge und welchen Anteil behebt der Kandidat?
@@ -42,6 +41,7 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 - Ausgangscommit: https://github.com/immerzu/xLoader/commit/96879f5740bc445f1c64f681018246270cb9be80
 - Vorprüfung: https://github.com/immerzu/xLoader/blob/96879f5740bc445f1c64f681018246270cb9be80/docs/ARCHITECTURE.md
 - Produkt: https://github.com/immerzu/xLoader/releases/tag/v1.0.67
+- Verifizierter Planungscommit: https://github.com/immerzu/xLoader/commit/6c66a597ce285d1f519ccdcb0925d84fbb0dc47c
 - Review-Branch nach Planung: https://github.com/immerzu/xLoader/tree/review/robustness-v1.0.68
 
 ---

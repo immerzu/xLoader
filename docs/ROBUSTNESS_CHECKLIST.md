@@ -9,7 +9,7 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C00.2 Relevante Architektur und Abhängigkeiten vorgeprüft; bestehende Fallbacks berücksichtigt.
 - [x] C00.3 Ziel, Scope, Risiken, Annahmen, Abnahme und Meilensteine dokumentiert (ROBUSTNESS_PLAN.md).
 - [x] C00.4 Checkliste und initiale Sitzungsübergabe erstellt.
-- [ ] C00.5 Planungscommit/Review-Branch remote verifizieren und Main unverändert bestätigen; Agent A dokumentiert Nachweis im Abschlussbericht.
+- [x] C00.5 Planungscommit/Review-Branch remote verifiziert: 6c66a597ce285d1f519ccdcb0925d84fbb0dc47c; Main unverändert; alle drei Dateien bytegleich zurückgelesen.
 
 ## M1 – Befund und Baseline
 - [ ] C01.1 Projektregeln, Memory, Browserregeln vor Browserarbeit, Versionsarchive, lokaler Arbeitsstand und Git-Remote prüfen.
@@ -64,4 +64,4 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [ ] C08.4 Abschluss-Handoff, GitHub-Nachweise und Abnahmebericht.
 
 ## Änderungsjournal der Checkliste
-- 23.12.2026: Initial erstellt. C00.5 wird nach Remote-Verifikation als Nachweis im Agent-A-Bericht geschlossen; nächster Bearbeiter übernimmt den Nachweis in die Datei. Keine Codearbeit begonnen.
+- 23.12.2026: Initial erstellt. C00.5 nach unabhängiger GitHub-Prüfung geschlossen. Keine Codearbeit begonnen.
