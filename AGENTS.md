@@ -44,3 +44,29 @@
 Details, Fehlerbilder, gültige Pfade und Nachweise stehen in
 `memory/BROWSER_STARTUP_2026-10-21.md`. Historische Journal-/Handover-Einträge
 mit abweichenden Startflags sind keine aktuellen Startanweisungen.
+
+## Testartefakte und Aufbewahrung
+
+- Große Testmedien (Videos, Bilder, Traces, Screenshots, Seiten-Snapshots,
+  Downloads) und temporäre Browserprofilkopien gehören nicht dauerhaft in den
+  Projektordner. Testdownloads großer Medien standardmäßig außerhalb des
+  Projekts in ein temporäres Verzeichnis schreiben (z. B. `%TEMP%\xLoader-Tests`)
+  und nach der Prüfung löschen.
+- Wenn ein Werkzeug zwingend in den Projektordner schreibt (z. B.
+  `Ausgabe/dl-test-<version>/`, `.playwright-mcp/`, `playwright-report/`,
+  `test-results/`), ist das nur während einer laufenden Testreihe zulässig.
+  Nach Abschluss sofort kompaktieren: Ergebnis, Größen und SHA-256/Hashes in
+  `memory/HANDOVER_*.md`, `memory/CLEANUP_*.md` oder als kleine Text-/JSON/Log-
+  Nachweise sichern; Mediendateien und Tool-Caches löschen.
+- Dauerhaft im Projekt bleiben Quellcode, automatisierte Tests, Doku, vorhandene
+  reguläre Versionsarchive `Ausgabe/xLoader-v*.user.js`, kleine kompakte
+  Prüfnachweise sowie aktive Nutzer-/Fremddateien. Testartefakte und nicht
+  versionierte Prüfnachweise im Projektordner zusammen auf höchstens 10 MiB
+  begrenzen (ohne `.git` und reguläre Versionsarchive).
+- Browserprofile und Nutzerdaten liegen außerhalb des Projektordners und werden
+  weder hineinkopiert noch bei der Bereinigung verändert. Keine pauschale
+  Löschung unversionierter oder ignorierter Dateien; Archive, `.git` und
+  projektfremde Dateien (insbesondere `xcodex-costs.user.js`) nie im Zuge einer
+  Testbereinigung löschen oder überschreiben. Keine Secrets/Cookies in
+  Nachweisen speichern.
+- Nachweise und Regeln: `memory/CLEANUP_2026-12-23.md`.

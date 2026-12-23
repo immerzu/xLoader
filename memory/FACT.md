@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; lokale Arbeitsfassung v1.0.63 modularisiert, 190.163 B, SHA-256 `B2B21BF5…42B8`, 209/209 Tests, 2026-12-23; Review-Branch `review/v1.0.59`)
+# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; lokale Arbeitsfassung v1.0.63 modularisiert, 190.163 B, SHA-256 `B2B21BF5…42B8`, 209/209 Tests, 2026-12-23; Review-Branch `review/v1.0.59`; Bereinigung 2026-12-23: 5,60 GB Testartefakte entfernt, siehe `memory/CLEANUP_2026-12-23.md`)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -460,7 +460,7 @@ dokumentiert; der reguläre Ablauf benötigt keine Skriptinstallation im Browser
 | Pfad | Zweck |
 |------|-------|
 | `F:\001_Coding_Projekte\xLoader\xLoader.user.js` | **Arbeitsdatei** v1.0.58; Metablock + Changelog oben |
-| `F:\001_Coding_Projekte\xLoader\Ausgabe\` | aktuelle Archive `xLoader-v1.0.X.user.js` und Prüfbelege (gitignored); `!old/` am 2026-11-22 nach Freigabe gelöscht, Inventar in `!old-file-inventory-2026-11-22.txt` |
+| `F:\001_Coding_Projekte\xLoader\Ausgabe\` | reguläre Archive `xLoader-v1.0.X.user.js`, kompakte Prüfbelege und Bereinigungsinventar (gitignored); keine dauerhaften großen Testmedien; `!old/` am 2026-11-22 gelöscht, Inventar in `!old-file-inventory-2026-11-22.txt` |
 | `F:\001_Coding_Projekte\xLoader\README.md` | Projekt-README (dreisprachig, Versionshistorie, Development) |
 | `F:\001_Coding_Projekte\xLoader\description.md` | Greasy-Fork „Zusätzliche Informationen“ (DE → RU → EN) |
 | `F:\001_Coding_Projekte\xLoader\ru-board_xloader_post.md` | historischer Ru.Board-Entwurf v1.0.24; Ziel-/Kontodaten vor Verwendung prüfen |
@@ -471,11 +471,24 @@ dokumentiert; der reguläre Ablauf benötigt keine Skriptinstallation im Browser
 
 ## Lokale Bereinigung
 
-Aktuelle Bestandsaufnahme und unklare Kandidaten: [CLEANUP_2026-10-21.md](CLEANUP_2026-10-21.md).
-Die früheren Kandidaten (`_tmp_*`-Profile, `Ausgabe/!old/`, Stash) wurden am
-2026-11-22 nach ausdrücklicher Freigabe gelöscht; Einzelheiten und Inventar
-stehen dort.
-`.gitignore` deckt lokale Profile, Ausgabe und Werkzeugdaten bereits ab.
+- **2026-12-23:** Alte Testmedien (`Ausgabe/dl-test`, `dl-test-v1.0.57/58` und
+  Mediendateien aus `dl-test-v1.0.59/60`) sowie `.playwright-mcp/` entfernt:
+  **1.190 Dateien, 5.602.778.539 Bytes (5.602,78 MB; 99,794 %)**. Vorher
+  5.614.337.514 Bytes, unmittelbar danach inkl. SHA-256-Inventar 11.708.986
+  Bytes. Erhalten: Quellcode, Tests, Doku, neun reguläre Archive v1.0.56–v1.0.64,
+  kompakte Testberichte/Validierung/Logs, aktueller v1.0.64-Nutzerklick-Beleg,
+  Git-Historie/-Konfiguration, `xcodex-costs.user.js`. Details, Inventarverweis
+  und **verbindliche Aufbewahrungsregel**: [CLEANUP_2026-12-23.md](CLEANUP_2026-12-23.md)
+  und [`AGENTS.md`](../AGENTS.md#testartefakte-und-aufbewahrung). Große künftige
+  Testmedien außerhalb des Projekts in `%TEMP%` schreiben; im Projekt dürfen
+  Testartefakte/nicht versionierte Prüfnachweise zusammen höchstens 10 MiB
+  belegen (ohne `.git` und Versionsarchive).
+- Frühere Bestandsaufnahme und unklare Kandidaten: [CLEANUP_2026-10-21.md](CLEANUP_2026-10-21.md).
+  Die früheren Kandidaten (`_tmp_*`-Profile, `Ausgabe/!old/`, Stash) wurden am
+  2026-11-22 nach ausdrücklicher Freigabe gelöscht; Einzelheiten und Inventar
+  stehen dort.
+- `.gitignore` deckt lokale Profile, `Ausgabe/`, `.playwright-mcp/` und übliche
+  Playwright-/Werkzeugdaten ab; Ignorieren ersetzt keine Aufbewahrungsregel.
 
 ## Lokale Fehlerkorrektur v1.0.28
 

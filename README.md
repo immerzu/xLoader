@@ -247,9 +247,11 @@ The v1.0.34-dev hardening and later fixes remain documented in their handovers. 
 | [description.md](description.md) | Greasy Fork additional-info sync source, DE → RU → EN |
 | [memory/MEMORY.md](memory/MEMORY.md) | Current instructions and historical handovers / Projektgedächtnis |
 | [ru-board_xloader_post.md](ru-board_xloader_post.md) | Historical forum draft, v1.0.24; review before reuse / historischer Entwurf |
-| `Ausgabe/` | Ignored version archives, backups and evidence; not part of a fresh clone |
+| `Ausgabe/` | Ignored regular version archives, compact evidence and cleanup inventory; no persistent large test media; not part of a fresh clone |
 
 Local cleanup candidates and retained artifacts: [CLEANUP_2026-10-21.md](memory/CLEANUP_2026-10-21.md). Historical handovers retain the facts from their respective dates; the current starting point is the memory index.
+
+**Aufbewahrung / Retention (2026-12-23):** Große Testmedien und temporäre Browserprofilkopien gehören nicht dauerhaft in den Projektordner; Testdownloads standardmäßig außerhalb in ein temporäres Verzeichnis schreiben und nach der Prüfung löschen. Schreibt ein Werkzeug zwingend lokal (`Ausgabe/dl-test-*`, `.playwright-mcp/`), nach der Testreihe nur kompakte Berichte/Hashes/Logs behalten und Medien entfernen. Reguläre Archive, Git-Historie, Nutzerdaten und `xcodex-costs.user.js` bleiben unberührt. Verbindliche Regel: [AGENTS.md](AGENTS.md#testartefakte-und-aufbewahrung); Bestand und Bereinigung: [CLEANUP_2026-12-23.md](memory/CLEANUP_2026-12-23.md).
 
 ## License / Lizenz / Лицензия
 

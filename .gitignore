@@ -1,5 +1,9 @@
-# Test-Artefakte des Playwright-MCP
+# Test-Artefakte des Playwright-MCP (nur temporär, nach Testreihe bereinigen)
 .playwright-mcp/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 
 # Node
 node_modules/
