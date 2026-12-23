@@ -133,7 +133,7 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
     Downloadfallback**, kein nativer Speicherdialog [S].
   - **Git/Doku:** `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `README.md`,
     `memory/HANDOVER_v1.0.67.md`, `memory/FACT.md`, `memory/MEMORY.md`,
-    `memory/JOURNAL.jsonl`; Commit/Push auf `review/v1.0.59` (kein main/Tag/Release/GF).
+    `memory/JOURNAL.jsonl`; Code-/Doku-Commit `110f849`, Push auf `review/v1.0.59` (kein main/Tag/Release/GF).
     Browser bleibt mit einem Tab auf `sch79258` offen; Yandex und `E:\Downloads\!rar`
     unangetastet.
 
