@@ -307,3 +307,19 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ### Nachweise
 - Externe Logs `%TEMP%\opencode\xl-robust-002\` (`ra-baseline-final2.txt`, `ra-kandidat-2.txt`, `fix-suite-final.txt`, `perf-final.json`, `ra5-browser-results.json`); Build-Archiv `Ausgabe/xLoader-v1.0.69.user.js`; Docs/Handover v1.0.69; Commit/Push auf `review/robustness-v1.0.68`.
+
+## Sitzung – 23.12.2026 – Agent A – M7-Wiederholung v1.0.69
+
+**Gelernt:** Review-HEAD 8a4d1680d73423fb60fdbbf32d32601a4308fcc6 und main 96879f5… unabhängig bestätigt. Zwei neue Commits. Node v24.24.0: alle 16 Testdateien Exit 0 (260/260 anhand Testanzahlen), Build --check und Syntax OK, 208.831 Bytes/4.139 Zeilen, SHA-256 A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C. Zweiter Korpus 4/17 gegen 1.0.68, 17/17 gegen 1.0.69 unabhängig bestätigt. R-A1–R-A3 in geprüften Fällen behoben. R-A6 zusätzlich synthetisch reproduziert: article mit Zeitstempel und innen liegendem div[data-testid=tweet] (Bild und Aktionsleiste, keine eigene ID). Baseline 1.0.68: ein geeigneter Kandidat; 1.0.69: null, da findActionBar für äußeren Artikel die innere Treffergrenze als fremd wertet und innere keine ID hat. Test nutzt tatsächliche getTweetId, hasMediaIndicator, findActionBar und Konfiguration mit minimalem DOM-Mock. Kein Live-Ausfall nachgewiesen. Agent-B-Livebelege (GIF, Abbruch, Performance n=3) dokumentarisch geprüft, nicht unabhängig wiederholt.
+
+**Entscheidung:** R-A4/C03.1 wieder geöffnet wegen konkreter Regression R-A6; technische Abnahme zurückgestellt. Nur gezielte Korrektur des Container-/Besitzmodells. Produktivversion bleibt 1.0.67.
+
+**Annahmen/Risiken:** Synthetische Kombination plausibler DOM-Varianten; keine Behauptung über ihre aktuelle Häufigkeit auf X. Native Dialogmatrix, Stille-Browsercheck, tiefere Realbrowser-Reihe offen [S]. Nutzerentscheidung zu verbleibenden Prüflücken erst bei abnahmefähigem Code nötig.
+
+**Aktueller Stand:** Keine Codeänderung durch Agent A; Review durchgeführt. C07.2–C07.4/M8 offen. Doku aktualisiert.
+
+**Nächste Schritte:** Agent B behebt R-A6, erhält standalone role=article/testid=tweet, echte verschachtelte Zitate und reguläre article-Struktur; Rot/Grün und vollständige Regressionen, Build/Version nach Projektregeln und Push. Agent A reviewt gezielt.
+
+**Offene Fragen:** Nutzerfreigabe bzw. ausdrücklich akzeptierte Abweichungen für nicht verfügbare native/Stille-Prüfungen.
+
+**Nachweis:** https://github.com/immerzu/xLoader/compare/8768efb...8a4d1680d73423fb60fdbbf32d32601a4308fcc6
