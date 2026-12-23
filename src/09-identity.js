@@ -11,7 +11,7 @@
         // liefert ebenfalls die ID des eingebetteten Tweets). Ein closest() auf
         // div[data-testid="User-Name"] greift nicht — dort liegen keine Medien.
         var mediaEl = findMediaElement(tweet);
-        var mediaArticle = mediaEl ? mediaEl.closest(CONFIG.tweetSelector) : null;
+        var mediaArticle = mediaEl ? resolveTweetContainer(mediaEl) : null;
         var scope = (mediaArticle && mediaArticle !== tweet) ? mediaArticle : tweet;
         var userLink = scope.querySelector('div[data-testid="User-Name"] a[href^="/"]');
         var href = userLink ? (userLink.getAttribute('href') || '') : '';
@@ -121,7 +121,7 @@
         var all = tweet.querySelectorAll('a[href*="/status/"]');
         var out = [];
         for (var i = 0; i < all.length; i++) {
-            var owner = all[i].closest ? all[i].closest(CONFIG.tweetSelector) : null;
+            var owner = all[i].closest ? resolveTweetContainer(all[i]) : null;
             if (owner && owner !== tweet) continue;
             out.push(all[i]);
         }
@@ -151,6 +151,13 @@
     }
 
     function getTweetId(tweet) {
+        // Struktur-Wrapper innerhalb eines anderen Tweets sind keine eigene
+        // Identitaet; insbesondere darf ein data-href des aeusseren Artikels
+        // nicht auf den Innenwrapper durchschlagen.
+        if (typeof resolveTweetContainer === 'function') {
+            var resolvedOwner = resolveTweetContainer(tweet);
+            if (resolvedOwner && resolvedOwner !== tweet) return null;
+        }
         // 0) Neues X-Web-DOM: Relay-Fragment (permalink.restId / __id) ist die
         //    eindeutige Identitaet des Artikel-Tweets.
         var reactInfo = reactTweetInfo(tweet);
@@ -239,7 +246,8 @@
     function findConnectedTweetById(tweetId) {
         if (!tweetId || typeof document === 'undefined' || !document.querySelectorAll) return null;
         var wanted = String(tweetId);
-        var all = document.querySelectorAll(CONFIG.tweetSelector);
+        var all = typeof queryTweetContainers === 'function' ? queryTweetContainers(document) :
+            document.querySelectorAll(CONFIG.tweetSelector);
         var fallback = null;
         for (var i = 0; i < all.length; i++) {
             var el = all[i];

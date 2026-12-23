@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.69
+// @version      1.0.70
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,16 +29,16 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.69 — Reviewbefunde R-A1 bis R-A4 behoben
- *  - API-Medien: gleiche logische Media-ID (Video/Foto) wird ueber Quellen
- *    hinweg einmal gewaehlt (progressiv vor HLS, hoehere Bitrate/Aufloesung).
- *  - Identitaet: widerspruechliche Relay-ID/Permalink-Href/__id/direkte IDs
- *    werden verworfen statt geraten; konsistente Signale bleiben gueltig.
- *  - DOM-Merge: direkte MP4-/HLS-Quelle plus Poster bzw. doppelte Poster
- *    derselben Media-ID erzeugen nur ein Medium; echte Mehrfachmedien bleiben.
- *  - Beitragscontainer: article, [role="article"], [data-testid="tweet"];
- *    Identitaets-/Medienpruefungen bleiben vorgeschaltet.
- *    Build aus src/ (16 Module) via build.mjs.
+ * xLoader v1.0.70 — verschachtelte Beitragscontainer korrekt zuordnen
+ *  - Kanonischer Tweet-Besitzer: <article> bleibt Grenze (auch verschachtelte
+ *    Zitate); [role="article"]/[data-testid="tweet"] sind eigenstaendig, wenn
+ *    sie nicht verschachtelt sind oder eigene Beitragsidentitaet besitzen.
+ *    Struktur-Wrapper ohne eigene ID (z. B. article > div[data-testid="tweet"])
+ *    gehoeren zum umgebenden Tweet und werden nicht als Scheinbeitrag behandelt.
+ *  - Aktionsleistenbesitz, Medienzuordnung, Button-Injektion, Klickzuordnung,
+ *    scanInitial und MutationObserver nutzen denselben kanonischen Besitzer.
+ *  - Testkorpus R-A6 (8 Faelle) plus bisherige 260 Tests = 268/268. Build aus
+ *    src/ (16 Module) via build.mjs.
  */
 (function () {
     'use strict';
@@ -993,15 +993,80 @@
     }
 
     /**
+     * Kanonischer Beitragscontainer zu einem DOM-Knoten.
+     *
+     * Der erweiterte tweetSelector kann mehrere ineinanderliegende Treffer
+     * haben. <article> bleibt immer eine eigene Tweet-Grenze (auch bei echten
+     * verschachtelten Zitaten). Alternative Container ([role="article"],
+     * [data-testid="tweet"]) sind eigenstaendig, wenn sie keinen umgebenden
+     * Treffer haben oder eine eigene Beitragsidentitaet (data-href, Zeit-/
+     * Statuslink ausserhalb von Aktionsleiste/Mediencontainer) besitzen.
+     * Andernfalls sind sie reine Struktur-Wrapper und gehoeren zum umgebenden
+     * Tweet. So erzeugt z. B. article > div[data-testid="tweet"] mit Medien
+     * und Aktionsleiste, aber ohne eigene ID, keinen Scheinbeitrag.
+     */
+    function tweetContainerHasOwnIdentity(el) {
+        if (!el || !el.getAttribute) return false;
+        var ownHref = el.getAttribute('data-href');
+        if (ownHref && /\/status\/\d+/.test(ownHref)) return true;
+        if (typeof el.querySelector === 'function') {
+            var timeEl = el.querySelector('time');
+            var timeLink = timeEl && timeEl.closest ? timeEl.closest('a[href*="/status/"]') : null;
+            if (timeLink && /\/status\/\d+/.test(timeLink.getAttribute('href') || '')) return true;
+        }
+        if (typeof el.querySelectorAll !== 'function') return false;
+        var links = el.querySelectorAll('a[href*="/status/"]');
+        for (var i = 0; i < links.length; i++) {
+            var link = links[i];
+            if (!link || !link.closest) continue;
+            if (link.closest(CONFIG.tweetSelector) !== el) continue;
+            if (CONFIG.actionBarSelector && link.closest(CONFIG.actionBarSelector)) continue;
+            if (CONFIG.containerSelector && link.closest(CONFIG.containerSelector)) continue;
+            if (link.getAttribute('aria-hidden') === 'true') continue;
+            var href = link.getAttribute('href') || '';
+            if (/\/status\/\d+/.test(href)) return true;
+        }
+        return false;
+    }
+
+    function resolveTweetContainer(el) {
+        if (!el || !el.closest) return null;
+        var node = el.closest(CONFIG.tweetSelector);
+        var guard = 0;
+        while (node && guard++ < 20) {
+            var tag = String(node.tagName || '').toUpperCase();
+            if (tag === 'ARTICLE') return node;
+            var parent = node.parentElement || node.parent || null;
+            var ancestor = parent && parent.closest ? parent.closest(CONFIG.tweetSelector) : null;
+            if (!ancestor) return node;
+            if (tweetContainerHasOwnIdentity(node)) return node;
+            node = ancestor;
+        }
+        return node || null;
+    }
+
+    function queryTweetContainers(root) {
+        if (!root || !root.querySelectorAll) return [];
+        var matches = root.querySelectorAll(CONFIG.tweetSelector);
+        var out = [];
+        for (var i = 0; i < matches.length; i++) {
+            var el = matches[i];
+            if (resolveTweetContainer(el) === el && out.indexOf(el) === -1) out.push(el);
+        }
+        return out;
+    }
+
+    /**
      * Gehört das Element zu diesem Tweet? Eigene Medien liegen direkt im
      * Tweet-Container; im neuen X-DOM ist ein zitierter Tweet ein eigenes,
      * eingebettetes <article> INNERHALB des äußeren Tweets (data-slot
      * "embedded-tweet-frame", ohne eigene Aktionsleiste). Dessen Medien
      * gehören zum sichtbaren äußeren Post — sonst wären sie gar nicht
-     * herunterladbar.
+     * herunterladbar. Struktur-Wrapper ohne eigene Identitaet werden ueber
+     * resolveTweetContainer ihrem kanonischen Tweet zugeordnet.
      */
     function elementBelongsToTweet(el, tweet) {
-        var owner = el && el.closest ? el.closest(CONFIG.tweetSelector) : null;
+        var owner = resolveTweetContainer(el);
         if (owner === tweet) return true;
         return !!(owner && tweet.contains && tweet.contains(owner));
     }
@@ -1095,7 +1160,7 @@
         var match = link ? (link.getAttribute('href') || '').match(/\/status\/(\d+)/) : null;
         if (match) return match[1] === String(tweetId);
         // Neues X-DOM: Der Player liegt ohne Status-Link direkt im Tweet.
-        var host = player.closest(CONFIG.tweetSelector);
+        var host = resolveTweetContainer(player);
         return !!host && getTweetId(host) === String(tweetId);
     }
     // ============================ X-API (Video-/GIF-URLs) =================
@@ -1294,7 +1359,9 @@
     function broadcastFromDom(tweet) {
         var anchors = tweet.querySelectorAll('a[href*="/i/broadcasts/"]');
         for (var i = 0; i < anchors.length; i++) {
-            if (anchors[i].closest(CONFIG.tweetSelector) !== tweet) continue;
+            var anchorOwner = typeof resolveTweetContainer === 'function' ? resolveTweetContainer(anchors[i]) :
+                (anchors[i].closest ? anchors[i].closest(CONFIG.tweetSelector) : null);
+            if (anchorOwner !== tweet) continue;
             var id = broadcastIdOf(anchors[i].href || anchors[i].getAttribute('href'));
             if (id) return broadcastItem(id);
         }
@@ -1877,7 +1944,7 @@
         // liefert ebenfalls die ID des eingebetteten Tweets). Ein closest() auf
         // div[data-testid="User-Name"] greift nicht — dort liegen keine Medien.
         var mediaEl = findMediaElement(tweet);
-        var mediaArticle = mediaEl ? mediaEl.closest(CONFIG.tweetSelector) : null;
+        var mediaArticle = mediaEl ? resolveTweetContainer(mediaEl) : null;
         var scope = (mediaArticle && mediaArticle !== tweet) ? mediaArticle : tweet;
         var userLink = scope.querySelector('div[data-testid="User-Name"] a[href^="/"]');
         var href = userLink ? (userLink.getAttribute('href') || '') : '';
@@ -1987,7 +2054,7 @@
         var all = tweet.querySelectorAll('a[href*="/status/"]');
         var out = [];
         for (var i = 0; i < all.length; i++) {
-            var owner = all[i].closest ? all[i].closest(CONFIG.tweetSelector) : null;
+            var owner = all[i].closest ? resolveTweetContainer(all[i]) : null;
             if (owner && owner !== tweet) continue;
             out.push(all[i]);
         }
@@ -2017,6 +2084,13 @@
     }
 
     function getTweetId(tweet) {
+        // Struktur-Wrapper innerhalb eines anderen Tweets sind keine eigene
+        // Identitaet; insbesondere darf ein data-href des aeusseren Artikels
+        // nicht auf den Innenwrapper durchschlagen.
+        if (typeof resolveTweetContainer === 'function') {
+            var resolvedOwner = resolveTweetContainer(tweet);
+            if (resolvedOwner && resolvedOwner !== tweet) return null;
+        }
         // 0) Neues X-Web-DOM: Relay-Fragment (permalink.restId / __id) ist die
         //    eindeutige Identitaet des Artikel-Tweets.
         var reactInfo = reactTweetInfo(tweet);
@@ -2105,7 +2179,8 @@
     function findConnectedTweetById(tweetId) {
         if (!tweetId || typeof document === 'undefined' || !document.querySelectorAll) return null;
         var wanted = String(tweetId);
-        var all = document.querySelectorAll(CONFIG.tweetSelector);
+        var all = typeof queryTweetContainers === 'function' ? queryTweetContainers(document) :
+            document.querySelectorAll(CONFIG.tweetSelector);
         var fallback = null;
         for (var i = 0; i < all.length; i++) {
             var el = all[i];
@@ -3800,16 +3875,57 @@
      * Container), damit die Version auf beiden Frontends funktioniert.
      */
     function findActionBar(tweet) {
+        // Bei extrahierten Einzeltests fehlt gelegentlich der gemeinsame
+        // DOM-Helfer; der lokale Fallback loest denselben kanonischen Besitzer
+        // auf (article bleibt Grenze, strukturelle Innen-Wrapper ohne eigene
+        // Identitaet gehoeren zum umgebenden Tweet).
+        function barBackupHasOwnIdentity(el) {
+            var ownHref = el.getAttribute && el.getAttribute('data-href');
+            if (ownHref && /\/status\/\d+/.test(ownHref)) return true;
+            if (el.querySelector) {
+                var te = el.querySelector('time');
+                var tl = te && te.closest ? te.closest('a[href*="/status/"]') : null;
+                if (tl && /\/status\/\d+/.test(tl.getAttribute('href') || '')) return true;
+            }
+            if (el.querySelectorAll) {
+                var ls = el.querySelectorAll('a[href*="/status/"]');
+                for (var li = 0; li < ls.length; li++) {
+                    var lk = ls[li];
+                    if (!lk || !lk.closest) continue;
+                    if (lk.closest(CONFIG.tweetSelector) !== el) continue;
+                    if (CONFIG.actionBarSelector && lk.closest(CONFIG.actionBarSelector)) continue;
+                    if (CONFIG.containerSelector && lk.closest(CONFIG.containerSelector)) continue;
+                    if (lk.getAttribute('aria-hidden') === 'true') continue;
+                    if (/\/status\/\d+/.test(lk.getAttribute('href') || '')) return true;
+                }
+            }
+            return false;
+        }
+        function resolveBarOwner(bar) {
+            if (typeof resolveTweetContainer === 'function') return resolveTweetContainer(bar);
+            if (!bar || !bar.closest) return null;
+            var node = bar.closest(CONFIG.tweetSelector);
+            var guard = 0;
+            while (node && guard++ < 20) {
+                if (String(node.tagName || '').toUpperCase() === 'ARTICLE') return node;
+                var parent = node.parentElement || node.parent || null;
+                var ancestor = parent && parent.closest ? parent.closest(CONFIG.tweetSelector) : null;
+                if (!ancestor) return node;
+                if (barBackupHasOwnIdentity(node)) return node;
+                node = ancestor;
+            }
+            return node || null;
+        }
         var bars = tweet.querySelectorAll(CONFIG.actionBarSelector);
         var fallback = null;
         function usableBar(bar) {
             if (!bar) return false;
             // Gruppen eines eingebetteten Artikels (z. B. Zitat) gehoeren zum
             // inneren Tweet, nicht zur Aktionsleiste des aeusseren Artikels.
-            if (typeof bar.closest === 'function') {
-                var owner = bar.closest(CONFIG.tweetSelector);
-                if (owner && owner !== tweet) return false;
-            }
+            // Strukturelle Innen-Wrapper ohne eigene Identitaet werden dagegen
+            // ueber resolveTweetContainer dem umgebenden Tweet zugerechnet.
+            var owner = resolveBarOwner(bar);
+            if (owner && owner !== tweet) return false;
             if (bar.getAttribute && bar.getAttribute('aria-hidden') === 'true') return false;
             if (bar.querySelector('button[' + CONFIG.btnAttribute + ']')) return false;
             // Video-Overlay-Gruppen NIE als Aktionsleiste verwenden: Fehlt im
@@ -3861,7 +3977,8 @@
         var btn = el && el.closest ? el.closest('button[' + CONFIG.btnAttribute + ']') : null;
         if (!btn) return;
         if (btn.closest && btn.closest('[data-slot="embedded-tweet-frame"]')) return;
-        var tweet = btn.closest ? btn.closest(CONFIG.tweetSelector) : null;
+        var tweet = typeof resolveTweetContainer === 'function' ? resolveTweetContainer(btn) :
+            (btn.closest ? btn.closest(CONFIG.tweetSelector) : null);
         if (!tweet) return;
         ev.preventDefault();
         ev.stopPropagation();
@@ -3971,7 +4088,8 @@
             var detachedButtons = [];
             if (node.matches && node.matches('button[' + CONFIG.btnAttribute + ']')) detachedButtons.push(node);
             if (node.querySelectorAll) {
-                var nested = node.querySelectorAll(CONFIG.tweetSelector);
+                var nested = typeof queryTweetContainers === 'function' ? queryTweetContainers(node) :
+                    node.querySelectorAll(CONFIG.tweetSelector);
                 if (prefetchObserver) {
                     for (var j = 0; j < nested.length; j++) prefetchObserver.unobserve(nested[j]);
                 }
@@ -4055,7 +4173,8 @@
     }
 
     function scanInitial() {
-        var tweets = document.querySelectorAll(CONFIG.tweetSelector);
+        var tweets = typeof queryTweetContainers === 'function' ? queryTweetContainers(document) :
+            document.querySelectorAll(CONFIG.tweetSelector);
         for (var i = 0; i < tweets.length; i++) processTweet(tweets[i]);
         log.info('Initialer Scan: ' + tweets.length + ' Tweet(s) geprüft.');
     }
@@ -4079,12 +4198,16 @@
                 if (node.nodeType !== Node.ELEMENT_NODE) continue;
                 // Liegt der eingefügte Knoten bereits in einem Tweet, reicht
                 // dieser Tweet — erspart querySelectorAll über den Teilbaum.
-                var host = node.closest ? node.closest(CONFIG.tweetSelector) : null;
+                var host = node.closest ?
+                    (typeof resolveTweetContainer === 'function' ? resolveTweetContainer(node) :
+                        node.closest(CONFIG.tweetSelector)) : null;
                 if (host) {
                     tweets.add(host);
                     continue;
                 }
-                var nested = node.querySelectorAll ? node.querySelectorAll(CONFIG.tweetSelector) : [];
+                var nested = node.querySelectorAll ?
+                    (typeof queryTweetContainers === 'function' ? queryTweetContainers(node) :
+                        node.querySelectorAll(CONFIG.tweetSelector)) : [];
                 for (var k = 0; k < nested.length; k++) tweets.add(nested[k]);
             }
             batch = null;
@@ -4118,8 +4241,12 @@
                 // Fortschritts-Badge entfernt werden. mutation.target liegt
                 // weiterhin im Tweet und muss dann die Wiederanbindung auslösen.
                 if (gone.length && mutations[i].target && mutations[i].target.nodeType === Node.ELEMENT_NODE) {
-                    var changedTweet = mutations[i].target.closest ?
-                        mutations[i].target.closest(CONFIG.tweetSelector) : null;
+                    var changedTweet = null;
+                    if (mutations[i].target.closest) {
+                        changedTweet = typeof resolveTweetContainer === 'function' ?
+                            resolveTweetContainer(mutations[i].target) :
+                            mutations[i].target.closest(CONFIG.tweetSelector);
+                    }
                     if (changedTweet) nodes.push(changedTweet);
                 }
             }
@@ -4128,7 +4255,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.69 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.70 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

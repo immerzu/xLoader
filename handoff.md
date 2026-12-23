@@ -323,3 +323,35 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 **Offene Fragen:** Nutzerfreigabe bzw. ausdrücklich akzeptierte Abweichungen für nicht verfügbare native/Stille-Prüfungen.
 
 **Nachweis:** https://github.com/immerzu/xLoader/compare/8768efb...8a4d1680d73423fb60fdbbf32d32601a4308fcc6
+
+## Sitzung 009 – 23.12.2026 – Agent B – XL-ROBUST-003 (R-A6)
+
+### Was wurde gelernt?
+- Ausgangsstand `7fedc392a934e7709c55ac2c5b681f9fe0f1ea71`; `main` unverändert `96879f5…`; Versionsarchiv v1.0.70 frei.
+- Neuer Korpus `tests/robustness-003.test.cjs` (8 Fälle, minimaler DOM-Mock mit tatsächlichen Funktionen): gegen Baseline 1.0.69 **5 rot, 3 Kontrollen grün** (`ra6-baseline-final2.txt`), Kandidat **8/8 grün** (`ra6-kandidat-4.txt`).
+- Ursache R-A6: `CONFIG.tweetSelector` mit `article, [role="article"], [data-testid="tweet"]` wurde als Besitzgrenze verwendet; inneres `div[data-testid="tweet"]` ohne eigene ID wurde als eigener Tweet gewertet.
+- Fix: kanonischer Tweet-Besitzer in `src/06-dom-media.js` (`tweetContainerHasOwnIdentity`, `resolveTweetContainer`, `queryTweetContainers`): `article` immer eigene Grenze; alternative Container eigenständig ohne umgebenden Treffer oder mit eigener Identität; Struktur-Wrapper ohne eigene ID gehören zum umgebenden Tweet. Eingesetzt in `findActionBar`, Klick-Capture, `scanInitial`, `releaseDetachedTweets`, MutationObserver, `elementBelongsToTweet`, `playerBelongsToTweet`, `getHandle`, `ownStatusLinks`, `getTweetId`, `findConnectedTweetById`, `broadcastFromDom`. `CONFIG.tweetSelector` bleibt adaptiv erhalten; kein Umbau darüber hinaus.
+- Test-Harness `download-flow.test.cjs` lädt die neuen DOM-Helfer für den isolierten `playerBelongsToTweet`-Slice nach; keine Assertion abgeschwächt.
+- Version 1.0.70: Build **215.799 B / 4.266 Zeilen**, `node build.mjs --check` OK, `node --check` Exit 0, SHA-256 `8D2D26E4D99ECB25B163C5DA44ED133165F27853CDA5FA3CD05354D83E22A6B0`; `Ausgabe/xLoader-v1.0.70.user.js` identisch. Gesamtsuite **268/268** in 17 Dateien (`ra6-suite-final.txt`).
+- Praxis eigenes Playwright-Profil (Chromium 155.0.8059.12, TM 5.5.1): 1.0.70 per TM-Dateiimport/Update installiert (Dashboard `xLoader 1.0.70 215 KB`); Detailseite `maikpi70/status/2135668760094691745`: Startlog v1.0.70 mit erweitertem Selektor; Foto-Download 176.242 B, SHA-256 `4C50A84560539E86390B2B3538421FA8CD8F10F3E69ED614A8B1891E9544C32D`, `Gespeichert`, kein Toast/0-Byte-Rest. Browser geschlossen (0 chrome.exe), Testartefakte + `.playwright-mcp/` gelöscht; `xcodex-costs.user.js` unangetastet.
+
+### Entscheidungen
+- Kanonische Besitzerauflösung zentral in Modul 06 statt Sonderfälle in einzelnen Selektoren; `CONFIG.tweetSelector` bleibt unverändert für R-A4.
+- Version 1.0.70 als Review-Build auf `review/robustness-v1.0.68`; kein Main-Merge/Tag/Release/GF.
+
+### Annahmen/Risiken
+- R-A6 ist ein synthetischer Kombinationstest plausibler DOM-Varianten; kein aktueller Live-Ausfall behauptet. `article` bleibt bewusst immer eigene Grenze (F1-Zitatverhalten erhalten); strukturelle Alternativ-Wrapper ohne eigene Identität werden zusammengeführt.
+- Offene [S]-Praxislücken unverändert: native Speicherdialogmatrix (Chrome+Yandex 30/10), nativer Dialog-Gegencheck, Browser-Stille-Gegencheck, tiefere Realbrowser-Reihe; nicht als bestanden gewertet.
+
+### Aktueller Stand
+- R-A6 behoben; 268/268 Tests; Build/Archiv 1.0.70; Doku `docs/ROBUSTNESS_003_R-A6.md`, `memory/HANDOVER_v1.0.70.md`; Checkliste/Handoff/Status aktualisiert. Offen: C06.5 [S], technische M7-Wiederholung durch Agent A, M8.
+
+### Nächste Schritte
+1. Agent A wiederholt M7 gezielt (R-A6-Korpus, Gesamtsuite, Diff).
+2. Verbleibende [S]-Lücken bewerten/Nutzerentscheidung; M8 nur nach ausdrücklicher Freigabe.
+
+### Offene Fragen/Blocker
+- Native Dialoge/Stille/tiefere Realbrowser-Reihe bleiben [S] (Freigabe/Zugriff nötig).
+
+### Nachweise
+- Externe Logs `%TEMP%\opencode\xl-robust-003\` (`ra6-baseline-final2.txt`, `ra6-kandidat-4.txt`, `ra6-suite-final.txt`); Build-Archiv `Ausgabe/xLoader-v1.0.70.user.js`; Commit/Push auf `review/robustness-v1.0.68`.

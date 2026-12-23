@@ -15,23 +15,20 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-002 — R-A1–R-A4 behoben, R-A5 praktisch soweit möglich abgeschlossen (Review-Build 1.0.69, nicht veröffentlicht); M7-Wiederholung/M8 offen.**
-Ausgangscommit `8768efb4…` (M7-Review). Neuer Korpus `tests/robustness-002.test.cjs`
-(17 Fälle): Baseline v1.0.68 4/17 grün (13 rot), Kandidat **17/17**; Gesamt **260/260**
-in 16 Dateien. Version **1.0.69**; Build 16 Module/**208.831 B/4.139 Zeilen**, SHA-256
-`A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`,
-`Ausgabe/xLoader-v1.0.69.user.js` identisch. Fixes: R-A1 API-Medienidentität/beste
-Variante, R-A2 Konfliktprüfung Identität (`null`/`unknown`), R-A3 DOM-Merge-Dedup,
-R-A4 `article, [role="article"], [data-testid="tweet"]`. Doku
-`docs/ROBUSTNESS_002_FIXES.md`. Praxis R-A5 (`docs/ROBUSTNESS_002_A5_PRAXIS.md`):
-GIF/Mehrfach live 2 vollständige MP4s (436.881/318.742 B, H.264, ffmpeg Exit 0),
-Downloadabbruch live (Popup/Ja → kein Erfolg/Datei/Download), Realbrowser 1.0.67 vs.
-1.0.69 (Button-Median 862→654 ms, Heap 108,2→127,4 MB innerhalb M1-Grenze, Requests
-112=112; 3 Kaltläufe). Offen **[S]**: Stille-Browser-Gegencheck, native
-Speicherdialogmatrix/nativer Dialog (Playwright fängt Picker ab; Yandex/Freigabe fehlt),
-tiefere Realbrowser-Reihe; M7-Wiederholung/M8. `main` unverändert `96879f5…`;
-`xcodex-costs.user.js` projektfremd/untracked. Details M1–M6 in den `ROBUSTNESS_*`-Dokumenten
-und `handoff.md`.
+**XL-ROBUST-003 — R-A6 behoben (Review-Build 1.0.70, nicht veröffentlicht); M7-Wiederholung/M8 offen.**
+Ausgangscommit `7fedc392…`. Neuer Korpus `tests/robustness-003.test.cjs` (8 Fälle):
+Baseline 1.0.69 **5 rot / 3 Kontrollen grün**, Kandidat **8/8**; Gesamt **268/268**
+in 17 Dateien. Kanonischer Tweet-Besitzer (`resolveTweetContainer`/`queryTweetContainers`):
+`article` bleibt Grenze, strukturelle `role=article`/`data-testid=tweet`-Wrapper ohne eigene
+ID gehören zum äußeren Tweet; eigenständige Alternativcontainer und echte Zitate bleiben.
+Version **1.0.70**; Build 16 Module/**215.799 B/4.266 Zeilen**, SHA-256
+`8D2D26E4D99ECB25B163C5DA44ED133165F27853CDA5FA3CD05354D83E22A6B0`,
+`Ausgabe/xLoader-v1.0.70.user.js` identisch. Live-Praxis 1.0.70: Startlog bestätigt,
+Detail-Foto 176.242 B SHA `4C50A845…4C32D` gespeichert. Doku
+`docs/ROBUSTNESS_003_R-A6.md`, `memory/HANDOVER_v1.0.70.md`. Offen [S]: C06.5
+(Stille-Browser-Gegencheck, native Speicherdialogmatrix, tiefere Realbrowser-Reihe);
+M7-Wiederholung/M8. `main` unverändert `96879f5…`; `xcodex-costs.user.js` untracked.
+Details M1–M6/A5 in den `ROBUSTNESS_*`-Dokumenten und `handoff.md`.
 
 ## Frühere Aufträge
 

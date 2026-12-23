@@ -93,15 +93,80 @@
     }
 
     /**
+     * Kanonischer Beitragscontainer zu einem DOM-Knoten.
+     *
+     * Der erweiterte tweetSelector kann mehrere ineinanderliegende Treffer
+     * haben. <article> bleibt immer eine eigene Tweet-Grenze (auch bei echten
+     * verschachtelten Zitaten). Alternative Container ([role="article"],
+     * [data-testid="tweet"]) sind eigenstaendig, wenn sie keinen umgebenden
+     * Treffer haben oder eine eigene Beitragsidentitaet (data-href, Zeit-/
+     * Statuslink ausserhalb von Aktionsleiste/Mediencontainer) besitzen.
+     * Andernfalls sind sie reine Struktur-Wrapper und gehoeren zum umgebenden
+     * Tweet. So erzeugt z. B. article > div[data-testid="tweet"] mit Medien
+     * und Aktionsleiste, aber ohne eigene ID, keinen Scheinbeitrag.
+     */
+    function tweetContainerHasOwnIdentity(el) {
+        if (!el || !el.getAttribute) return false;
+        var ownHref = el.getAttribute('data-href');
+        if (ownHref && /\/status\/\d+/.test(ownHref)) return true;
+        if (typeof el.querySelector === 'function') {
+            var timeEl = el.querySelector('time');
+            var timeLink = timeEl && timeEl.closest ? timeEl.closest('a[href*="/status/"]') : null;
+            if (timeLink && /\/status\/\d+/.test(timeLink.getAttribute('href') || '')) return true;
+        }
+        if (typeof el.querySelectorAll !== 'function') return false;
+        var links = el.querySelectorAll('a[href*="/status/"]');
+        for (var i = 0; i < links.length; i++) {
+            var link = links[i];
+            if (!link || !link.closest) continue;
+            if (link.closest(CONFIG.tweetSelector) !== el) continue;
+            if (CONFIG.actionBarSelector && link.closest(CONFIG.actionBarSelector)) continue;
+            if (CONFIG.containerSelector && link.closest(CONFIG.containerSelector)) continue;
+            if (link.getAttribute('aria-hidden') === 'true') continue;
+            var href = link.getAttribute('href') || '';
+            if (/\/status\/\d+/.test(href)) return true;
+        }
+        return false;
+    }
+
+    function resolveTweetContainer(el) {
+        if (!el || !el.closest) return null;
+        var node = el.closest(CONFIG.tweetSelector);
+        var guard = 0;
+        while (node && guard++ < 20) {
+            var tag = String(node.tagName || '').toUpperCase();
+            if (tag === 'ARTICLE') return node;
+            var parent = node.parentElement || node.parent || null;
+            var ancestor = parent && parent.closest ? parent.closest(CONFIG.tweetSelector) : null;
+            if (!ancestor) return node;
+            if (tweetContainerHasOwnIdentity(node)) return node;
+            node = ancestor;
+        }
+        return node || null;
+    }
+
+    function queryTweetContainers(root) {
+        if (!root || !root.querySelectorAll) return [];
+        var matches = root.querySelectorAll(CONFIG.tweetSelector);
+        var out = [];
+        for (var i = 0; i < matches.length; i++) {
+            var el = matches[i];
+            if (resolveTweetContainer(el) === el && out.indexOf(el) === -1) out.push(el);
+        }
+        return out;
+    }
+
+    /**
      * Gehört das Element zu diesem Tweet? Eigene Medien liegen direkt im
      * Tweet-Container; im neuen X-DOM ist ein zitierter Tweet ein eigenes,
      * eingebettetes <article> INNERHALB des äußeren Tweets (data-slot
      * "embedded-tweet-frame", ohne eigene Aktionsleiste). Dessen Medien
      * gehören zum sichtbaren äußeren Post — sonst wären sie gar nicht
-     * herunterladbar.
+     * herunterladbar. Struktur-Wrapper ohne eigene Identitaet werden ueber
+     * resolveTweetContainer ihrem kanonischen Tweet zugeordnet.
      */
     function elementBelongsToTweet(el, tweet) {
-        var owner = el && el.closest ? el.closest(CONFIG.tweetSelector) : null;
+        var owner = resolveTweetContainer(el);
         if (owner === tweet) return true;
         return !!(owner && tweet.contains && tweet.contains(owner));
     }
@@ -195,6 +260,6 @@
         var match = link ? (link.getAttribute('href') || '').match(/\/status\/(\d+)/) : null;
         if (match) return match[1] === String(tweetId);
         // Neues X-DOM: Der Player liegt ohne Status-Link direkt im Tweet.
-        var host = player.closest(CONFIG.tweetSelector);
+        var host = resolveTweetContainer(player);
         return !!host && getTweetId(host) === String(tweetId);
     }

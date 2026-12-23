@@ -1,5 +1,13 @@
 # xLoader — Changelog
 
+## v1.0.70 — R-A6: verschachtelte Beitragscontainer korrekt zuordnen (Review, nicht veröffentlicht)
+
+- Kanonischer Tweet-Besitzer in `src/06-dom-media.js` (`resolveTweetContainer`, `queryTweetContainers`): `<article>` bleibt Tweet-Grenze; alternative Container (`[role="article"]`, `[data-testid="tweet"]`) sind eigenständig ohne umgebenden Treffer oder mit eigener Beitragsidentität; Struktur-Wrapper ohne eigene ID gehören zum umgebenden Tweet.
+- Aktionsleistenbesitz, Medienzuordnung, Button-Injektion (`scanInitial`/`processTweet`), Klickzuordnung, `findConnectedTweetById`, Broadcast-Anker und MutationObserver verwenden den kanonischen Besitzer. `CONFIG.tweetSelector` bleibt adaptiv (`article, [role="article"], [data-testid="tweet"]`).
+- Tests: `tests/robustness-003.test.cjs` 8/8 (Baseline 1.0.69: 5 rot, 3 Kontrollen grün); gesamt **268/268** in 17 Dateien. Details `docs/ROBUSTNESS_003_R-A6.md`.
+- Build: **215.799 Bytes, 4.266 Zeilen**, 16 Module, SHA-256 `8D2D26E4D99ECB25B163C5DA44ED133165F27853CDA5FA3CD05354D83E22A6B0`; `Ausgabe/xLoader-v1.0.70.user.js` identisch.
+- Praxis 1.0.70 im eigenen Playwright-Profil: Startlog bestätigt, Detail-Foto 176.242 B (SHA-256 `4C50A845…4C32D`) vollständig gespeichert. Offene [S]-Prüflücken (native Dialogmatrix, Stille, tiefere Realbrowser-Reihe) bleiben dokumentiert; `main` unverändert.
+
 ## v1.0.69 — Reviewbefunde R-A1 bis R-A4 behoben (Review, nicht veröffentlicht)
 
 - **R-A1:** `apiMediaFromTweet` dedupliziert über logische Medienidentität (Video-ID/Foto-ID) statt nur über URL; pro Medium wird die beste zulässige Variante gewählt (progressiv vor HLS, höhere Bitrate/Auflösung). Echte Mehrfachmedien bleiben erhalten.

@@ -1,14 +1,55 @@
     function findActionBar(tweet) {
+        // Bei extrahierten Einzeltests fehlt gelegentlich der gemeinsame
+        // DOM-Helfer; der lokale Fallback loest denselben kanonischen Besitzer
+        // auf (article bleibt Grenze, strukturelle Innen-Wrapper ohne eigene
+        // Identitaet gehoeren zum umgebenden Tweet).
+        function barBackupHasOwnIdentity(el) {
+            var ownHref = el.getAttribute && el.getAttribute('data-href');
+            if (ownHref && /\/status\/\d+/.test(ownHref)) return true;
+            if (el.querySelector) {
+                var te = el.querySelector('time');
+                var tl = te && te.closest ? te.closest('a[href*="/status/"]') : null;
+                if (tl && /\/status\/\d+/.test(tl.getAttribute('href') || '')) return true;
+            }
+            if (el.querySelectorAll) {
+                var ls = el.querySelectorAll('a[href*="/status/"]');
+                for (var li = 0; li < ls.length; li++) {
+                    var lk = ls[li];
+                    if (!lk || !lk.closest) continue;
+                    if (lk.closest(CONFIG.tweetSelector) !== el) continue;
+                    if (CONFIG.actionBarSelector && lk.closest(CONFIG.actionBarSelector)) continue;
+                    if (CONFIG.containerSelector && lk.closest(CONFIG.containerSelector)) continue;
+                    if (lk.getAttribute('aria-hidden') === 'true') continue;
+                    if (/\/status\/\d+/.test(lk.getAttribute('href') || '')) return true;
+                }
+            }
+            return false;
+        }
+        function resolveBarOwner(bar) {
+            if (typeof resolveTweetContainer === 'function') return resolveTweetContainer(bar);
+            if (!bar || !bar.closest) return null;
+            var node = bar.closest(CONFIG.tweetSelector);
+            var guard = 0;
+            while (node && guard++ < 20) {
+                if (String(node.tagName || '').toUpperCase() === 'ARTICLE') return node;
+                var parent = node.parentElement || node.parent || null;
+                var ancestor = parent && parent.closest ? parent.closest(CONFIG.tweetSelector) : null;
+                if (!ancestor) return node;
+                if (barBackupHasOwnIdentity(node)) return node;
+                node = ancestor;
+            }
+            return node || null;
+        }
         var bars = tweet.querySelectorAll(CONFIG.actionBarSelector);
         var fallback = null;
         function usableBar(bar) {
             if (!bar) return false;
             // Gruppen eines eingebetteten Artikels (z. B. Zitat) gehoeren zum
             // inneren Tweet, nicht zur Aktionsleiste des aeusseren Artikels.
-            if (typeof bar.closest === 'function') {
-                var owner = bar.closest(CONFIG.tweetSelector);
-                if (owner && owner !== tweet) return false;
-            }
+            // Strukturelle Innen-Wrapper ohne eigene Identitaet werden dagegen
+            // ueber resolveTweetContainer dem umgebenden Tweet zugerechnet.
+            var owner = resolveBarOwner(bar);
+            if (owner && owner !== tweet) return false;
             if (bar.getAttribute && bar.getAttribute('aria-hidden') === 'true') return false;
             if (bar.querySelector('button[' + CONFIG.btnAttribute + ']')) return false;
             // Video-Overlay-Gruppen NIE als Aktionsleiste verwenden: Fehlt im
@@ -60,7 +101,8 @@
         var btn = el && el.closest ? el.closest('button[' + CONFIG.btnAttribute + ']') : null;
         if (!btn) return;
         if (btn.closest && btn.closest('[data-slot="embedded-tweet-frame"]')) return;
-        var tweet = btn.closest ? btn.closest(CONFIG.tweetSelector) : null;
+        var tweet = typeof resolveTweetContainer === 'function' ? resolveTweetContainer(btn) :
+            (btn.closest ? btn.closest(CONFIG.tweetSelector) : null);
         if (!tweet) return;
         ev.preventDefault();
         ev.stopPropagation();
@@ -170,7 +212,8 @@
             var detachedButtons = [];
             if (node.matches && node.matches('button[' + CONFIG.btnAttribute + ']')) detachedButtons.push(node);
             if (node.querySelectorAll) {
-                var nested = node.querySelectorAll(CONFIG.tweetSelector);
+                var nested = typeof queryTweetContainers === 'function' ? queryTweetContainers(node) :
+                    node.querySelectorAll(CONFIG.tweetSelector);
                 if (prefetchObserver) {
                     for (var j = 0; j < nested.length; j++) prefetchObserver.unobserve(nested[j]);
                 }
@@ -254,7 +297,8 @@
     }
 
     function scanInitial() {
-        var tweets = document.querySelectorAll(CONFIG.tweetSelector);
+        var tweets = typeof queryTweetContainers === 'function' ? queryTweetContainers(document) :
+            document.querySelectorAll(CONFIG.tweetSelector);
         for (var i = 0; i < tweets.length; i++) processTweet(tweets[i]);
         log.info('Initialer Scan: ' + tweets.length + ' Tweet(s) geprüft.');
     }
@@ -278,12 +322,16 @@
                 if (node.nodeType !== Node.ELEMENT_NODE) continue;
                 // Liegt der eingefügte Knoten bereits in einem Tweet, reicht
                 // dieser Tweet — erspart querySelectorAll über den Teilbaum.
-                var host = node.closest ? node.closest(CONFIG.tweetSelector) : null;
+                var host = node.closest ?
+                    (typeof resolveTweetContainer === 'function' ? resolveTweetContainer(node) :
+                        node.closest(CONFIG.tweetSelector)) : null;
                 if (host) {
                     tweets.add(host);
                     continue;
                 }
-                var nested = node.querySelectorAll ? node.querySelectorAll(CONFIG.tweetSelector) : [];
+                var nested = node.querySelectorAll ?
+                    (typeof queryTweetContainers === 'function' ? queryTweetContainers(node) :
+                        node.querySelectorAll(CONFIG.tweetSelector)) : [];
                 for (var k = 0; k < nested.length; k++) tweets.add(nested[k]);
             }
             batch = null;
@@ -317,8 +365,12 @@
                 // Fortschritts-Badge entfernt werden. mutation.target liegt
                 // weiterhin im Tweet und muss dann die Wiederanbindung auslösen.
                 if (gone.length && mutations[i].target && mutations[i].target.nodeType === Node.ELEMENT_NODE) {
-                    var changedTweet = mutations[i].target.closest ?
-                        mutations[i].target.closest(CONFIG.tweetSelector) : null;
+                    var changedTweet = null;
+                    if (mutations[i].target.closest) {
+                        changedTweet = typeof resolveTweetContainer === 'function' ?
+                            resolveTweetContainer(mutations[i].target) :
+                            mutations[i].target.closest(CONFIG.tweetSelector);
+                    }
                     if (changedTweet) nodes.push(changedTweet);
                 }
             }
@@ -327,7 +379,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.69 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.70 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

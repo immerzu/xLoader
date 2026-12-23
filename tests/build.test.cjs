@@ -13,10 +13,10 @@ test('build.mjs --check: xLoader.user.js ist reproduzierbar aus src/ gebaut', ()
   assert.match(r.stdout, /Build OK/);
 });
 
-test('gebautes Userscript: v1.0.69, eigenstaendig, 16 Module, keine Laufzeit-Imports', () => {
+test('gebautes Userscript: v1.0.70, eigenstaendig, 16 Module, keine Laufzeit-Imports', () => {
   const out = fs.readFileSync(path.join(root, 'xLoader.user.js'), 'utf8');
   assert.match(out, /^\/\/ ==UserScript==/);
-  assert.match(out, /\/\/ @version\s+1\.0\.69/);
+  assert.match(out, /\/\/ @version\s+1\.0\.70/);
   assert.match(out, /\(function \(\) \{/);
   assert.match(out, /\}\)\(\);\s*$/);
   assert.doesNotMatch(out, /^\s*import\s/m);

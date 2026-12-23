@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.69
+// @version      1.0.70
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,14 +29,14 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.69 — Reviewbefunde R-A1 bis R-A4 behoben
- *  - API-Medien: gleiche logische Media-ID (Video/Foto) wird ueber Quellen
- *    hinweg einmal gewaehlt (progressiv vor HLS, hoehere Bitrate/Aufloesung).
- *  - Identitaet: widerspruechliche Relay-ID/Permalink-Href/__id/direkte IDs
- *    werden verworfen statt geraten; konsistente Signale bleiben gueltig.
- *  - DOM-Merge: direkte MP4-/HLS-Quelle plus Poster bzw. doppelte Poster
- *    derselben Media-ID erzeugen nur ein Medium; echte Mehrfachmedien bleiben.
- *  - Beitragscontainer: article, [role="article"], [data-testid="tweet"];
- *    Identitaets-/Medienpruefungen bleiben vorgeschaltet.
- *    Build aus src/ (16 Module) via build.mjs.
+ * xLoader v1.0.70 — verschachtelte Beitragscontainer korrekt zuordnen
+ *  - Kanonischer Tweet-Besitzer: <article> bleibt Grenze (auch verschachtelte
+ *    Zitate); [role="article"]/[data-testid="tweet"] sind eigenstaendig, wenn
+ *    sie nicht verschachtelt sind oder eigene Beitragsidentitaet besitzen.
+ *    Struktur-Wrapper ohne eigene ID (z. B. article > div[data-testid="tweet"])
+ *    gehoeren zum umgebenden Tweet und werden nicht als Scheinbeitrag behandelt.
+ *  - Aktionsleistenbesitz, Medienzuordnung, Button-Injektion, Klickzuordnung,
+ *    scanInitial und MutationObserver nutzen denselben kanonischen Besitzer.
+ *  - Testkorpus R-A6 (8 Faelle) plus bisherige 260 Tests = 268/268. Build aus
+ *    src/ (16 Module) via build.mjs.
  */

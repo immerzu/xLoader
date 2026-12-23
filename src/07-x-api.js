@@ -194,7 +194,9 @@
     function broadcastFromDom(tweet) {
         var anchors = tweet.querySelectorAll('a[href*="/i/broadcasts/"]');
         for (var i = 0; i < anchors.length; i++) {
-            if (anchors[i].closest(CONFIG.tweetSelector) !== tweet) continue;
+            var anchorOwner = typeof resolveTweetContainer === 'function' ? resolveTweetContainer(anchors[i]) :
+                (anchors[i].closest ? anchors[i].closest(CONFIG.tweetSelector) : null);
+            if (anchorOwner !== tweet) continue;
             var id = broadcastIdOf(anchors[i].href || anchors[i].getAttribute('href'));
             if (id) return broadcastItem(id);
         }

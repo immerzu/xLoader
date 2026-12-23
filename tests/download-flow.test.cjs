@@ -49,6 +49,7 @@ test('video player of a quoted tweet does not belong to the outer tweet',()=>{
  assert.ok(fn.includes('playerBelongsToTweet'),'playerBelongsToTweet nicht gefunden');
  const ctx={CONFIG:{tweetSelector:'article'},getTweetId:identity=>identity.id};
  vm.createContext(ctx);vm.runInContext(fn,ctx);
+ vm.runInContext(source.slice(source.indexOf('function tweetContainerHasOwnIdentity('),source.indexOf('function elementBelongsToTweet(')),ctx);
  const player=({href=null,quote=false,host=null}={})=>({closest(sel){
    if(sel==='[data-slot="embedded-tweet-frame"]')return quote?{}:null;
    if(sel==='a[href*="/status/"]')return href?{getAttribute:()=>href}:null;
