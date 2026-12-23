@@ -122,7 +122,7 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
     **kein nativer Speicherdialog** [S].
   - **Git/Doku:** `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `README.md`,
     `memory/HANDOVER_v1.0.65.md`, `memory/FACT.md`, `memory/MEMORY.md`, `memory/JOURNAL.jsonl`;
-    Commit/Push auf `review/v1.0.59` (kein main/Tag/Release/GF). Browser bleibt mit einem Tab
+    Code-/Doku-Commit `8b27a02`, Push auf `review/v1.0.59` (kein main/Tag/Release/GF). Browser bleibt mit einem Tab
     auf `DrLuetke` offen; Yandex und `E:\Downloads\!rar` unangetastet.
 
 - 2026-12-23: **XL-FIX-064-R1 – v1.0.64 geprüft, dokumentiert und auf `review/v1.0.59` gesichert.**
