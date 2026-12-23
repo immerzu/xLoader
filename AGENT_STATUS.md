@@ -5,7 +5,7 @@ Laufender Arbeitsstand. Bei Sitzungsbeginn zuerst diese Datei lesen, danach
 und `memory/FACT.md`. Marker: `[V]` verifiziert, `[M]` manuell/Nutzerbestätigung,
 `[S]` unsicher oder ungeprüft.
 
-Stand: 2026-12-22
+Stand: 2026-12-23
 
 ## Gesamtziel
 
@@ -15,6 +15,39 @@ Doku/Git/Online-Stand konsistent. Releases, Tags, Pushes und Löschungen nur mit
 Auftrag/Freigabe.
 
 ## Aktueller Auftrag
+
+**XL-FIX-061 — 0-Byte-Videos / „Keine abrufbare Medienquelle“ (`europa/2135461259642282060`,
+`M3G3MIKEQ__17/2135230258609590488`, `maikpi70/2135584240666550771` u. a.) analysieren und
+fixen** (Auftrag 2026-12-23). **Stand:** [V] Fix gebaut als lokale Fassung **v1.0.61**
+(226.701 B, SHA-256 `9B1E81E59F3F7F544D3A3A4D47F4ADF405E643695580FC6FD3E580FAA3E99388`,
+**199/199 Tests**, fixes 34). Ursache (im Playwright reproduziert): X rendert den `<article>`
+während des nativen Speichern-Dialogs neu; der geklickte Knoten ist abgehängt
+(`isConnected=false`), `resolvePosterVideoUrls` überspringt die Poster → keine Medien →
+0-Byte-Datei + Fehlermeldung. Fix: `findConnectedTweetById(tweetId)` und Neubindung in
+`onDownloadClick` vor `mergeDomItems`. Praxis: v1.0.61 im Playwright-Profil; Europa →
+`Gespeichert`; M3G3MIKEQ/maikpi70/Europa laden mit nativem Dialog in Chrome/Yandex-Kopie
+vollständig, solange der Artikel verbunden bleibt. **Nicht veröffentlicht; kein
+Commit/Push/Tag/Release/GF** (v1.0.60/v1.0.61 uncommittet auf `review/v1.0.59`). Der
+Nutzer muss v1.0.61 in seinem Yandex selbst importieren (`Ausgabe\xLoader-v1.0.61.user.js`).
+Details: `memory/HANDOVER_v1.0.61.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
+
+## Vorheriger Auftrag (abgeschlossen)
+
+**XL-FIX-060 — Download `lana231023/status/2135248231663579536` analysieren und nachhaltig
+fixen** (Auftrag 2026-12-23). **Stand:** [V] erledigt – lokale Fassung **v1.0.60**
+(223.917 B, SHA-256 `696C689EECB546CBD580C652490FF211C02883629732C0F30B576980F30BA1C2`,
+**197/197 Tests**, fixes 32). Ursache: `authorHandleOf` nahm im Repost-/Antwort-Kontext den
+ersten reinen Profil-Link (`/maikpi70` aus „Maik Pittel hat repostet“ bzw. Avatar des
+Antwortformulars) statt des Tweet-Autors → `@maikpi70_2135248231663579536_1.mp4` (0 B,
+05:00:47 in `E:\Downloads\!rar`). Fix: `ownStatusLinks`, `getTweetId` ohne Handle-Filter,
+`getHandle` aus `/handle/status/<id>`, `authorHandleOf` als Fallback mit Formular-Ausschluss
+und Avatar-Bevorzugung. Praxis im Playwright-MCP-Browser (eine Instanz, Originalprofil,
+TM 5.5.1, v1.0.60 per Import): `@lana231023_2135248231663579536_1.mp4`, 5.508.956 B,
+H.264 720×1280 + AAC, 55,12 s, Decode 0, 3 Downloads byteidentisch. **Nicht veröffentlicht;
+kein Commit/Push/Tag/Release/GF** (v1.0.60 uncommittet auf `review/v1.0.59`). Details:
+`memory/HANDOVER_v1.0.60.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
+
+## Vorheriger Auftrag (abgeschlossen)
 
 **XL-FIX-059-F1 — v1.0.59 abschließen** (Auftrag 2026-12-22; Bezug XL-FIX-059):
 M01 nachweisen/beheben, yukivey111 klären, Beiträge 25–30 testen, Medienabdeckung,
@@ -28,6 +61,69 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 `memory/HANDOVER_v1.0.59.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
 
 ## Erledigt
+
+- 2026-12-23: **XL-FIX-061 – v1.0.61 lokal (nicht veröffentlicht, uncommittet auf `review/v1.0.59`).**
+  - **Gemeldet:** 0-Byte-Videos + `xLoader: Keine abrufbare Medienquelle gefunden (auch
+    Broadcast geprueft)` bei `europa/2135461259642282060`, `M3G3MIKEQ__17/2135230258609590488`,
+    `maikpi70/2135584240666550771` u. a. im Nutzer-Yandex; `MarkelGerald/2135593619998363856`
+    funktionierte (27.523.993 B).
+  - **Analyse:** Europa/M3G3MIKEQ/maikpi70 laden im Playwright-Fallback sowie im externen
+    Chrome und in einer Yandex-Profilkopie (Build 26.12.1.2498, v1.0.60, nativer Dialog)
+    vollständig (Europa 284 s; M3G3MIKEQ 1.009.326 B, H.264+AAC, Decode 0). Kein pauschales
+    Yandex-/Handle-Problem. **Reproduktion:** Mit geleertem Performance-Puffer und während
+    des 6-s-Debug-Pickers durch Klon ersetztem `<article>` (`isConnected=false`) loggt
+    v1.0.60 `Keine Medien für Tweet 2135461259642282060 gefunden …` und zeigt exakt die
+    Nutzermeldung. Ursache: `resolvePosterVideoUrls` überspringt Poster mit
+    `!posterEl.isConnected` → keine Quelle → 0-Byte-Datei.
+  - **Fix:** `findConnectedTweetById(tweetId)` (verbundener Artikel mit passender ID,
+    bevorzugt mit Medium) + Neubindung in `onDownloadClick` vor `mergeDomItems`. Version
+    1.0.61.
+  - **Tests:** `node --check` OK; **199/199** in 12 Dateien (fixes 32→34: F18/F19;
+    download-flow-Fixture um Stubs ergänzt, 49/49).
+  - **Praxis:** v1.0.61 per TM-Import im Playwright-Profil (Debug 1.0.61.1 entfernt);
+    Europa → `Lade Medien 1/1 → @europa_2135461259642282060_1.mp4` → `Gespeichert`.
+    Debug-Re-Render-Test (1.0.61.1): `Artikel nach DOM-Update neu gebunden
+    (2135461259642282060).`; künstlicher Klon ohne React-Handler bleibt danach leer → echter
+    X-Re-Render mit funktionierendem React-Knoten nicht ausgelöst [S].
+  - **Artefakte:** 226.701 B, SHA-256
+    `9B1E81E59F3F7F544D3A3A4D47F4ADF405E643695580FC6FD3E580FAA3E99388`;
+    `Ausgabe/xLoader-v1.0.61.user.js` identisch; Debug-Dateien entfernt; Testlogs/Testvideos
+    unter `Ausgabe/dl-test-v1.0.60/` (gitignored).
+  - **Git:** uncommittet auf `review/v1.0.59` (`xLoader.user.js`, `tests/fixes.test.cjs`,
+    `tests/download-flow.test.cjs` + Doku); kein Commit/Push/Tag/Release/GF. Nutzer-Yandex
+    nicht verändert; 0-Byte-Nutzerdateien in `E:\Downloads\!rar` unangetastet.
+
+- 2026-12-23: **XL-FIX-060 – v1.0.60 lokal (nicht veröffentlicht, uncommittet auf `review/v1.0.59`).**
+  - **Gemeldeter Fall:** `lana231023/status/2135248231663579536?s=20` (Video 00:55). In
+    `E:\Downloads\!rar` lag `@maikpi70_2135248231663579536_1.mp4`, 0 B, 05:00:47 (nicht
+    angefasst).
+  - **Ursache (belegt):** Repost-Treffer „Maik Pittel hat repostet“ (X-Suche
+    `from:maikpi70 lana231023`) hat `/maikpi70` als ersten reinen Profil-Link vor
+    `/lana231023`; `authorHandleOf` nahm ihn → falscher Handle, richtige ID über Fallback
+    2b. Zusätzlich liegt der Avatar-Link des Antwortformulars (`/RanzerIngo` im
+    Playwright-Profil) als reiner Profil-Link im `<form data-composer="v1">` desselben
+    `<article>`.
+  - **Fix:** `ownStatusLinks` (nur Links des eigenen Artikels; eingebettete Artikel
+    ausgeschlossen); `getTweetId` Mehrheit ohne Handle-Filter (aria-hidden und Avatar-Badges
+    übersprungen, Gleichstand letzter Link); `getHandle` aus `/handle/status/<id>`;
+    `authorHandleOf` Fallback überspringt `form`/`[data-composer]`, bevorzugt Avatar-Links.
+    Version 1.0.60 (Metablock, Changelog, Init-Log).
+  - **Tests:** `node --check` OK; **197/197** in 12 Dateien (fixes 25→32; +F14a–c, F15a–b,
+    F16, F17). Gegenprobe HEAD v1.0.59: F14a, F14c, F15b, F17 rot. Log:
+    `Ausgabe/dl-test-v1.0.60/TESTLAUF.txt`.
+  - **Praxis:** v1.0.60 per Tampermonkey-Import im Playwright-Profil (eine Instanz, PID
+    7092, TM 5.5.1, Dashboard 1.0.60 aktiv); Startlog v1.0.60; Klick auf der Detailseite →
+    `@lana231023_2135248231663579536_1.mp4`, **5.508.956 B**, SHA-256
+    `3633C9342389F5AB9EB90702AAEE4F13F79B46EE8E0D49094C0A46F720630D0D`, H.264 720×1280
+    + AAC, 55,12 s, Decode 0; drei Playwright-Downloads (05:02/05:06/05:10) byteidentisch.
+    Native Dialog-/Handle-Pfad nicht erneut geprüft (Playwright fängt Picker ab; Hook von
+    TM-Sandbox nicht gesehen); Handle-Code unverändert. Browser bleibt mit Tab auf der
+    gemeldeten URL offen. Details: `memory/HANDOVER_v1.0.60.md`. [V]
+  - **Artefakte:** 223.917 B, SHA-256
+    `696C689EECB546CBD580C652490FF211C02883629732C0F30B576980F30BA1C2`;
+    `Ausgabe/xLoader-v1.0.60.user.js` identisch; `Ausgabe/dl-test-v1.0.60/`.
+  - **Git:** uncommittet auf `review/v1.0.59` (`M xLoader.user.js`, `M tests/fixes.test.cjs`);
+    kein Commit/Push/Tag/Release/GF.
 
 - 2026-12-22: **XL-FIX-059-F1 abgeschlossen – v1.0.59 geprüft auf `review/v1.0.59` (nicht veröffentlicht).**
   - **Fixes:** (1) Zitat-Badge-/Selbst-Zitat-ID & Handle: `authorHandleOf`, `getTweetId` mehrheitlich/letzter Autor-Statuslink (`aria-hidden` ignoriert), `getHandle` analog; (2) `clickVideoPlayerToPlay`/`resolvePosterVideoUrls` für Poster in `div[role=group][aria-label="Video"]` (Play-Button statt Poster-Wrapper, Video über Gruppe/Vorfahren, Pause über `targets[v].video`).
@@ -337,7 +433,9 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Offene Aufgaben
 
-- **v1.0.59 (lokale Arbeitsfassung, nicht veröffentlicht):** Commit/Push/Tag/Release und GitHub-/Greasy-Fork-Veröffentlichung nur auf ausdrücklichen Auftrag; bis dahin uncommittet im Arbeitsbaum (Details `memory/HANDOVER_v1.0.59.md`).
+- **v1.0.61 (lokale Arbeitsfassung, nicht veröffentlicht):** Commit/Push/Tag/Release und GitHub-/Greasy-Fork-Veröffentlichung nur auf ausdrücklichen Auftrag; bis dahin uncommittet auf `review/v1.0.59` (Details `memory/HANDOVER_v1.0.61.md`). Der Nutzer muss v1.0.61 in Yandex selbst importieren (`Ausgabe\xLoader-v1.0.61.user.js`) und die gemeldeten Videos erneut testen. Bei Fortbestehen die xLoader-Konsolenzeilen (`Lade Medien …`, `Keine Medien …`, `Artikel nach DOM-Update …`) sichern; echter X-Re-Render mit React-Knoten praktisch nicht nachgestellt [S].
+- **v1.0.60 (durch v1.0.61 abgelöst):** Repost-/Antwort-Kontext-Fix (Details `memory/HANDOVER_v1.0.60.md`), uncommittet auf `review/v1.0.59`.
+- **v1.0.59 (durch v1.0.60 abgelöst):** Review-Branch `review/v1.0.59`, nicht veröffentlicht (Details `memory/HANDOVER_v1.0.59.md`).
 - **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); offen aus dieser Veröffentlichung nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
 - **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
 - **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.

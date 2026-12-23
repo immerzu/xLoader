@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.59
+// @version      1.0.61
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,6 +29,37 @@
 // ==/UserScript==
 
 /*
+ * xLoader v1.0.61 (DOM-Re-Render waehrend des Speichern-Dialogs: Medienaufloesung leer)
+ *  - X kann den <article> waehrend des nativen Speichern-Dialogs oder beim
+ *    Nachladen ersetzen. Der beim Klick uebergebene Knoten ist dann abgehaengt;
+ *    Poster/Player darin sind isConnected=false, resolvePosterVideoUrls
+ *    ueberspringt sie -> items leer -> "Keine abrufbare Medienquelle gefunden"
+ *    und die bereits angelegte Datei bleibt 0 Bytes (praktisch reproduziert:
+ *    europa/status/2135461259642282060 mit geleertem Performance-Puffer).
+ *  - Neu: findConnectedTweetById(tweetId) sucht den aktuellen, verbundenen
+ *    Artikel ueber die ermittelte Tweet-ID. onDownloadClick bindet vor
+ *    mergeDomItems auf den frischen Artikel um, wenn der geklickte Knoten
+ *    abgehaengt ist oder kein verbundenes Medium mehr traegt.
+ *  - Tests: +F18/F19 (fixes 32->34), gesamt 199.
+ * ---------------------------------------------------------------------------
+ * xLoader v1.0.60 (Repost-/Antwort-Kontext: Tweet-ID und Autor aus dem Tweet selbst)
+ *  - authorHandleOf nahm den ersten reinen Profil-Link im Artikel. Im x-web-DOM
+ *    stehen dort aber fremde Profil-Links: Der Repost-Hinweis ("Maik Pittel hat
+ *    repostet" -> /maikpi70) vor dem Tweet, der Avatar des Antwortformulars
+ *    (/eigener_account) im selben <article>, oder Profil-Links eines Zitats.
+ *    Folge: falscher Handle im Dateinamen (z. B. @maikpi70_<richtigeID>_1.mp4),
+ *    waehrend die Dateiauswahl schon vor der Medienaufloesung oeffnete.
+ *  - getTweetId zaehlt die Status-IDs jetzt ohne Handle-Filter: nur sichtbare
+ *    Links des eigenen Artikels (nicht aria-hidden, keine Zitat-Badges mit
+ *    Avatar, keine Links in eingebetteten Artikeln). Der eigene Datums-Link
+ *    plus Analytics/Quotes traegt die Mehrheit; bei Gleichstand gewinnt der
+ *    letzte Link (eigener Datums-Link nach einem Zitat).
+ *  - getHandle leitet den Handle aus dem Status-Link der ermittelten Tweet-ID
+ *    ab (/handle/status/<id>) - unabhaengig von Repost-Hinweis, Antwortfeld
+ *    und Zitat. authorHandleOf bleibt Fallback, ueberspringt Formulare
+ *    ([data-composer]) und bevorzugt Profil-Links mit Avatar.
+ *  - Tests: +7 Regressionen (fixes 25->32), gesamt 197.
+ * ---------------------------------------------------------------------------
  * xLoader v1.0.59 (Zitat-Badge im x-web-DOM: eigener Statuslink/Autor statt Zitat-ID)
  *  - X rendert einen zitierten Tweet im x-web-DOM (22.12.2026) nicht mehr als
  *    eingebettetes <article>, sondern als Badge-Link (<a href="/anderer/status/<id>">
@@ -2314,9 +2345,23 @@
         var href = userLink ? (userLink.getAttribute('href') || '') : '';
         var m = href.match(/^\/([^/?#]+)/);
         if (m) return m[1];
-        // Neues X-DOM: kein data-testid="User-Name" mehr. Der Autor steht im
-        // ersten reinen Profil-Link (/handle); ein zitierter Tweet ist dort
-        // nur ein Badge-Link (/anderer/status/<id>) und kein Profil-Link.
+        // Neues X-DOM: Der Handle steht eindeutig im Status-Link der eigenen
+        // Tweet-ID (/handle/status/<id>). Reine Profil-Links sind hier nicht
+        // verlaesslich: Der Repost-Hinweis (/reposter) steht vor dem Tweet,
+        // der Avatar des Antwortformulars (/eigener_account) im selben
+        // <article>, und Zitate koennen weitere Profil-Links beisteuern.
+        var ownId = getTweetId(scope);
+        if (ownId) {
+            var ownLinks = ownStatusLinks(scope);
+            for (var oi = 0; oi < ownLinks.length; oi++) {
+                if (ownLinks[oi].getAttribute('aria-hidden') === 'true') continue;
+                var oh = ownLinks[oi].getAttribute('href') || '';
+                var om = oh.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/(\d+)/i);
+                if (om && om[2] === String(ownId)) return om[1];
+            }
+        }
+        // Fallback: erster reiner Profil-Link (/handle), bevorzugt mit Avatar
+        // und ohne Antwortformular.
         var author = authorHandleOf(scope);
         if (author) return author;
         // Fallback: erster Status-Link, der kein Zitat-Badge mit Avatar ist.
@@ -2337,22 +2382,41 @@
     }
 
     /**
-     * Autor-Handle eines Artikels ueber den ersten reinen Profil-Link (/handle).
-     * Im x-web-DOM steht ein zitierter Tweet als Badge-Link
-     * (/anderer/status/<id>, mit Avatar) vor dem eigenen Datums-Link; der
-     * eigene Status-Link traegt das Handle des Autors.
+     * Status-Links, die direkt zum Artikel gehoeren. Links in eingebetteten
+     * Artikeln (zitierte Tweets) wuerden sonst mitgezaehlt und koennten die
+     * Mehrheits-ID des eigenen Tweets verschieben.
+     */
+    function ownStatusLinks(tweet) {
+        var all = tweet.querySelectorAll('a[href*="/status/"]');
+        var out = [];
+        for (var i = 0; i < all.length; i++) {
+            var owner = all[i].closest ? all[i].closest(CONFIG.tweetSelector) : null;
+            if (owner && owner !== tweet) continue;
+            out.push(all[i]);
+        }
+        return out;
+    }
+
+    /**
+     * Autor-Handle eines Artikels ueber reine Profil-Links (/handle).
+     * Fallback fuer Faelle ohne Status-Link: Antwortformulare sind kein Tweet-
+     * Inhalt und werden uebersprungen; ein Profil-Link mit Avatar (Tweet-Avatar)
+     * hat Vorrang vor einem avatarfreien Link (z. B. Repost-Hinweis).
      */
     function authorHandleOf(tweet) {
         if (!tweet || !tweet.querySelectorAll) return null;
         var links = tweet.querySelectorAll('a[href]');
+        var firstWithoutAvatar = null;
         for (var i = 0; i < links.length; i++) {
+            if (links[i].closest && links[i].closest('form, [data-composer]')) continue;
             var href = links[i].getAttribute('href') || '';
             var m = href.match(/^\/([A-Za-z0-9_]+)\/?$/);
             if (!m) continue;
             if (/^(home|explore|notifications|messages|i|search|settings|compose|login|signup|tos|privacy|about|download|jobs)$/i.test(m[1])) continue;
-            return m[1];
+            if (links[i].querySelector && links[i].querySelector('img[src*="profile_images"]')) return m[1];
+            if (!firstWithoutAvatar) firstWithoutAvatar = m[1];
         }
-        return null;
+        return firstWithoutAvatar;
     }
 
     function getTweetId(tweet) {
@@ -2379,38 +2443,34 @@
         var m = timeLink ? (timeLink.getAttribute('href') || '').match(/\/status\/(\d+)/) : null;
         if (m) return m[1];
 
-        // 2) Eigener Status-Link: Handle muss zum Artikel-Autor passen. Im
-        //    x-web-DOM (22.12.2026) steht ein zitierter Tweet als Badge-Link
-        //    (/anderer/status/<id>, mit Avatar) VOR dem eigenen Datums-Link;
-        //    er darf nicht als eigene Tweet-ID gelten.
+        // 2) Eigene ID: Mehrheit ueber die sichtbaren Status-Links des eigenen
+        //    Artikels. aria-hidden-Overlays (Selbst-Zitat) und Zitat-Badges mit
+        //    Avatar werden uebersprungen. Der Handle taugt hier nicht als
+        //    Filter: Im Repost-Hinweis steht der Reposter vor dem Autor, im
+        //    selben <article> liegt der Avatar des Antwortformulars.
+        //    Eigener Datums-Link + Analytics + Quotes tragen die eigene ID;
+        //    bei Gleichstand gewinnt der letzte Link (Datum nach dem Zitat).
         var links = tweet.querySelectorAll('a[href*="/status/"]');
-        var author = authorHandleOf(tweet);
-        if (author) {
-            // Selbst-Zitat: Der Zitat-Overlay-Link kann denselben Handle tragen
-            // wie der Autor. Deshalb nicht den ersten Link nehmen, sondern die
-            // ID, die unter den Autor-Statuslinks am haeufigsten vorkommt
-            // (Datum + Analytics + Quotes des eigenen Tweets); bei Gleichstand
-            // gewinnt der letzte im DOM (der eigene Datums-Link steht nach dem
-            // Zitat). aria-hidden-Overlays sind nie der eigene Status-Link.
-            var idCounts = {}, idLast = {}, idOrder = [];
-            for (var a = 0; a < links.length; a++) {
-                if (links[a].getAttribute('aria-hidden') === 'true') continue;
-                var ah = links[a].getAttribute('href') || '';
-                var am = ah.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/(\d+)/i);
-                if (!am || am[1].toLowerCase() !== author.toLowerCase()) continue;
-                var aid = am[2];
-                if (!idCounts[aid]) { idCounts[aid] = 0; idOrder.push(aid); }
-                idCounts[aid]++;
-                idLast[aid] = a;
-            }
-            var bestId = null;
-            for (var oi = 0; oi < idOrder.length; oi++) {
-                var cid = idOrder[oi];
-                if (bestId === null || idCounts[cid] > idCounts[bestId] ||
-                    (idCounts[cid] === idCounts[bestId] && idLast[cid] > idLast[bestId])) bestId = cid;
-            }
-            if (bestId) return bestId;
+        var ownLinks = ownStatusLinks(tweet);
+        var idCounts = {}, idLast = {}, idOrder = [];
+        for (var a = 0; a < ownLinks.length; a++) {
+            if (ownLinks[a].getAttribute('aria-hidden') === 'true') continue;
+            if (ownLinks[a].querySelector && ownLinks[a].querySelector('img[src*="profile_images"]')) continue;
+            var ah = ownLinks[a].getAttribute('href') || '';
+            var am = ah.match(/^(?:(?:https?:)?\/\/(?:www\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/(\d+)/i);
+            if (!am) continue;
+            var aid = am[2];
+            if (!idCounts[aid]) { idCounts[aid] = 0; idOrder.push(aid); }
+            idCounts[aid]++;
+            idLast[aid] = a;
         }
+        var bestId = null;
+        for (var oi = 0; oi < idOrder.length; oi++) {
+            var cid = idOrder[oi];
+            if (bestId === null || idCounts[cid] > idCounts[bestId] ||
+                (idCounts[cid] === idCounts[bestId] && idLast[cid] > idLast[bestId])) bestId = cid;
+        }
+        if (bestId) return bestId;
         // 2b) Bevorzugt saubere Links; aria-hidden-Overlays und Zitat-Badge-
         //     Links (Avatar im Link) werden uebersprungen.
         for (var i = 0; i < links.length; i++) {
@@ -2430,6 +2490,29 @@
             if (mm2) return mm2[1];
         }
         return String(Date.now());
+    }
+
+    /**
+     * Sucht den aktuellen, verbundenen Artikel zu einer Tweet-ID. X kann
+     * Artikel waehrend eines nativen Speichern-Dialogs oder beim Nachladen
+     * neu rendern; der beim Klick uebergebene Knoten ist dann abgehaengt und
+     * seine Medien sind isConnected=false.
+     */
+    function findConnectedTweetById(tweetId) {
+        if (!tweetId || typeof document === 'undefined' || !document.querySelectorAll) return null;
+        var wanted = String(tweetId);
+        var all = document.querySelectorAll(CONFIG.tweetSelector);
+        var fallback = null;
+        for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            if (!el || !el.querySelectorAll || !el.isConnected) continue;
+            var id = null;
+            try { id = getTweetId(el); } catch (e) { id = null; }
+            if (String(id) !== wanted) continue;
+            if (findMediaElement(el)) return el;
+            if (!fallback) fallback = el;
+        }
+        return fallback;
     }
 
     function sanitizeFilenamePart(str) {
@@ -3673,9 +3756,23 @@
                 setCachedItems(tweetId, items);
                 throw new Error('Broadcast-Quelle ermittelt. Erneut klicken, um .ts als Dateityp zu waehlen.');
             }
+            // X kann den Artikel waehrend des nativen Speichern-Dialogs oder
+            // beim Nachladen neu rendern. Der geklickte Knoten ist dann
+            // abgehaengt; Poster/Player darin sind isConnected=false und die
+            // Medienaufloesung endet leer ("Keine abrufbare Medienquelle").
+            // Deshalb vor dem Merge ueber die Tweet-ID neu binden.
+            var liveTweet = tweet;
+            var nowMedia = findMediaElement(liveTweet);
+            if (!liveTweet.isConnected || !nowMedia || nowMedia.isConnected === false) {
+                var freshTweet = findConnectedTweetById(tweetId);
+                if (freshTweet) {
+                    liveTweet = freshTweet;
+                    log.info('Artikel nach DOM-Update neu gebunden (' + tweetId + ').');
+                }
+            }
             // Immer DOM-Poster/Standbilder ergänzen — auch bei Cache-Treffer,
             // sonst fehlen Medien, die die API (bzw. der Prefetch) nicht liefert.
-            items = await mergeDomItems(tweet, items, task.signal);
+            items = await mergeDomItems(liveTweet, items, task.signal);
             ensureNotCancelled(task.signal);
             if (selectedFile && items.length && selectedFilename) {
                 // Die früh gewählte Endung muss zum ersten Medium passen.
@@ -4179,7 +4276,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.59 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.61 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

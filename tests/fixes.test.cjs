@@ -165,7 +165,7 @@ const B_scan = slice('// Maximale Anzahl Medien-Rechecks pro Tweet', 'function s
 
 eval([B_dom, B_names, B_names2, B_merge, B_prefetch, B_scan].join('\n') + `
 ;globalThis.__x = {
-  extractDomMedia, findMediaElement, hasMediaIndicator, getHandle, getTweetId,
+  extractDomMedia, findMediaElement, hasMediaIndicator, getHandle, getTweetId, findConnectedTweetById,
   extFromUrl, mediaIdOf, normBase, mergeDomItems, resolvePosterVideoUrls, findPosterElementByMediaId, clickVideoPlayerToPlay,
   prefetch, failPrefetch, prefetchSeen, prefetchRetries, mediaCache,
   getCachedItems, prefetchQueue, processTweet, runningDownloadsByTweet, runningDownloads
@@ -396,6 +396,94 @@ const sleep = ms => new Promise(r => realSetTimeout(r, ms));
   check('F13c getHandle: Selbst-Zitat => eigener Autor',
     X.getHandle(buildSelfQuote(true)) === 'RDog861', 'erhalten: ' + X.getHandle(buildSelfQuote(true)));
 
+  // ===== F14: Repost in der Timeline: Repost-Hinweis (/reposter) vor dem Tweet =====
+  // Belegt an lana231023/2135248231663579536 (Repost von maikpi70): Der erste
+  // reine Profil-Link im <article> ist der Reposter, nicht der Tweet-Autor.
+  function buildRepost(withExtras) {
+    const art = article();
+    art.append(link('/maikpi70')); // "Maik Pittel hat repostet"
+    const avatar = link('/lana231023');
+    avatar.append(img('https://pbs.twimg.com/profile_images/2050226749623951360/ZIEOz_A0_x96.jpg'));
+    art.append(avatar);
+    art.append(link('/lana231023')); // Anzeigename
+    art.append(link('/lana231023/status/2135248231663579536')); // Datum
+    if (withExtras) {
+      art.append(link('/lana231023/status/2135248231663579536/analytics'));
+      art.append(link('/lana231023/status/2135248231663579536/quotes'));
+    }
+    art.append(img('https://pbs.twimg.com/amplify_video_thumb/2135248059135115296/img/T0lSUGq_9cy5kQOy?format=webp&name=medium'));
+    return art;
+  }
+  const repost = buildRepost(true);
+  check('F14a getHandle: Repost-Hinweis vor dem Tweet => Tweet-Autor statt Reposter',
+    X.getHandle(repost) === 'lana231023', 'erhalten: ' + X.getHandle(repost));
+  check('F14b getTweetId: Repost-Artikel => Tweet-ID des Original-Tweets',
+    X.getTweetId(repost) === '2135248231663579536', 'erhalten: ' + X.getTweetId(repost));
+  const repostPlain = buildRepost(false);
+  check('F14c getHandle: Repost ohne Analytics/Quotes => Tweet-Autor statt Reposter',
+    X.getHandle(repostPlain) === 'lana231023', 'erhalten: ' + X.getHandle(repostPlain));
+
+  // ===== F15: Antwortformular (Reply-Composer) im selben <article> =====
+  function buildComposer(composerFirst, withStatus) {
+    const art = article();
+    const form = new El('form', { 'data-composer': 'v1' });
+    const composerAvatar = link('/RanzerIngo');
+    composerAvatar.append(img('https://pbs.twimg.com/profile_images/1761322592244305920/7CxNRPU__x96.jpg'));
+    form.append(composerAvatar);
+    if (composerFirst) art.append(form);
+    art.append(link('/lana231023')); // Tweet-Avatar
+    if (withStatus) art.append(link('/lana231023/status/2135248231663579536'));
+    if (!composerFirst) art.append(form);
+    return art;
+  }
+  const composerLast = buildComposer(false, true);
+  check('F15a getHandle: Avatar des Antwortformulars im Artikel => Tweet-Autor',
+    X.getHandle(composerLast) === 'lana231023', 'erhalten: ' + X.getHandle(composerLast));
+  const composerFirst = buildComposer(true, false);
+  check('F15b getHandle (Fallback ohne Statuslink): Formular-Avatar zuerst => uebersprungen, Tweet-Autor',
+    X.getHandle(composerFirst) === 'lana231023', 'erhalten: ' + X.getHandle(composerFirst));
+
+  // ===== F16: Eingebetteter Artikel: fremde Statuslinks verschieben die eigene ID nicht =====
+  const outerQuote = article();
+  outerQuote.append(link('/outer_user'));
+  outerQuote.append(link('/outer_user/status/2222222222222222222'));
+  const innerQuote = article();
+  innerQuote.append(link('/quoted_user'));
+  innerQuote.append(link('/quoted_user/status/1111111111111111111'));
+  innerQuote.append(link('/quoted_user/status/1111111111111111111/analytics'));
+  innerQuote.append(link('/quoted_user/status/1111111111111111111/quotes'));
+  outerQuote.append(innerQuote);
+  outerQuote.append(link('/outer_user/status/2222222222222222222/analytics'));
+  check('F16 getTweetId: Statuslinks im eingebetteten Artikel verschieben die eigene ID nicht',
+    X.getTweetId(outerQuote) === '2222222222222222222', 'erhalten: ' + X.getTweetId(outerQuote));
+
+  // ===== F17: Fallback ohne Statuslink: Tweet-Avatar vor avatarfreiem Repost-Link =====
+  const fallbackArt = article();
+  fallbackArt.append(link('/reposter'));
+  const authorAvatar = link('/autor');
+  authorAvatar.append(img('https://pbs.twimg.com/profile_images/2/b.jpg'));
+  fallbackArt.append(authorAvatar);
+  check('F17 getHandle (Fallback ohne Statuslink): Profil-Link mit Avatar vor Repost-Link',
+    X.getHandle(fallbackArt) === 'autor', 'erhalten: ' + X.getHandle(fallbackArt));
+
+  // ===== F18: X-Re-Render waehrend des Speichern-Dialogs: frischen Artikel finden =====
+  const oldTweet = article();
+  oldTweet.isConnected = false;
+  const freshTweet = article();
+  freshTweet.append(link('/autor/status/2135461259642282060'));
+  freshTweet.append(img('https://pbs.twimg.com/amplify_video_thumb/ID18/img/x.jpg'));
+  const unrelatedTweet = article();
+  unrelatedTweet.append(link('/other/status/9999999999999999999'));
+  const prevDoc = globalThis.document;
+  globalThis.document = { querySelectorAll: (sel) => sel === CONFIG.tweetSelector ? [oldTweet, unrelatedTweet, freshTweet] : [] };
+  try {
+    check('F18 findConnectedTweetById: abgehaengter Artikel => verbundener frischer Artikel mit Medium',
+      X.findConnectedTweetById('2135461259642282060') === freshTweet,
+      'erhalten: ' + (X.findConnectedTweetById('2135461259642282060') === freshTweet ? 'fresh' : 'nicht fresh'));
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+
   // ===== F8–F10: onDownloadClick — Fehlerfreigabe, Statuszuordnung, Doppelklick =====
   const B_click = slice('function pruneTaskButtons', 'function normBase') +
     '\n' + slice('async function onDownloadClick', '// ============================ Button-Injektion');
@@ -424,13 +512,17 @@ function showCancelPopup() {}
 function closeCancelPopup() {}
 function loadItemsLive() { return Promise.resolve({ items: [], apiStatus: 429 }); }
 function mergeDomItems() { return Promise.resolve([]); }
+function findMediaElement() { return null; }
+var freshTweetStub = null;
+function findConnectedTweetById() { return freshTweetStub; }
 function getTweetId() { return 'ID1'; }
 function getHandle() { return 'u'; }
 ` + B_click + `
 ;globalThis.__click = {
   onDownloadClick, flashMessages, downloads,
   setLoad: function (f) { loadItemsLive = f; },
-  setMerge: function (f) { mergeDomItems = f; }
+  setMerge: function (f) { mergeDomItems = f; },
+  setFresh: function (t) { freshTweetStub = t; }
 };`);
   const C = globalThis.__click;
   const mkBtn = () => ({ disabled: false, title: '' });
@@ -462,6 +554,20 @@ function getHandle() { return 'u'; }
   await Promise.all([C.onDownloadClick({}, b10), C.onDownloadClick({}, b10)]);
   check('F10 onDownloadClick: Doppelklick lädt nur einmal',
     C.downloads.length === 1, 'downloads=' + C.downloads.length + ', msg=' + C.flashMessages[C.flashMessages.length - 1]);
+
+  // F19: Artikel waehrend des Pickers neu gerendert => Merge nutzt den frischen Knoten
+  C.setLoad(function () { return Promise.resolve({ items: [], apiStatus: 404 }); });
+  let mergedArg = null;
+  C.setMerge(function (t, items) { mergedArg = t; return Promise.resolve(items); });
+  const freshStub = { isConnected: true };
+  C.setFresh(freshStub);
+  C.flashMessages.length = 0;
+  const b19 = mkBtn();
+  await C.onDownloadClick({}, b19);
+  C.setFresh(null);
+  check('F19 onDownloadClick: abgehaengter Artikel => mergeDomItems erhaelt frischen Artikel',
+    mergedArg === freshStub,
+    'mergedArg=' + (mergedArg === freshStub ? 'fresh' : String(mergedArg)));
 
   console.log('\n' + (failures === 0 ? 'ALLE FIXTESTS BESTANDEN' : failures + ' TEST(S) FEHLGESCHLAGEN'));
   process.exitCode = failures === 0 ? 0 : 1;
