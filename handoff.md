@@ -282,20 +282,28 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 - Version 1.0.69 gebaut: **208.831 B / 4.139 Zeilen**, `node build.mjs --check` OK, `node --check` Exit 0, SHA-256 `A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`; `Ausgabe/xLoader-v1.0.69.user.js` byteidentisch.
 - Gesamtsuite **260/260** in 16 Dateien (Baseline 225 + R-Korpus 16 + R-A-Korpus 17 + Diagnose 2); `progressive-media`-Testkontext lädt zusätzlich die unveränderte echte `mediaIdOf`-Funktion (keine Assertion abgeschwächt).
 
+- R-A5 Praxis (eigenes Playwright-Profil, 1.0.69): Realbrowser 1.0.67 vs. 1.0.69 auf `maikpi70/status/2135668760094691745`, 3 Kaltläufe, Cache deaktiviert: Button-Median 862→654 ms, Heap-Median 108,2→127,4 MB (M1-Grenze 135,25 MB eingehalten), Seiten-Requests 112=112, Artikel/Buttons 3/2. GIF/Mehrfach live (`yeodangjeodang/status/2134184767528518070`): 2 Dateien 436.881 B (H.264 800×744, 3,5 s, SHA `06F0FA7A…E6C8`) und 318.742 B (H.264 800×800, 2,52 s, SHA `8F36D21B…2B01`), kein Audio, ffmpeg Exit 0, beide `Gespeichert`. Downloadabbruch live (`sch79258/status/2135442852725375055`): Popup, Ja → Button wieder frei, kein Toast, kein `Gespeichert`, kein neuer Downloadeintrag/Artefakt.
+- Offen [S]: Stille-Browser-Gegencheck (kein verifiziertes stilles Live-Video verfügbar; F24–F26 synthetisch grün), native Dialogmatrix (Playwright fängt Picker ab; Chrome+Yandex 30/10 nicht durchgeführt), tiefere Realbrowser-Reihe (n=3, eine Seite). Ursachen/Auswirkungen `docs/ROBUSTNESS_002_A5_PRAXIS.md`; zusätzliche Freigabe/Nutzerentscheidung nötig. Browser geschlossen (0 chrome.exe), Artefakte gelöscht, Profil mit 1.0.69 belassen.
+
 ### Entscheidungen
 - Kleinste gezielte Härtung an den drei Datenpfaden und der Containerauswahl; keine UI-/Grant-/Downloadpfad-Änderung, keine Zugriffs-/Host-Erweiterung.
 - Version 1.0.69 als Review-Build auf demselben Branch; kein Main-Merge/Tag/Release/GF.
+- Offene [S]-Punkte werden nicht als bestanden gewertet; Nutzerentscheidung für M7/M8.
 
 ### Annahmen/Risiken
 - Synthetische Fälle belegen die Verträge; R-A4 ist Vorsorge für künftige DOM-Änderungen. Die Konfliktfeldliste ist in `09-identity.js` und dem lokalen 07-Helfer bewusst doppelt (getrennte Test-Slices) und muss synchron gepflegt werden.
-- R-A5-Praxisprüfungen (GIF/Mehrfachmedien, Abbruch, Stille, native Dialoge, quantitative Realbrowser-Serie) stehen noch aus.
+- R-A5-Grenzen: kleine Stichprobe (n=3, eine Detailseite, GC-/Netzrauschen); Heap-Median 127,4 MB über Baseline 108,2 MB, aber innerhalb M1-Grenze 135,25 MB; GM-Requests nicht in Seiten-Requests enthalten. Stille/native Dialoge bleiben [S].
 
 ### Aktueller Stand
-- R-A1–R-A4 behoben, Code/Build/Doku/Checkliste aktualisiert; R-A5, M7-Wiederholung und M8 offen. Details `docs/ROBUSTNESS_002_FIXES.md`.
-- Nächster Schritt: R-A5 soweit im erlaubten Rahmen praktisch prüfen, verbleibende [S]-Lücken dokumentieren, danach finalen Commit/Push.
+- R-A1–R-A4 behoben, R-A5 praktisch soweit möglich abgeschlossen; Build 1.0.69 / 260 Tests / Doku/Checkliste/Handoff aktuell. Offen: C06.5 [S] (Stille/native Dialogmatrix/Deep-Performance), Agent-A-Wiederholung M7, M8 separat.
+- Details `docs/ROBUSTNESS_002_FIXES.md`, `docs/ROBUSTNESS_002_A5_PRAXIS.md`, `memory/HANDOVER_v1.0.69.md`.
+
+### Nächste Schritte
+1. Agent A wiederholt M7 (Diff/Belege/Tests) bzw. Nutzer entscheidet über verbleibende [S]-Abweichungen und native Dialogprüfung.
+2. M8 nur nach ausdrücklicher Freigabe (Main/Tag/Release/GF).
 
 ### Offene Fragen/Blocker
-- Native Dialogmatrix/Stille/quantitative Realbrowser-Serie bleiben [S] und benötigen ggf. Nutzerentscheidung; kein Zugriff auf fremde Profile.
+- Native Dialogmatrix/Stille-Gegencheck/quantitative Tiefe bleiben [S] und benötigen ggf. Zugriff/Freigabe für native Dialoge/Yandex; kein Zugriff auf fremde Profile.
 
 ### Nachweise
-- Externe Logs `%TEMP%\opencode\xl-robust-002\ra-baseline-final2.txt`, `ra-kandidat-2.txt`, `fix-suite-final.txt`; Build-Archiv `Ausgabe/xLoader-v1.0.69.user.js`; Commit/Push auf `review/robustness-v1.0.68`.
+- Externe Logs `%TEMP%\opencode\xl-robust-002\` (`ra-baseline-final2.txt`, `ra-kandidat-2.txt`, `fix-suite-final.txt`, `perf-final.json`, `ra5-browser-results.json`); Build-Archiv `Ausgabe/xLoader-v1.0.69.user.js`; Docs/Handover v1.0.69; Commit/Push auf `review/robustness-v1.0.68`.

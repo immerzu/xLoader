@@ -8,7 +8,8 @@
 - **R-A4:** `CONFIG.tweetSelector` unterstützt neben `article` auch `[role="article"]` und `[data-testid="tweet"]`; Identitäts-/Medienprüfungen bleiben vorgeschaltet.
 - Tests: neuer Korpus `tests/robustness-002.test.cjs` 17/17 (Baseline v1.0.68: 4/17, 13 rot); gesamt **260/260** in 16 Dateien. Details `docs/ROBUSTNESS_002_FIXES.md`.
 - Build: **208.831 Bytes, 4.139 Zeilen**, 16 Module, SHA-256 `A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`; `Ausgabe/xLoader-v1.0.69.user.js` identisch.
-- Offene Praxisprüfungen R-A5 (GIF/Mehrfachmedien, Abbruch, Stille, native Dialoge, Realbrowser-Performance) und M7/M8 offen; `main` unverändert.
+- **Praxis R-A5 (eigenes Playwright-Profil, 1.0.69):** Realbrowser-Median bis Button 654 ms (1.0.67: 862 ms), Heap 127,4 MB (Baseline 108,2 MB; innerhalb M1-Grenze 135,25 MB), Seiten-Requests 112 (gleich). GIF/Mehrfach live: 2 MP4s à 436.881 B / 318.742 B, H.264 ohne Audio, ffmpeg Exit 0. Downloadabbruch live: Popup/Ja → Button frei, kein Toast/Datei/Downloadeintrag. Details `docs/ROBUSTNESS_002_A5_PRAXIS.md`.
+- Offen **[S]:** Stille-Browser-Gegencheck (kein verifiziertes stilles Live-Video), native Speicherdialogmatrix (Chrome + Yandex, 30 Beiträge, 10 Wiederholungen; Playwright fängt Picker ab) und tiefere Realbrowser-Reihe; Nutzerentscheidung/Freigabe für M7/M8 nötig. `main` unverändert, kein Main/Tag/Release/GF.
 
 ## v1.0.68 — robuste Beitragserkennung, Medienquellen und Diagnose (Review, nicht veröffentlicht)
 

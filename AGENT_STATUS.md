@@ -15,7 +15,7 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-002 — R-A1–R-A4 behoben (Review-Build 1.0.69, nicht veröffentlicht); R-A5/M7/M8 offen.**
+**XL-ROBUST-002 — R-A1–R-A4 behoben, R-A5 praktisch soweit möglich abgeschlossen (Review-Build 1.0.69, nicht veröffentlicht); M7-Wiederholung/M8 offen.**
 Ausgangscommit `8768efb4…` (M7-Review). Neuer Korpus `tests/robustness-002.test.cjs`
 (17 Fälle): Baseline v1.0.68 4/17 grün (13 rot), Kandidat **17/17**; Gesamt **260/260**
 in 16 Dateien. Version **1.0.69**; Build 16 Module/**208.831 B/4.139 Zeilen**, SHA-256
@@ -23,8 +23,13 @@ in 16 Dateien. Version **1.0.69**; Build 16 Module/**208.831 B/4.139 Zeilen**, S
 `Ausgabe/xLoader-v1.0.69.user.js` identisch. Fixes: R-A1 API-Medienidentität/beste
 Variante, R-A2 Konfliktprüfung Identität (`null`/`unknown`), R-A3 DOM-Merge-Dedup,
 R-A4 `article, [role="article"], [data-testid="tweet"]`. Doku
-`docs/ROBUSTNESS_002_FIXES.md`. Offen R-A5 (GIF/Mehrfachmedien, Abbruch, Stille, native
-Dialoge, Realbrowser-Performance) sowie M7/M8. `main` unverändert `96879f5…`;
+`docs/ROBUSTNESS_002_FIXES.md`. Praxis R-A5 (`docs/ROBUSTNESS_002_A5_PRAXIS.md`):
+GIF/Mehrfach live 2 vollständige MP4s (436.881/318.742 B, H.264, ffmpeg Exit 0),
+Downloadabbruch live (Popup/Ja → kein Erfolg/Datei/Download), Realbrowser 1.0.67 vs.
+1.0.69 (Button-Median 862→654 ms, Heap 108,2→127,4 MB innerhalb M1-Grenze, Requests
+112=112; 3 Kaltläufe). Offen **[S]**: Stille-Browser-Gegencheck, native
+Speicherdialogmatrix/nativer Dialog (Playwright fängt Picker ab; Yandex/Freigabe fehlt),
+tiefere Realbrowser-Reihe; M7-Wiederholung/M8. `main` unverändert `96879f5…`;
 `xcodex-costs.user.js` projektfremd/untracked. Details M1–M6 in den `ROBUSTNESS_*`-Dokumenten
 und `handoff.md`.
 
