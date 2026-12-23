@@ -1,0 +1,67 @@
+# xLoader – Fortlaufende Robustheits-Checkliste
+
+Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
+Status: 23.12.2026 – Planung; keine Implementierung begonnen.
+Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
+
+## M0 – Planung und Schutz
+- [x] C00.1 Main-HEAD 96879f5740bc445f1c64f681018246270cb9be80 über GitHub bestätigt.
+- [x] C00.2 Relevante Architektur und Abhängigkeiten vorgeprüft; bestehende Fallbacks berücksichtigt.
+- [x] C00.3 Ziel, Scope, Risiken, Annahmen, Abnahme und Meilensteine dokumentiert (ROBUSTNESS_PLAN.md).
+- [x] C00.4 Checkliste und initiale Sitzungsübergabe erstellt.
+- [ ] C00.5 Planungscommit/Review-Branch remote verifizieren und Main unverändert bestätigen; Agent A dokumentiert Nachweis im Abschlussbericht.
+
+## M1 – Befund und Baseline
+- [ ] C01.1 Projektregeln, Memory, Browserregeln vor Browserarbeit, Versionsarchive, lokaler Arbeitsstand und Git-Remote prüfen.
+- [ ] C01.2 Unveränderten Baseline-Build, Syntax und 225 Tests ausführen, Ergebnisse sichern.
+- [ ] C01.3 Abhängigkeitsmatrix aller X-spezifischen Stellen und bestehender Fallbacks mit Fundstellen, Folgen, Priorität und Abdeckung.
+- [ ] C01.4 Messprotokoll für Last/Performance und begründete Akzeptanzgrenzen festlegen.
+- [ ] C01.5 Ergebnis/Belege/Checkliste/Handoff sichern und pushen; Agent A reviewt.
+
+## M2 – Testkorpus
+- [ ] C02.1 Positive/negative DOM-/Identitäts-/Aktionsleisten-/Re-Render-Fixtures festlegen.
+- [ ] C02.2 Metadaten-/Netz-/HLS-/Audio-/Cache- und Download-Varianten definieren.
+- [ ] C02.3 Relevante Einzel- und kombinierte Änderungen am Altstand testen; konkrete rote Fälle belegen.
+- [ ] C02.4 Aktuelle Baseline-Messungen und reproduzierbare Testdaten gesichert; keine privaten oder großen Inhalte.
+- [ ] C02.5 Testkorpus/Ergebnis/Checkliste/Handoff committen und pushen; Agent A reviewt.
+
+## M3 – Identität und DOM
+- [ ] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität.
+- [ ] C03.2 Robustere Aktionsleisten-/Button-Integration; unveränderte Bedienung, keine Duplikate/Fremdklicks.
+- [ ] C03.3 Navigation, Re-Rendering, virtualisierte und verschachtelte Beiträge geprüft.
+- [ ] C03.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt.
+
+## M4 – Medienquellen
+- [ ] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt.
+- [ ] C04.2 Veränderte/fehlende Metadaten und temporäre URLs, begrenzte Requests/Retry.
+- [ ] C04.3 HLS-Chronologie, Puffer-Verlust, Parallelläufe, vollständiges Audio/Stille, kein falsch positives Speichern.
+- [ ] C04.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt.
+
+## M5 – Diagnose, Last und Sicherheit
+- [ ] C05.1 Aussagekräftige Fehlerursachen ohne Secrets/Telemetrie.
+- [ ] C05.2 Vergleichbare Performance-/Netz-/Heap-/Cache-/Observer-Prüfungen; Abbrüche/Begrenzungen erhalten.
+- [ ] C05.3 Netz-, Host- und Dateivalidierung, Sicherheit, UI-/Downloadregressionen geprüft.
+- [ ] C05.4 Ergebnisse/Checkliste/Handoff committen und pushen; Agent A reviewt.
+
+## M6 – Gesamtprüfung
+- [ ] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet.
+- [ ] C06.2 Build, Syntax, Version, Changelog, Init-Log, Artefakt/Hash geprüft.
+- [ ] C06.3 Praktische Tests im eigenen erlaubten Playwright-Profil: reale Timeline/Detailansicht, Medienarten/Mehrfachmedien, frühere Probleme; Nachweise je Fall.
+- [ ] C06.4 Vollständigkeit, Audio, Dateityp, richtige Zuordnung und Abbruch geprüft.
+- [ ] C06.5 Native Dialogmatrix und Stille-Gegencheck separat belegt oder dokumentiert offen und Nutzerentscheidung eingeholt, soweit nötig.
+- [ ] C06.6 Kompakte Befunde, keine großen Testartefakte oder fremden Dateien; Commit/Push und remote Nachweis.
+
+## M7 – Technische Abnahme
+- [ ] C07.1 Agent A prüft GitHub-Diff, Codepfade und Belege unabhängig; erneute technische Tests soweit verfügbar.
+- [ ] C07.2 DoD vollständig belegt; kritische Befunde geschlossen, übrige Abweichungen ausdrücklich akzeptiert.
+- [ ] C07.3 Aktualisierte Checkliste, Handoff, Projekt-/Versionsdoku gepusht, Main unverändert.
+- [ ] C07.4 Nutzerabnahme ausdrücklich erfolgt.
+
+## M8 – Veröffentlichung (separat, nur nach Freigabe)
+- [ ] C08.1 Ausdrücklicher Veröffentlichungsauftrag inkl. Main/Tag/Release/GF.
+- [ ] C08.2 Automatisierungs-/Webhookprüfung, identische abgenommene Bytes.
+- [ ] C08.3 Main, Tag, Release-Asset, GF-Version und Hashvergleich nach Projektregeln bestätigt.
+- [ ] C08.4 Abschluss-Handoff, GitHub-Nachweise und Abnahmebericht.
+
+## Änderungsjournal der Checkliste
+- 23.12.2026: Initial erstellt. C00.5 wird nach Remote-Verifikation als Nachweis im Agent-A-Bericht geschlossen; nächster Bearbeiter übernimmt den Nachweis in die Datei. Keine Codearbeit begonnen.
