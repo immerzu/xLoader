@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – Planung; keine Implementierung begonnen.
+Status: 23.12.2026 – M1 abgeschlossen, M2–M6 offen; Planung M0 abgeschlossen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -12,11 +12,11 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C00.5 Planungscommit/Review-Branch remote verifiziert: 6c66a597ce285d1f519ccdcb0925d84fbb0dc47c; Main unverändert; alle drei Dateien bytegleich zurückgelesen.
 
 ## M1 – Befund und Baseline
-- [ ] C01.1 Projektregeln, Memory, Browserregeln vor Browserarbeit, Versionsarchive, lokaler Arbeitsstand und Git-Remote prüfen.
-- [ ] C01.2 Unveränderten Baseline-Build, Syntax und 225 Tests ausführen, Ergebnisse sichern.
-- [ ] C01.3 Abhängigkeitsmatrix aller X-spezifischen Stellen und bestehender Fallbacks mit Fundstellen, Folgen, Priorität und Abdeckung.
-- [ ] C01.4 Messprotokoll für Last/Performance und begründete Akzeptanzgrenzen festlegen.
-- [ ] C01.5 Ergebnis/Belege/Checkliste/Handoff sichern und pushen; Agent A reviewt.
+- [x] C01.1 Projektregeln, Memory, Browserregeln vor Browserarbeit, Versionsarchive, lokaler Arbeitsstand und Git-Remote prüfen. Beleg: Branch `review/robustness-v1.0.68` = `2178b0e…`, `main`/`origin/main` = `96879f5…`; Archive nur bis v1.0.67, v1.0.68 fehlt/frei; 0 Actions-Workflows.
+- [x] C01.2 Unveränderten Baseline-Build, Syntax und 225 Tests ausführen, Ergebnisse sichern. Beleg: `node build.mjs --check` OK 16 Module/200.582 B/3.964 Zeilen; `node --check` Exit 0; 13 Dateien **225/225**, SHA-256 `6CAF5E2A…AAA2` (`docs/ROBUSTNESS_M1_BASELINE.md`, kompaktes Temp-Log außerhalb des Repos).
+- [x] C01.3 Abhängigkeitsmatrix aller X-spezifischen Stellen und bestehender Fallbacks mit Fundstellen, Folgen, Priorität und Abdeckung. Beleg: D01–D20 in `docs/ROBUSTNESS_M1_BASELINE.md` Abschnitt 2; konkrete M2-Hypothesen D02/D04/D06/D09/D11 in Abschnitt 3.
+- [x] C01.4 Messprotokoll für Last/Performance und begründete Akzeptanzgrenzen festlegen. Beleg: `docs/ROBUSTNESS_M1_BASELINE.md` Abschnitt 4 (Offline-Median/p95, Cache-/Observer-Grenzen, Playwright Kalt/Warm/Last, Heap-/Zeitgrenzen).
+- [x] C01.5 Ergebnis/Belege/Checkliste/Handoff sichern und pushen; Agent A reviewt. Beleg: M1-Commit/Push auf `review/robustness-v1.0.68`; Remote-Prüfung im Journal/Handoff.
 
 ## M2 – Testkorpus
 - [ ] C02.1 Positive/negative DOM-/Identitäts-/Aktionsleisten-/Re-Render-Fixtures festlegen.

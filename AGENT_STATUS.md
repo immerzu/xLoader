@@ -15,21 +15,27 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-RELEASE-067 — xLoader v1.0.67 veröffentlichen (abgeschlossen):**
-Abgenommener Commit `bae3819a2738b581a3d5cb72f5855195ac79ab77` (Branch `review/v1.0.59`)
-wurde per Fast-Forward auf `main` veröffentlicht, Code unverändert. Tag und Release
-`v1.0.67` erstellt; GitHub-Release-Asset und `raw/main` sind byteidentisch mit dem Build
-(**200.582 B**, SHA-256
-`6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`, 225/225 Tests).
-Greasy Fork wurde automatisch auf **1.0.67** aktualisiert (Skript- und Versionsseite
-geprüft); GF-Rohdatei weicht nur durch die beiden ersetzten `@downloadURL`/`@updateURL`-
-Zeilen ab, nach Entfernen dieser Zeilen byteidentisch (SHA-256 `E60AAE07…2D12`).
-Details: `memory/HANDOVER_v1.0.67.md`; Release:
-https://github.com/immerzu/xLoader/releases/tag/v1.0.67 . Offen bleiben native
-Speicherdialogmatrix, nativer Dialog-Gegencheck und Browser-Gegencheck der
-Stille-Erkennung [S]. `xcodex-costs.user.js` bleibt projektfremd/unversioniert.
+**XL-ROBUST-001 — M1 Baseline und Abhängigkeitsmatrix (abgeschlossen; M2–M6 offen):**
+Branch `review/robustness-v1.0.68` auf `2178b0e840ae7413e4ab2850842216b662823e7b`.
+Baseline unverändert v1.0.67: Build 16 Module/200.582 B/3.964 Zeilen, Syntax OK,
+**225/225 Tests**, SHA-256 `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`;
+Zielversion 1.0.68 frei. 20 Abhängigkeitsgruppen D01–D20, konkrete M2-Hypothesen
+(D02 verschachtelte Aktionsleiste, D04 `Date.now()`-Fake-ID, D06 `video[poster]`,
+D09 Schema-Varianten) und Messprotokoll/Akzeptanzgrenzen in
+`docs/ROBUSTNESS_M1_BASELINE.md`. Plan: `docs/ROBUSTNESS_PLAN.md`; laufende Checkliste:
+`docs/ROBUSTNESS_CHECKLIST.md`; Übergabe: `handoff.md` (Sitzung 002). Keine
+Produktcode-/Versionsänderung, kein Main-Push. Projektfremd/unversioniert bleibt
+`xcodex-costs.user.js`.
 
 ## Frühere Aufträge
+
+**XL-RELEASE-067 (abgeschlossen):** v1.0.67 auf GitHub `main`/Tag/Release und Greasy Fork
+veröffentlicht; Code-Commit `bae3819a2738b581a3d5cb72f5855195ac79ab77`, Main-Doku-HEAD
+`96879f5740bc445f1c64f681018246270cb9be80`. Release-/Raw-Asset byteidentisch 200.582 B,
+SHA-256 `6CAF5E2A…AAA2`; GF 1.0.67 nach URL-Zeilen-Normalisierung byteidentisch. Details
+`memory/HANDOVER_v1.0.67.md`; Release https://github.com/immerzu/xLoader/releases/tag/v1.0.67 .
+Offene native Dialogmatrix/Stille bleiben [S].
+
 
 **XL-FIX-067 (v1.0.67):** HLS-Master streng chronologisch auswählen; 225/225 Tests,
 praktische Playwright-Downloads mit erneuertem Master und Puffer-Verlust. Details

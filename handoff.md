@@ -46,6 +46,40 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ---
 
+## Sitzung 002 – 23.12.2026 – Agent B – M1
+
+### Was wurde gelernt?
+- Lokaler und entfernter Stand bestätigt: Branch `review/robustness-v1.0.68` auf `2178b0e840ae7413e4ab2850842216b662823e7b`; `main`/`origin/main` unverändert `96879f5740bc445f1c64f681018246270cb9be80`. Arbeitsbaum nur mit projektfremdem untracked `xcodex-costs.user.js`.
+- Baseline unverändert: 16 Module, 200.582 B, 3.964 Zeilen, SHA-256 `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`; Syntax OK; 225/225 Tests in 13 Dateien; 0 Actions-Workflows. Zielversion 1.0.68 ist frei (kein Archiv/Tag).
+- 20 Abhängigkeitsgruppen D01–D20 dokumentiert. Zu testende HärteLücken: unzureichende Besitzprüfung/Aktionsleisten bei verschachtelten Artikeln (D02), erfundene `Date.now()`-ID (D04), `video[poster]` ohne Poster-`<img>` (D06), Schema-Varianten der Metadaten (D09). Bestehende Sicherungen (HLS/Audio/Transfer/Cache) bleiben zu erhalten.
+
+### Entscheidungen
+- Kein Rewrite/neues UI; gezielte Härtung an belegten Bruchstellen, beginnend mit Rot-Tests in M2.
+- Messprotokoll vor Implementierung festgelegt: Offline-Median/p95 mit Maximalgrenze `max(2× Baseline, Baseline + 5 ms)` (p95 +10 ms); feste Cache-/Observer-Grenzen; praktische Playwright-Messung nur eigenes Profil, Kalt/Warm/Last, Heap-/Zeitgrenze `max(1,25× Baseline, +50 ms)` bzw. `+15 MB`.
+- Fehlende native Dialoge/Stille-Prüfungen bleiben [S] und werden nicht als bestanden markiert.
+
+### Annahmen/Risiken
+- Zukünftige X-Änderungen bleiben unbekannt; Toleranz gilt nur für dokumentierte Fixtures. Keine Zugriffs-/Berechtigungsumgehung.
+- `Date.now()`-Fallback und Poster-Lücke sind Code-/Fixture-Befunde; ihre praktische Häufigkeit ist nicht behauptet. Vor Fix werden rote Tests und nach Fix vollständige Regressionen belegt.
+
+### Aktueller Stand
+- M0 und M1 abgeschlossen (C00.1–C01.5); M2–M6 offen. Code und Version unverändert v1.0.67; kein Main-Push/Release.
+- Belege: `docs/ROBUSTNESS_M1_BASELINE.md`, aktualisierte Checkliste/Handoff.
+
+### Nächste konkrete Schritte
+1. M2: robusten Testkorpus `tests/robustness.test.cjs` mit positiven/negativen DOM-, Identitäts-, Medien-, API-Schema-, HLS-/Audio-, Cache- und Download-Mutationsfällen anlegen; gegen v1.0.67 rot reproduzieren.
+2. M3: ID-/Action-Bar-/DOM-Lebenszyklus-Härtung mit Rot→Grün-Nachweis.
+3. M4–M6 danach gemäß Plan; native Prüflücken separat kennzeichnen.
+
+### Offene Fragen/Blocker
+- Keine kritische Entscheidung in M1. Native Dialogmatrix/Stille-Gegencheck bleiben für M6 offen; Nutzerentscheidung erst bei Abnahme nötig.
+
+### Nachweise
+- M1-Dokument `docs/ROBUSTNESS_M1_BASELINE.md`; Baseline-Log extern `%TEMP%\opencode\xl-robust-001`.
+- M1-Commit/Push auf `review/robustness-v1.0.68` (Hash im Journal; Remote-Prüfung folgt).
+
+---
+
 ## Vorlage für jede folgende Sitzung
 ### Sitzung NNN – Datum – Agent – Meilenstein
 **Gelernt:** Befunde, Fundstellen, Tests, Quellen, Gegenbelege.
