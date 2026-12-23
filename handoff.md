@@ -253,3 +253,19 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 **Nächste Schritte:** konkret, priorisiert, Abhängigkeiten/Verantwortung.
 **Offene Fragen/Blocker:** Wer entscheidet, was fehlt, Konsequenz.
 **Nachweise:** Commit/Diff, Prüfergebnisse, kompakte Artefakte; keine Secrets.
+
+## Sitzung – 23.12.2026 – Agent A – M7-Review
+
+**Gelernt:** Remote Review-HEAD 2daedfd479e8a5fadf47a8eff1cde23d91811a1e unabhängig bestätigt, main unverändert 96879f5…; sechs Meilensteincommits. Alle 15 vorhandenen Testdateien eigenständig aus GitHub mit Node v24.24.0 geprüft (243/243 laut Testanzahlen; sämtliche Dateien Exit 0). Build --check und Syntax OK; 203.888 Bytes/4.023 Zeilen, SHA-256 88AF9D1F7F310AF29264F3262ABF5985D6909F1FA15F537F4C60169437B27335. Korpus 6/16 auf Baseline, 16/16 auf Kandidat. Browserbelege stammen von Agent B; keine eigene praktische Wiederholung. Drei isolierte Zusatzproben reproduzierten R-A1/R-A2/R-A3 (siehe Checkliste): zwei neue Doppelmedienregressionen, ein Altbefund widersprüchliche Identität. R-A4 ist eine Quellcode-/Scope-Lücke (Selektor weiterhin article), kein realer X-Ausfall.
+
+**Entscheidungen:** Abnahme zurückgestellt. Gezielte Korrektur und Regressionsnachweise statt allgemeiner Umbauten. Main/Release weiterhin unverändert.
+
+**Annahmen/Risiken:** Synthetische Fälle simulieren plausible Änderungen; realer Auftritt nicht behauptet. R-A1/R-A3 betreffen Medienlisten, nicht tatsächlich ausgeführte Live-Doppeldownloads. Native Dialogmatrix, Stille, quantitative Realbrowser-Reihe sowie GIF/Mehrfach/Abbruch live bislang nicht vollständig belegt. Keine Nutzerentscheidung über Abweichungen vorliegend.
+
+**Aktueller Stand:** C07.1 initial erledigt; C03.1/C04.1/C06.3/C06.5 wieder offen; C07.2–C07.4/M8 offen. Kein Programmcode verändert.
+
+**Nächste Schritte:** Agent B behebt R-A1–R-A3, prüft R-A4 mit reproduzierbarer Mutation und schließt R-A5 soweit freigegeben/möglich. Vollständige Regressionen, Build/Version nach Projektregeln, aktualisierte Checkliste/Handoff, Commit/Push. Agent A wiederholt Review.
+
+**Offene Fragen:** Restliche Browserprüflücken nur mit ausdrücklich akzeptierter Abweichung abnehmbar; bei notwendigem Zugriff auf andere Profile vorher Nutzerfreigabe einholen.
+
+**Nachweise:** https://github.com/immerzu/xLoader/compare/2178b0e...2daedfd479e8a5fadf47a8eff1cde23d91811a1e; isolierte Tests mit neuem und altem Skript aus GitHub, erwartete Medienanzahl 1 vs. 2 (R-A1/R-A3), erwartete Ablehnung vs. 9001 (R-A2). Kein Live-Test durch Agent A.

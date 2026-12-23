@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1–M6 abgeschlossen; Review-Build 1.0.68, nicht veröffentlicht; M7/M8 offen.
+Status: 23.12.2026 – M1–M6 durchgeführt; M7-Review: drei neue Prüfbefunde, Abnahme zurückgestellt; M8 offen. Review-Build 1.0.68 unverändert, nicht veröffentlicht.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -26,13 +26,13 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C02.5 Testkorpus/Ergebnis/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: M2-Commit/Push `review/robustness-v1.0.68`; rote Tests sind beabsichtigte TDD-Gates für M3/M4.
 
 ## M3 – Identität und DOM
-- [x] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität. Beleg: `getTweetId` liefert ohne Signal `null` (kein `Date.now()`); `reactTweetInfo` akzeptiert nur numerische IDs; R04, R05, R16 rot→grün (`docs/ROBUSTNESS_M3_IDENTITAET.md`, Logs extern).
+- [ ] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität. Beleg: `getTweetId` liefert ohne Signal `null` (kein `Date.now()`); `reactTweetInfo` akzeptiert nur numerische IDs; R04, R05, R16 rot→grün (`docs/ROBUSTNESS_M3_IDENTITAET.md`, Logs extern).
 - [x] C03.2 Robustere Aktionsleisten-/Button-Integration; unveränderte Bedienung, keine Duplikate/Fremdklicks. Beleg: `findActionBar` prüft Artikelbesitz (`closest`), `aria-hidden`, Marker-Aufstieg max. 4 Ebenen; R01–R03 rot→grün; Button-Klon/Capture unverändert; R08/R09/R12–R15 grün.
 - [x] C03.3 Navigation, Re-Rendering, virtualisierte und verschachtelte Beiträge geprüft. Beleg: bestehende Tests F18/F21/F23/F2 in `fixes.test.cjs` sowie `action-bar`/`button-click`/`progress-badge` alle grün; `processTweet`-ID-Guards für bestehende/neue Buttons.
 - [x] C03.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Kandidat 12/16 Korpus grün (rot nur M4-Gates R06/R07/R10/R11), **225/225 Bestandstests**, Build `16 Module, 202311 Bytes, 3994 Zeilen`, `node --check` Exit 0; M3-Commit/Push auf `review/robustness-v1.0.68`.
 
 ## M4 – Medienquellen
-- [x] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt. Beleg: `apiMediaFromTweet` sammelt nichtleere Quellen unabhängig und dedupliziert per normalisierter URL; DOM-`video[poster]` ergänzt; R06/R07/R10/R11 rot→grün, 16/16 Korpus (`docs/ROBUSTNESS_M4_MEDIEN.md`).
+- [ ] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt. Beleg: `apiMediaFromTweet` sammelt nichtleere Quellen unabhängig und dedupliziert per normalisierter URL; DOM-`video[poster]` ergänzt; R06/R07/R10/R11 rot→grün, 16/16 Korpus (`docs/ROBUSTNESS_M4_MEDIEN.md`).
 - [x] C04.2 Veränderte/fehlende Metadaten und temporäre URLs, begrenzte Requests/Retry. Beleg: `media_details`/`mediaDetails`, `video_info`/`videoInfo`, `content_type`/`contentType`, `bitrate`/`bit_rate`; Allowlist und bestehende Refresh-/Retry-Grenzen unverändert; R09/R12/R15 grün, `fixes`/`download-flow` unverändert grün.
 - [x] C04.3 HLS-Chronologie, Puffer-Verlust, Parallelläufe, vollständiges Audio/Stille, kein falsch positives Speichern. Beleg: `hls-sources` 15, `hls-fallback` 13, `hls-fragment` 5, R13/R14 grün; Module 03–05/13 nicht geändert; Audio-/Stille-Pfade unverändert.
 - [x] C04.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Baseline 6/16 vs. Kandidat 16/16, Gesamt **241/241** in 14 Dateien, Build `16 Module, 203672 Bytes, 4020 Zeilen`, `node --check` Exit 0, SHA-256 `2FA6CBFE…65BE8`; M4-Commit/Push auf `review/robustness-v1.0.68`.
@@ -46,16 +46,23 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 ## M6 – Gesamtprüfung
 - [x] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet. Beleg: **243/243** in 15 Dateien; Korpus 16/16 (Baseline 6/16), Diagnose 2/2 (D01 Baseline rot); Kategorienmatrix in `docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 2.
 - [x] C06.2 Build, Syntax, Version, Changelog, Init-Log, Artefakt/Hash geprüft. Beleg: `@version 1.0.68`, v1.0.68-Changelogkopf/`docs/CHANGELOG.md`, Init-Log `xLoader v1.0.68 aktiv` im Live-Log; Build `16 Module, 203888 Bytes, 4023 Zeilen`; `--check` OK, `node --check` Exit 0; SHA-256 `88AF9D1F…27335`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.68.user.js`.
-- [x] C06.3 Praktische Tests im eigenen erlaubten Playwright-Profil: reale Timeline/Detailansicht, Medienarten/Mehrfachmedien, frühere Probleme; Nachweise je Fall. Beleg: Chromium 155.0.8059.12/Tampermonkey 5.5.1, xLoader 1.0.68 per TM-Import; Startlog; Startseite 12 Artikel/7 Buttons je eigenem Medienträger, verschachtelte Wrapper ohne Duplikate; Detail-Foto (176.242 B, JPEG 1200×857, 3× byteidentisch) und Detail-Video (1.370.389 B, H.264+AAC, ffmpeg Exit 0). GIF/Mehrfachdownload/Abbruch live nicht wiederholt [S] – automatisiert grün; Details M6-Doku.
+- [ ] C06.3 Praktische Tests im eigenen erlaubten Playwright-Profil: reale Timeline/Detailansicht, Medienarten/Mehrfachmedien, frühere Probleme; Nachweise je Fall. Beleg: Chromium 155.0.8059.12/Tampermonkey 5.5.1, xLoader 1.0.68 per TM-Import; Startlog; Startseite 12 Artikel/7 Buttons je eigenem Medienträger, verschachtelte Wrapper ohne Duplikate; Detail-Foto (176.242 B, JPEG 1200×857, 3× byteidentisch) und Detail-Video (1.370.389 B, H.264+AAC, ffmpeg Exit 0). GIF/Mehrfachdownload/Abbruch live nicht wiederholt [S] – automatisiert grün; Details M6-Doku.
 - [x] C06.4 Vollständigkeit, Audio, Dateityp, richtige Zuordnung und Abbruch geprüft. Beleg: Live-Video H.264 576×1024 + AAC 12,31 s vollständig dekodiert, Chrome-Status `received=total=1370389`; Foto SOI/EOI 1200×857; Dateinamen `@maikpi70_…jpg`/`@Dittmar_S_…mp4`; Abbruch-/Transferfälle `download-flow` 49, `watchdog` 19, `hardening` 23 grün.
-- [x] C06.5 Native Dialogmatrix und Stille-Gegencheck separat belegt oder dokumentiert offen und Nutzerentscheidung eingeholt, soweit nötig. Beleg: ausdrücklich offen [S] dokumentiert (`docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 3/5): native Dialogmatrix (Chrome+Yandex, 30 Beiträge, 10 Wiederholungen), nativer Dialog-Gegencheck, Browser-Gegencheck Stille und quantitative Realbrowser-Baseline-Serie fehlen; Playwright-Abfangpfad nicht als nativer Dialog gewertet. Nutzerentscheidung für M7/M8 erforderlich.
+- [ ] C06.5 Native Dialogmatrix und Stille-Gegencheck separat belegt oder dokumentiert offen und Nutzerentscheidung eingeholt, soweit nötig. Beleg: ausdrücklich offen [S] dokumentiert (`docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 3/5): native Dialogmatrix (Chrome+Yandex, 30 Beiträge, 10 Wiederholungen), nativer Dialog-Gegencheck, Browser-Gegencheck Stille und quantitative Realbrowser-Baseline-Serie fehlen; Playwright-Abfangpfad nicht als nativer Dialog gewertet. Nutzerentscheidung für M7/M8 erforderlich.
 - [x] C06.6 Kompakte Befunde, keine großen Testartefakte oder fremden Dateien; Commit/Push und remote Nachweis. Beleg: `.playwright-mcp/` und Testdownloads (3 JPEG, 1 MP4, Kopien/History-Snapshots) gelöscht; Browser geschlossen (0 chrome.exe); `xcodex-costs.user.js` unangetastet untracked; kompakte Doku/Logs; M6-Commit/Push auf `review/robustness-v1.0.68`, `main` unverändert.
 
 ## M7 – Technische Abnahme
-- [ ] C07.1 Agent A prüft GitHub-Diff, Codepfade und Belege unabhängig; erneute technische Tests soweit verfügbar.
+- [x] C07.1 Agent A prüfte GitHub-Diff, Codepfade, Build, Hash und 15 Testdateien (243/243); Korpus Baseline 6/16, Kandidat 16/16. Drei zusätzliche synthetische Prüffälle rot (R-A1 bis R-A3). Erneuter Review nach Korrektur erforderlich.
 - [ ] C07.2 DoD vollständig belegt; kritische Befunde geschlossen, übrige Abweichungen ausdrücklich akzeptiert.
 - [ ] C07.3 Aktualisierte Checkliste, Handoff, Projekt-/Versionsdoku gepusht, Main unverändert.
 - [ ] C07.4 Nutzerabnahme ausdrücklich erfolgt.
+
+### M7 Review-Befunde (23.12.2026)
+- [ ] R-A1: apiMediaFromTweet sammelt zwei unterschiedliche progressive URLs derselben Media-ID aus extended_entities und mediaDetails. Altstand 1 Medium, 1.0.68 2; nach Medienidentität deduplizieren, beste zulässige Quelle deterministisch auswählen. Echtes Mehrfachmedium erhalten.
+- [ ] R-A2: reactTweetInfo akzeptiert widersprüchliche numerische restId 9001 und href /author/status/9002; beide Versionen liefern 9001. Bei widersprüchlichen Signalen nur unabhängig belegte Identität verwenden, sonst kontrolliert ablehnen. Keine falschen Downloads.
+- [ ] R-A3: video mit direktem MP4-src und passendem Poster erzeugt bei mergeDomItems mit zunächst leeren items zwei gleiche MP4-Einträge (synthetische Posterauflösung liefert dieselbe URL); Altstand 1, Kandidat 2. Als ein logisches Medium behandeln.
+- [ ] R-A4: C03.1 weiterhin nicht vollständig nachgewiesen; CONFIG.tweetSelector bleibt ausschließlich article, kein alternativer semantischer Beitragscontainer. Gezielte Mutation ohne article prüfen; sichere Unterstützung soweit eindeutige Identität/Abgrenzung belegt.
+- [ ] R-A5: C06.3/C06.5 und Realbrowser-Baseline offen: fehlende Live-Fälle nachholen, soweit gemäß Browserregeln möglich; verbleibende Lücken vor Abnahme zur Nutzerentscheidung vorlegen.
 
 ## M8 – Veröffentlichung (separat, nur nach Freigabe)
 - [ ] C08.1 Ausdrücklicher Veröffentlichungsauftrag inkl. Main/Tag/Release/GF.
