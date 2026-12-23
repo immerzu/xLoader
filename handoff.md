@@ -144,6 +144,39 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ---
 
+## Sitzung 005 – 23.12.2026 – Agent B – M4
+
+### Was wurde gelernt?
+- DOM: `video[poster]` wird nun in `collectVideoUrls` erfasst; GIF-Poster → `tweet_video/<id>.mp4`, Fremd-/Profil-URLs weiter abgelehnt.
+- API: leeres `extended_entities.media` blockierte `mediaDetails`; `media_details`/snake_case fehlten. Quellen werden jetzt unabhängig gesammelt und per normalisierter URL dedupliziert; Feld-Aliase `video_info`/`videoInfo`, `content_type`/`contentType`, `bitrate`/`bit_rate`; Video auch über Info-Objekt ohne Typ erkannt.
+- Test-Harness: `apiContext` lädt echte Helfer `extFromUrl`/`mediaIdOf` aus Modul 09 (Foto-Zweig); Erwartungen unverändert.
+- Ergebnis: Korpus **16/16 grün** gegen Baseline **6/16**; Gesamtsuite **241/241** in 14 Dateien; Build `16 Module, 203672 Bytes, 4020 Zeilen`, `node --check` Exit 0; SHA-256 `2FA6CBFE532A10CDB50EA2BAB48C4E905308E8EF7C7C3144F0C7DE1878565BE8`.
+
+### Entscheidungen
+- Keine neuen Endpunkte/Hosts/Grants, keine Änderung an HLS-/Audio-/Cache-/Retry-/Transfer-Code; Validatoren werden für jede Quelle weiter angewandt.
+- Kosten der Zusammenführung nur bei vorhandenen Quellen, Dedup verhindert doppelte Medien.
+
+### Annahmen/Risiken
+- Künftige, völlig anders benannte Schemata bleiben kontrolliert leer; Diagnose in M5.
+- Poster-URLs sind nur so belastbar wie die DOM-Allowlist; unbekannte Hosts bleiben abgelehnt.
+
+### Aktueller Stand
+- M4 abgeschlossen (C04.1–C04.4); M5–M6 offen. Version weiter 1.0.67, lokal unversionierter Build 203.672 B.
+- Doku `docs/ROBUSTNESS_M4_MEDIEN.md`; Logs extern `m4-kandidat-2.txt`, `m4-baseline-16.txt`, `m4-suite.txt`.
+
+### Nächste konkrete Schritte
+1. M5: Diagnose-/Fehlerpfade prüfen (keine Secrets/signierten URLs), Last-/Performance-Messungen gemäß M1-Protokoll (Offline-Szenarien Baseline vs. Kandidat), Cache-/Observer-Grenzen und Sicherheits-/Transfer-Regressionen belegen; ggf. nur belegte Lücken schließen.
+2. M6: Version 1.0.68/Metablock/Changelog/Init-Log/Changelog, Build-Archiv, Gesamtmatrix, praktische Playwright-Prüfungen im eigenen Profil (nach Browserregeln) bzw. dokumentierte [S]-Lücken, Abschlussbelege.
+
+### Offene Fragen/Blocker
+- Keine. Native Dialogmatrix/Stille-Gegencheck bleiben [S].
+
+### Nachweise
+- Geänderte Dateien: `src/06-dom-media.js`, `src/07-x-api.js`, `tests/robustness.test.cjs`, Build `xLoader.user.js`, Doku/Checkliste/Handoff/Status.
+- M4-Commit/Push auf `review/robustness-v1.0.68`.
+
+---
+
 ## Vorlage für jede folgende Sitzung
 ### Sitzung NNN – Datum – Agent – Meilenstein
 **Gelernt:** Befunde, Fundstellen, Tests, Quellen, Gegenbelege.

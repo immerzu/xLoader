@@ -70,6 +70,10 @@
         }
         urls.push(videoEl.getAttribute('src') || videoEl.src);
         urls.push(videoEl.currentSrc);
+        // Poster ist oft die einzige DOM-Quelle (z. B. bevor der Player
+        // startet); normalizeMediaUrl leitet GIF-Poster in MP4 um und lehnt
+        // Fremd-/Profilbilder weiterhin ab. Dedup erfolgt ueber seen.
+        urls.push(videoEl.getAttribute('poster') || videoEl.poster);
         for (var j = 0; j < CONFIG.dataUrlAttrs.length; j++) {
             urls.push(videoEl.getAttribute(CONFIG.dataUrlAttrs[j]));
         }

@@ -20,6 +20,7 @@ function slice(from, to) {
 const B_DOM = slice('// ============================ DOM-Medien-Extraktion', '// ============================ X-API');
 const B_API = slice('// ============================ X-API', '// ============================ Prefetch-Cache');
 const B_NAMES = slice('function getHandle(tweet)', 'function sanitizeFilenamePart');
+const B_EXT = slice('function extFromUrl(', '// ============================ Download-Mechanismus');
 const B_ACTION = slice('function findActionBar(', 'function createButton(');
 const B_PROCESS = slice('function processTweet(', 'function scanInitial(');
 const B_CLICK = slice('async function onDownloadClick(', '// ============================ Button-Injektion');
@@ -53,7 +54,7 @@ function apiContext() {
   return context({
     localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
     performance: { getEntriesByType() { return []; } }
-  }, [B_DOM, B_API]);
+  }, [B_DOM, B_API, B_EXT]);
 }
 
 function identityContext() {

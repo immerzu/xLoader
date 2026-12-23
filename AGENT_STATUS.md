@@ -15,11 +15,12 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-001 — Fortschritt: M1–M3 abgeschlossen; M4–M6 offen.** M3: Identitäts-/
-Aktionsleisten-/Klick-Härtung (R16 ergänzt; Baseline 10/16 rot, Kandidat 12/16 grün, offene
-M4-Gates R06/R07/R10/R11), 225/225 Bestandstests grün, Build 16 Module/202.311 B/3.994 Zeilen;
-Doku `docs/ROBUSTNESS_M3_IDENTITAET.md`, Handoff Sitzung 004. M2-Testkorpus
-`tests/robustness.test.cjs`; Dokumentation `docs/ROBUSTNESS_M2_CORPUS.md`. M1-Befund und Plan wie folgt:
+**XL-ROBUST-001 — Fortschritt: M1–M4 abgeschlossen; M5–M6 offen.** M4: `video[poster]`
+und unabhängige/tolerante API-Medienquellen (R06/R07/R10/R11 rot→grün), Korpus 16/16 gegen
+Baseline 6/16, Gesamt 241/241 Tests, Build 16 Module/203.672 B/4.020 Zeilen, SHA-256
+`2FA6CBFE…65BE8`; Doku `docs/ROBUSTNESS_M4_MEDIEN.md`, Handoff Sitzung 005. M3: Identitäts-/
+Aktionsleisten-/Klick-Härtung (R16 ergänzt), Doku `docs/ROBUSTNESS_M3_IDENTITAET.md`. M2-Testkorpus
+`tests/robustness.test.cjs`; `docs/ROBUSTNESS_M2_CORPUS.md`. M1-Befund und Plan wie folgt:
 
 **M1 Baseline und Abhängigkeitsmatrix (abgeschlossen):**
 Branch `review/robustness-v1.0.68` auf `2178b0e840ae7413e4ab2850842216b662823e7b`.

@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1–M3 abgeschlossen, M4–M6 offen; Planung M0 abgeschlossen.
+Status: 23.12.2026 – M1–M4 abgeschlossen, M5–M6 offen; Planung M0 abgeschlossen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -32,10 +32,10 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C03.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Kandidat 12/16 Korpus grün (rot nur M4-Gates R06/R07/R10/R11), **225/225 Bestandstests**, Build `16 Module, 202311 Bytes, 3994 Zeilen`, `node --check` Exit 0; M3-Commit/Push auf `review/robustness-v1.0.68`.
 
 ## M4 – Medienquellen
-- [ ] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt.
-- [ ] C04.2 Veränderte/fehlende Metadaten und temporäre URLs, begrenzte Requests/Retry.
-- [ ] C04.3 HLS-Chronologie, Puffer-Verlust, Parallelläufe, vollständiges Audio/Stille, kein falsch positives Speichern.
-- [ ] C04.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt.
+- [x] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt. Beleg: `apiMediaFromTweet` sammelt nichtleere Quellen unabhängig und dedupliziert per normalisierter URL; DOM-`video[poster]` ergänzt; R06/R07/R10/R11 rot→grün, 16/16 Korpus (`docs/ROBUSTNESS_M4_MEDIEN.md`).
+- [x] C04.2 Veränderte/fehlende Metadaten und temporäre URLs, begrenzte Requests/Retry. Beleg: `media_details`/`mediaDetails`, `video_info`/`videoInfo`, `content_type`/`contentType`, `bitrate`/`bit_rate`; Allowlist und bestehende Refresh-/Retry-Grenzen unverändert; R09/R12/R15 grün, `fixes`/`download-flow` unverändert grün.
+- [x] C04.3 HLS-Chronologie, Puffer-Verlust, Parallelläufe, vollständiges Audio/Stille, kein falsch positives Speichern. Beleg: `hls-sources` 15, `hls-fallback` 13, `hls-fragment` 5, R13/R14 grün; Module 03–05/13 nicht geändert; Audio-/Stille-Pfade unverändert.
+- [x] C04.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Baseline 6/16 vs. Kandidat 16/16, Gesamt **241/241** in 14 Dateien, Build `16 Module, 203672 Bytes, 4020 Zeilen`, `node --check` Exit 0, SHA-256 `2FA6CBFE…65BE8`; M4-Commit/Push auf `review/robustness-v1.0.68`.
 
 ## M5 – Diagnose, Last und Sicherheit
 - [ ] C05.1 Aussagekräftige Fehlerursachen ohne Secrets/Telemetrie.

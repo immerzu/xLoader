@@ -136,7 +136,7 @@
             }
             var id = obj.rest_id || obj.id_str || obj.id ||
                 (obj.legacy && obj.legacy.id_str) || null;
-            if (id && (obj.extended_entities || obj.entities || obj.mediaDetails || obj.full_text || obj.text ||
+            if (id && (obj.extended_entities || obj.entities || obj.mediaDetails || obj.media_details || obj.full_text || obj.text ||
                 obj.card || obj.quoted_tweet || obj.quoted_status_result ||
                 (obj.legacy && (obj.legacy.extended_entities || obj.legacy.card)))) {
                 var prior = map.get(String(id));
@@ -320,37 +320,59 @@
         if (!tweetObj || typeof tweetObj !== 'object') return [];
         var legacy = tweetObj.legacy || tweetObj;
         var media = [];
+        var seenUrls = {};
+        // Quellen unabhaengig sammeln: eine leere oder nur teilweise gefuellte
+        // Liste (z. B. leeres extended_entities.media) darf vollstaendige
+        // mediaDetails/media_details nicht verdecken. Dedupliziert wird ueber
+        // die normalisierte URL; jede Quelle durchlaeuft dieselbe Allowlist.
         var sources = [];
-        if (legacy.extended_entities && Array.isArray(legacy.extended_entities.media)) {
-            sources = legacy.extended_entities.media;
-        } else if (Array.isArray(tweetObj.mediaDetails)) {
-            // cdn.syndication.twimg.com liefert dieselben video_info-Daten
-            // unter mediaDetails statt unter legacy.extended_entities. Das
-            // parallele entities.media enthält dort nur Linkdaten ohne Typ
-            // und darf diese vollständige Quelle nicht verdrängen.
-            sources = tweetObj.mediaDetails;
-        } else if (legacy.entities && Array.isArray(legacy.entities.media)) {
-            sources = legacy.entities.media;
+        function addSource(list) {
+            if (!Array.isArray(list) || !list.length) return;
+            if (sources.indexOf(list) === -1) sources.push(list);
         }
-        for (var i = 0; i < sources.length; i++) {
-            var m = sources[i];
-            if (!m) continue;
-            if (m.type === 'photo' && m.media_url_https) {
-                var imageUrl = originalImageUrl(m.media_url_https);
-                if (imageUrl && downloadableImageUrl(imageUrl)) {
-                    media.push({ url: imageUrl, ext: extFromUrl(imageUrl) || 'jpg' });
+        addSource(legacy.extended_entities && legacy.extended_entities.media);
+        addSource(tweetObj.extended_entities && tweetObj.extended_entities.media);
+        addSource(tweetObj.mediaDetails);
+        addSource(tweetObj.media_details);
+        addSource(legacy.mediaDetails);
+        addSource(legacy.media_details);
+        addSource(legacy.entities && legacy.entities.media);
+        addSource(tweetObj.entities && tweetObj.entities.media);
+
+        function addItem(item) {
+            if (!item || !item.url || seenUrls[item.url]) return;
+            seenUrls[item.url] = true;
+            media.push(item);
+        }
+
+        for (var s = 0; s < sources.length; s++) {
+            var source = sources[s];
+            for (var i = 0; i < source.length; i++) {
+                var m = source[i];
+                if (!m) continue;
+                var isPhoto = m.type === 'photo';
+                var info = m.video_info || m.videoInfo || null;
+                var isVideo = m.type === 'video' || m.type === 'animated_gif' ||
+                    (!isPhoto && info && typeof info === 'object');
+                if (isPhoto && m.media_url_https) {
+                    var imageUrl = originalImageUrl(m.media_url_https);
+                    if (imageUrl && downloadableImageUrl(imageUrl)) {
+                        addItem({ url: imageUrl, ext: extFromUrl(imageUrl) || 'jpg' });
+                    }
+                } else if (isVideo) {
+                    var variants = (info && (info.variants || [])) || [];
+                    var best = null, bestBitrate = -1, playlist = null;
+                    for (var j = 0; j < variants.length; j++) {
+                        var v = variants[j];
+                        if (!v || !v.url) continue;
+                        var contentType = v.content_type || v.contentType || '';
+                        var bitrate = Number(v.bitrate || v.bit_rate || 0);
+                        if (contentType === 'video/mp4' && isProgressiveVideoUrl(v.url)) {
+                            if (!best || bitrate > bestBitrate) { best = v; bestBitrate = bitrate; }
+                        } else if (hlsUrl(v.url) && !playlist) playlist = v;
+                    }
+                    if (best || playlist) addItem({ url: (best || playlist).url, ext: 'mp4', hls: !best });
                 }
-            } else if (m.type === 'video' || m.type === 'animated_gif') {
-                var variants = (m.video_info && m.video_info.variants) || [];
-                var best = null, playlist = null;
-                for (var j = 0; j < variants.length; j++) {
-                    var v = variants[j];
-                    if (!v || !v.url) continue;
-                    if (v.content_type === 'video/mp4' && isProgressiveVideoUrl(v.url)) {
-                        if (!best || (v.bitrate || 0) > (best.bitrate || 0)) best = v;
-                    } else if (hlsUrl(v.url) && !playlist) playlist = v;
-                }
-                if (best || playlist) media.push({ url: (best || playlist).url, ext: 'mp4', hls: !best });
             }
         }
         // Gezielt Card-Medien ergänzen, ohne bereits vorhandene MP4 doppelt
@@ -370,7 +392,7 @@
         var seen = new Set();
         while (value && typeof value === 'object' && !seen.has(value)) {
             seen.add(value);
-            if (value.legacy || value.extended_entities || value.entities || value.mediaDetails) return value;
+            if (value.legacy || value.extended_entities || value.entities || value.mediaDetails || value.media_details) return value;
             if (value.result && typeof value.result === 'object') value = value.result;
             else if (value.tweet && typeof value.tweet === 'object') value = value.tweet;
             else break;
