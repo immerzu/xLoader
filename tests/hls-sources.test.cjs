@@ -60,6 +60,9 @@ function loadWithObserver(initialEntries) {
       entries = entries.concat(names);
       callback({ getEntries: () => names.map(name => ({ name })) });
     },
+    observeOnly(names) {
+      callback({ getEntries: () => names.map(name => ({ name })) });
+    },
     clear() { entries = []; }
   };
 }
@@ -167,4 +170,37 @@ test('PerformanceObserver: zuletzt beobachteter Master bleibt nach Puffer-Verlus
   const src = h.ctx.collectVideoSourcesMap()[ID];
   assert.strictEqual(src.master, newMaster);
   assert.strictEqual(src.variant, variant);
+});
+
+test('PerformanceObserver: erneuerte Master-URL gewinnt gegen aelteren Live-Puffer-Eintrag', () => {
+  const h = loadWithObserver([]);
+  const oldMaster = BASE + '/pl/old.m3u8?tag=29&tp=1';
+  const newMaster = BASE + '/pl/new.m3u8?tag=30&tp=1';
+  h.deliver([oldMaster]);
+  h.deliver([newMaster]);
+
+  // Puffer absichtlich nicht leeren: alt und neu liegen gleichzeitig vor.
+  assert.strictEqual(h.ctx.performance.getEntriesByType('resource').length, 2);
+  const src = h.ctx.collectVideoSourcesMap()[ID];
+  assert.strictEqual(src.master, newMaster);
+  assert.strictEqual(h.ctx.pickVideoSource(src, false).url, newMaster);
+});
+
+test('PerformanceObserver: neuer beobachteter Master gewinnt auch bei noch altem Live-Puffer', () => {
+  const h = loadWithObserver([]);
+  const oldMaster = BASE + '/pl/old.m3u8?tag=29&tp=1';
+  const newMaster = BASE + '/pl/new.m3u8?tag=30&tp=1';
+  h.deliver([oldMaster]);
+  h.observeOnly([newMaster]);
+
+  const src = h.ctx.collectVideoSourcesMap()[ID];
+  assert.strictEqual(src.master, newMaster);
+});
+
+test('Live-Puffer ohne Observer: spaeter gelistete Master-URL gewinnt', () => {
+  const oldMaster = BASE + '/pl/old.m3u8?tag=29&tp=1';
+  const newMaster = BASE + '/pl/new.m3u8?tag=30&tp=1';
+  const ctx = load([oldMaster, newMaster]);
+  const src = ctx.collectVideoSourcesMap()[ID];
+  assert.strictEqual(src.master, newMaster);
 });

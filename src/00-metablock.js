@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.65
+// @version      1.0.66
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,14 +29,12 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.65 — HLS-Quellen dauerhaft beobachten (Performance-Puffer-Verlust)
- *  - Ein PerformanceObserver merkt sich ab Skriptstart gefundene progressive
- *    MP4-/HLS-Master-, Video- und Audio-Playlists je Media-ID (begrenzt auf
- *    240 IDs). Werden Eintraege waehrend laufender Wiedergabe oder in langen
- *    SPA-Sitzungen aus dem Resource-Timing-Puffer verdraengt, bleiben die
- *    Quellen fuer collectVideoSourcesMap verfuegbar.
- *  - Damit findet ein Download auch bei bereits laufendem Video wieder die
- *    vollstaendige Quelle statt faelschlich "Keine Medien" zu melden.
- *  - Build unveraendert aus src/ (16 Module) via build.mjs.
- *  - Historischer Changelog: docs/CHANGELOG.md; Architektur: docs/ARCHITECTURE.md.
+ * xLoader v1.0.66 — erneuerte HLS-Master-URLs zuverlaessig bevorzugen
+ *  - Liegen im Resource-Timing-Puffer mehrere Master-Playlists derselben
+ *    Media-ID, gewinnt die spaeter geladene (zuletzt beobachtete) URL statt
+ *    der ersten. Der PerformanceObserver-Cache fuehrt ebenfalls die zuletzt
+ *    beobachtete Master-URL und bleibt nach Puffer-Verlust als Rueckfall.
+ *  - Die v1.0.65-Funktion (HLS-Quellen ueberleben Puffer-Verlust) bleibt
+ *    unveraendert erhalten; keine Aenderung an Picker/UI/Downloadpfaden.
+ *  - Build aus src/ (16 Module) via build.mjs; Changelog: docs/CHANGELOG.md.
  */

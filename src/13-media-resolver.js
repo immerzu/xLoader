@@ -53,8 +53,11 @@
                 var slot = map[id] || (map[id] = { progressive: null, master: null, variant: null, audio: null });
                 if (!slot.progressive && isProgressiveVideoUrl(u)) { slot.progressive = u; continue; }
                 if (!hlsUrl(u)) continue;
-                if (hlsMasterPlaylistUrl(u)) { if (!slot.master) slot.master = u; }
-                else if (hlsAudioPlaylistUrl(u)) { if (!slot.audio) slot.audio = u; }
+                if (hlsMasterPlaylistUrl(u)) {
+                    // Mehrere Master-URLs derselben Media-ID sind chronologisch
+                    // geordnet: die spaetere ist die erneuerte Quelle.
+                    slot.master = u;
+                } else if (hlsAudioPlaylistUrl(u)) { if (!slot.audio) slot.audio = u; }
                 else if (hlsVideoVariantUrl(u)) { if (!slot.variant) slot.variant = u; }
             }
         }
@@ -69,7 +72,9 @@
                 if (!seen) continue;
                 var target = map[observedId] || (map[observedId] = { progressive: null, master: null, variant: null, audio: null });
                 if (!target.progressive && seen.progressive) target.progressive = seen.progressive;
-                if (!target.master && seen.master) target.master = seen.master;
+                // Der Beobachtungs-Cache fuehrt die zuletzt gesehene Master-URL
+                // und gewinnt daher auch gegen aeltere Live-Puffer-Eintraege.
+                if (seen.master) target.master = seen.master;
                 if (!target.variant && seen.variant) target.variant = seen.variant;
                 if (!target.audio && seen.audio) target.audio = seen.audio;
             }

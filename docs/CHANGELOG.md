@@ -1,5 +1,12 @@
 # xLoader — Changelog
 
+## v1.0.66 — erneuerte HLS-Master-URLs zuverlässig auswählen
+
+- `src/13-media-resolver.js`: `collectVideoSourcesMap()` behält bei mehreren Master-Playlists derselben Media-ID nicht mehr die erste, sondern die zuletzt gelistete Live-Puffer-URL. Der `PerformanceObserver`-Cache führt weiterhin die zuletzt beobachtete Master-URL und gewinnt auch gegen einen noch älteren Live-Puffer-Eintrag.
+- Die v1.0.65-Funktion (HLS-Quellen bleiben nach Verlust des Resource-Timing-Puffers erhalten) bleibt unverändert bestehen; Picker, Audioverarbeitung, Medienzuordnung und UI wurden nicht geändert.
+- Tests: `tests/hls-sources.test.cjs` um drei Regressionen erweitert (alter+neuer Live-Eintrag, neuer beobachteter Master bei altem Live-Puffer, reine Live-Puffer-Reihenfolge ohne Observer); hls-sources 8→11, gesamt **221/221** in 13 Dateien.
+- Build: 196.794 Bytes, 3.893 Zeilen, SHA-256 `343BE5B676F83886D4D149B8E7DE0A0F13CFE400AF4B772E2A2638CAD32B4F88`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.66.user.js`. Nachweise: `memory/HANDOVER_v1.0.66.md`.
+
 ## v1.0.65 — HLS-Quellen bei Performance-Puffer-Verlust erhalten
 
 - `src/13-media-resolver.js`: Ein `PerformanceObserver` beobachtet ab Skriptstart Ressourcen-Einträge (`type: 'resource'`, `buffered: true`) und merkt sich progressive MP4-/HLS-Master-, Video- und Audio-Playlists je Media-ID (maximal 240 IDs; zuletzt beobachteter Master wird bevorzugt). `collectVideoSourcesMap` führt aktuelle Performance-Einträge mit den beobachteten Quellen zusammen.
