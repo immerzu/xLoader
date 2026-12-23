@@ -15,26 +15,18 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-001 — Fortschritt: M1–M5 abgeschlossen; M6 offen.** M5: Diagnose-Leak
-(`scriptUrl` in Fehlermeldung) behoben, D01 rot→grün, D02 getrennte Ursachen ohne
-Secrets grün; Offline-Benchmark in 3 Serien unter M1-Limits, Cache/Observer-Grenzen
-belegt; Gesamt **243/243** Tests in 15 Dateien, Build 16 Module/203.676 B/4.020 Zeilen,
-SHA-256 `35E03E15…60082D`; Doku `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md`, Handoff
-Sitzung 006. M4: `video[poster]` und API-Medienquellen, `docs/ROBUSTNESS_M4_MEDIEN.md`.
-M3: Identitäts-/Aktionsleisten-/Klick-Härtung, `docs/ROBUSTNESS_M3_IDENTITAET.md`.
-M2-Testkorpus `tests/robustness.test.cjs`; `docs/ROBUSTNESS_M2_CORPUS.md`. M1-Befund und Plan:
-
-**M1 Baseline und Abhängigkeitsmatrix (abgeschlossen):**
-Branch `review/robustness-v1.0.68` auf `2178b0e840ae7413e4ab2850842216b662823e7b`.
-Baseline unverändert v1.0.67: Build 16 Module/200.582 B/3.964 Zeilen, Syntax OK,
-**225/225 Tests**, SHA-256 `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`;
-Zielversion 1.0.68 frei. 20 Abhängigkeitsgruppen D01–D20, konkrete M2-Hypothesen
-(D02 verschachtelte Aktionsleiste, D04 `Date.now()`-Fake-ID, D06 `video[poster]`,
-D09 Schema-Varianten) und Messprotokoll/Akzeptanzgrenzen in
-`docs/ROBUSTNESS_M1_BASELINE.md`. Plan: `docs/ROBUSTNESS_PLAN.md`; laufende Checkliste:
-`docs/ROBUSTNESS_CHECKLIST.md`; Übergabe: `handoff.md` (Sitzung 002). Keine
-Produktcode-/Versionsänderung, kein Main-Push. Projektfremd/unversioniert bleibt
-`xcodex-costs.user.js`.
+**XL-ROBUST-001 — M1–M6 abgeschlossen (Review-Build 1.0.68, nicht veröffentlicht); M7/M8 offen.**
+Version 1.0.68 in Metablock/Changelog/Init-Log/Build-Test; Build 16 Module/**203.888 B/4.023 Zeilen**,
+SHA-256 `88AF9D1F…27335`, `Ausgabe/xLoader-v1.0.68.user.js` identisch. Gesamt **243/243 Tests** in
+15 Dateien (225 Bestand + 16 Korpus + 2 Diagnose). Praxis im eigenen Playwright-Profil:
+Tampermonkey 5.5.1 auf 1.0.68 aktualisiert, Startlog `xLoader v1.0.68 aktiv`; Startseite 12 Artikel/
+7 Buttons ohne Duplikate; Foto 176.242 B JPEG 1200×857 (3× identisch), Video 1.370.389 B H.264+AAC
+(ffmpeg Exit 0). Offen [S]: native Speicherdialogmatrix (Chrome+Yandex), nativer Dialog-Gegencheck,
+Stille-Browser-Gegencheck, quantitative Realbrowser-Baseline-Serie; GIF/Mehrfach/Abbruch nicht
+frisch live wiederholt. Doku `docs/ROBUSTNESS_M6_ABSCHLUSS.md`, `memory/HANDOVER_v1.0.68.md`,
+Handoff Sitzung 007. `main` unverändert `96879f5…`; kein Tag/Release/GF; `xcodex-costs.user.js`
+projektfremd/untracked. Details der M1–M5-Pakete: `docs/ROBUSTNESS_M1_BASELINE.md` bis
+`docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md` und `handoff.md` (Sitzungen 002–006).
 
 ## Frühere Aufträge
 

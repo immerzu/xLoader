@@ -210,6 +210,40 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ---
 
+## Sitzung 007 – 23.12.2026 – Agent B – M6
+
+### Was wurde gelernt?
+- Version/Build: `@version 1.0.68`, neuer Changelogkopf, Init-Log `xLoader v1.0.68 aktiv`, Build-Test auf 1.0.68; Build **203.888 B / 4.023 Zeilen**, `node build.mjs --check` OK, `node --check` Exit 0, SHA-256 `88AF9D1F7F310AF29264F3262ABF5985D6909F1FA15F537F4C60169437B27335`; `Ausgabe/xLoader-v1.0.68.user.js` byteidentisch.
+- Gesamtsuite **243/243** in 15 Dateien (225 Bestand, 16 Korpus, 2 Diagnose), 0 Fehler.
+- Praxis Playwright-Profil (Chromium 155.0.8059.12, TM 5.5.1): xLoader per TM-Dateiimport/ask.html von 1.0.67 auf 1.0.68 aktualisiert; Dashboard/Startlog bestätigt. Startseite: 12 Artikel, 7 Buttons je eigenem Medienträger ohne Duplikate. Detail-Foto: `@maikpi70_2135668760094691745_1.jpg`, 176.242 B, SHA-256 `4C50A845…4C32D`, JPEG 1200×857, 3 Läufe identisch. Detail-Video: `@Dittmar_S_2135383195604377788_1.mp4`, 1.370.389 B, SHA-256 `1C7985DE…DD48`, H.264 576×1024 + AAC, ffmpeg-Dekodierung Exit 0, Chrome downloaded 1370389/1370389. Beides über Browser-/Memory-Fallback (Playwright fängt Picker ab), **kein nativer Dialog**.
+- Beobachtet: X-Altendpunkte im Live-Lauf 404/403; xLoader nutzte DOM/React/Performance-Fallback und lieferte vollständige Dateien. `showSaveFilePicker` wird von Playwright abgefangen, kein nativer Speicherdialog.
+- Offen [S]: native Dialogmatrix (Chrome+Yandex, 30 Beiträge, 10 Wiederholungen), nativer Dialog-Gegencheck, Browser-Gegencheck Stille, quantitative Realbrowser-Baseline-Serie, frische Live-Wiederholung GIF/Mehrfach/Abbruch (automatisierte Matrix grün).
+- Bereinigung: `.playwright-mcp/` und Testdownloads/Kopien aus `%TEMP%` gelöscht; Browser geschlossen (0 chrome.exe); `xcodex-costs.user.js` untracked; Archive v1.0.65–v1.0.67 unverändert.
+
+### Entscheidungen
+- 1.0.68 bleibt Review-Build auf `review/robustness-v1.0.68`; kein Main-Merge/Tag/Release/GF.
+- Fehlende native/quantitative Praxisnachweise werden offen [S] ausgewiesen und nicht als bestanden gewertet; Nutzerentscheidung für M7/M8.
+
+### Annahmen/Risiken
+- Live-Endpunkte können sich weiter ändern; belegt ist der heutige Stand mit Foto/Video sowie die automatisierte Mutationsmatrix.
+- Die TM-Aktualisierung verändert das Testprofil wie vorgesehen; keine Reparatur-/Flagänderung.
+
+### Aktueller Stand
+- M1–M6 abgeschlossen (C00–C06); M7/M8 offen. Version 1.0.68 Review, Build/Archiv vorhanden. `main` weiter `96879f5…`.
+- Doku: `docs/ROBUSTNESS_M6_ABSCHLUSS.md`, `memory/HANDOVER_v1.0.68.md`, `docs/CHANGELOG.md`; M6-Commit/Push auf `review/robustness-v1.0.68`.
+
+### Nächste konkrete Schritte
+1. Agent A technische Abnahme M7 (Diff/Belege/Tests) bzw. Nutzerentscheidung zu offenen [S]-Punkten.
+2. M8 nur nach ausdrücklicher Freigabe (Main/Tag/Release/GF).
+
+### Offene Fragen/Blocker
+- Native Speicherdialogmatrix/Stille-Gegencheck/quantitative Realbrowser-Serie bleiben [S].
+
+### Nachweise
+- Logs extern `%TEMP%\opencode\xl-robust-001\m6-suite.txt`, `m6-perf`/`m5-perf*.json`; Handover v1.0.68; Build-Archiv `Ausgabe/xLoader-v1.0.68.user.js`; M6-Commit/Push auf `review/robustness-v1.0.68`.
+
+---
+
 ## Vorlage für jede folgende Sitzung
 ### Sitzung NNN – Datum – Agent – Meilenstein
 **Gelernt:** Befunde, Fundstellen, Tests, Quellen, Gegenbelege.

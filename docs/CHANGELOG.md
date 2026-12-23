@@ -1,5 +1,15 @@
 # xLoader — Changelog
 
+## v1.0.68 — robuste Beitragserkennung, Medienquellen und Diagnose (Review, nicht veröffentlicht)
+
+- Aktionsleiste/Identität (`src/15-ui-init.js`, `src/09-identity.js`): Engagement-Gruppen eingebetteter Artikel, `aria-hidden`- und Video-/Press-Gruppen werden ausgeschlossen; Engagement-Marker unter zusätzlichem Wrapper werden bis max. 4 Ebenen erkannt. IDs werden nur numerisch validiert; ohne belastbares Signal gibt es keinen Button/Prefetch und beim Klick einen sichtbaren Abbruch (`Beitrags-ID nicht erkennbar`) statt einer erfundenen ID/Datei.
+- Medien (`src/06-dom-media.js`, `src/07-x-api.js`): `video[poster]` wird als DOM-Quelle erfasst (GIF-Poster → MP4); API-Quellen werden unabhängig gesammelt und per normalisierter URL dedupliziert, `mediaDetails`/`media_details` sowie `video_info`/`content_type`/`bitrate`-Aliase werden toleriert. Allowlist/Validatoren und HLS-/Audio-/Transferpfade bleiben unverändert.
+- Diagnose (`src/07-x-api.js`): Live-Token-Fehler enthalten keine Script-URL/Signatur mehr (`kein Token im geladenen Script`).
+- Tests: **243/243** in 15 Dateien (225 Bestand + 16 Kompatibilitätskorpus `tests/robustness.test.cjs` + 2 Diagnose `tests/diagnostics.test.cjs`); Korpus gegen Baseline v1.0.67 6/16, gegen Kandidat 16/16. Offline-Benchmark (`tests/benchmark-robustness.cjs`) unter M1-Grenzen; Details `docs/ROBUSTNESS_M1_BASELINE.md` bis `docs/ROBUSTNESS_M6_ABSCHLUSS.md`.
+- Build: **203.888 Bytes, 4.023 Zeilen**, 16 Module, SHA-256 `88AF9D1F7F310AF29264F3262ABF5985D6909F1FA15F537F4C60169437B27335`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.68.user.js`.
+- Praxis im eigenen Playwright-Profil (Chromium 155.0.8059.12, Tampermonkey 5.5.1): Startlog `xLoader v1.0.68 aktiv`; Foto-Download `@maikpi70_2135668760094691745_1.jpg` (176.242 B, JPEG 1200×857, SHA-256 `4C50A845…4C32D`, drei Läufe identisch); Video-Download `@Dittmar_S_2135383195604377788_1.mp4` (1.370.389 B, H.264 576×1024 + AAC, 12,31 s, vollständige ffmpeg-Dekodierung).
+- **Offen [S]:** native Speicherdialogmatrix (Chrome + Yandex, 30 Beiträge, 10 Wiederholungen), nativer Dialog-Gegencheck, Browser-Gegencheck der Stille-Erkennung, quantitative Baseline/Kandidat-Serie im Realbrowser. Review-Branch `review/robustness-v1.0.68`; `main`, Tag, Release und Greasy Fork unverändert.
+
 ## v1.0.67 — HLS-Master streng chronologisch auswählen
 
 - `src/13-media-resolver.js`: Master-Kandidaten aus Live-Puffer und `PerformanceObserver`-Cache tragen Resource-Timing-Zeitstempel (`startTime`, `responseEnd` als Tiebreaker) und eine stabile Entdeckungsreihenfolge als Fallback ohne Zeitstempel. Die tatsächlich neuere Ressource gewinnt unabhängig davon, aus welcher Quelle sie stammt.

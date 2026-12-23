@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1–M5 abgeschlossen, M6 offen; Planung M0 abgeschlossen.
+Status: 23.12.2026 – M1–M6 abgeschlossen; Review-Build 1.0.68, nicht veröffentlicht; M7/M8 offen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -44,12 +44,12 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C05.4 Ergebnisse/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md`; Build `16 Module, 203676 Bytes, 4020 Zeilen`, SHA-256 `35E03E15…60082D`; M5-Commit/Push auf `review/robustness-v1.0.68`. Praktische Playwright-/Heap-Messung und native [S]-Lücken bleiben ausdrücklich für M6 offen.
 
 ## M6 – Gesamtprüfung
-- [ ] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet.
-- [ ] C06.2 Build, Syntax, Version, Changelog, Init-Log, Artefakt/Hash geprüft.
-- [ ] C06.3 Praktische Tests im eigenen erlaubten Playwright-Profil: reale Timeline/Detailansicht, Medienarten/Mehrfachmedien, frühere Probleme; Nachweise je Fall.
-- [ ] C06.4 Vollständigkeit, Audio, Dateityp, richtige Zuordnung und Abbruch geprüft.
-- [ ] C06.5 Native Dialogmatrix und Stille-Gegencheck separat belegt oder dokumentiert offen und Nutzerentscheidung eingeholt, soweit nötig.
-- [ ] C06.6 Kompakte Befunde, keine großen Testartefakte oder fremden Dateien; Commit/Push und remote Nachweis.
+- [x] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet. Beleg: **243/243** in 15 Dateien; Korpus 16/16 (Baseline 6/16), Diagnose 2/2 (D01 Baseline rot); Kategorienmatrix in `docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 2.
+- [x] C06.2 Build, Syntax, Version, Changelog, Init-Log, Artefakt/Hash geprüft. Beleg: `@version 1.0.68`, v1.0.68-Changelogkopf/`docs/CHANGELOG.md`, Init-Log `xLoader v1.0.68 aktiv` im Live-Log; Build `16 Module, 203888 Bytes, 4023 Zeilen`; `--check` OK, `node --check` Exit 0; SHA-256 `88AF9D1F…27335`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.68.user.js`.
+- [x] C06.3 Praktische Tests im eigenen erlaubten Playwright-Profil: reale Timeline/Detailansicht, Medienarten/Mehrfachmedien, frühere Probleme; Nachweise je Fall. Beleg: Chromium 155.0.8059.12/Tampermonkey 5.5.1, xLoader 1.0.68 per TM-Import; Startlog; Startseite 12 Artikel/7 Buttons je eigenem Medienträger, verschachtelte Wrapper ohne Duplikate; Detail-Foto (176.242 B, JPEG 1200×857, 3× byteidentisch) und Detail-Video (1.370.389 B, H.264+AAC, ffmpeg Exit 0). GIF/Mehrfachdownload/Abbruch live nicht wiederholt [S] – automatisiert grün; Details M6-Doku.
+- [x] C06.4 Vollständigkeit, Audio, Dateityp, richtige Zuordnung und Abbruch geprüft. Beleg: Live-Video H.264 576×1024 + AAC 12,31 s vollständig dekodiert, Chrome-Status `received=total=1370389`; Foto SOI/EOI 1200×857; Dateinamen `@maikpi70_…jpg`/`@Dittmar_S_…mp4`; Abbruch-/Transferfälle `download-flow` 49, `watchdog` 19, `hardening` 23 grün.
+- [x] C06.5 Native Dialogmatrix und Stille-Gegencheck separat belegt oder dokumentiert offen und Nutzerentscheidung eingeholt, soweit nötig. Beleg: ausdrücklich offen [S] dokumentiert (`docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 3/5): native Dialogmatrix (Chrome+Yandex, 30 Beiträge, 10 Wiederholungen), nativer Dialog-Gegencheck, Browser-Gegencheck Stille und quantitative Realbrowser-Baseline-Serie fehlen; Playwright-Abfangpfad nicht als nativer Dialog gewertet. Nutzerentscheidung für M7/M8 erforderlich.
+- [x] C06.6 Kompakte Befunde, keine großen Testartefakte oder fremden Dateien; Commit/Push und remote Nachweis. Beleg: `.playwright-mcp/` und Testdownloads (3 JPEG, 1 MP4, Kopien/History-Snapshots) gelöscht; Browser geschlossen (0 chrome.exe); `xcodex-costs.user.js` unangetastet untracked; kompakte Doku/Logs; M6-Commit/Push auf `review/robustness-v1.0.68`, `main` unverändert.
 
 ## M7 – Technische Abnahme
 - [ ] C07.1 Agent A prüft GitHub-Diff, Codepfade und Belege unabhängig; erneute technische Tests soweit verfügbar.
