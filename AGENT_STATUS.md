@@ -16,13 +16,15 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-**XL-FIX-062 (v1.0.62) und XL-FIX-063 (v1.0.63):** v1.0.62 strukturelle Medienauflösung,
-Relay-Identität, Audio-Kombination, sichtbare unaufgelöste Poster, keine leeren Dateien durch
-frühen Picker; 207/207 Tests. Im Playwright-Profil laden die fünf gemeldeten Beiträge mit
-v1.0.62 (`Gespeichert`). Die vollständige native Dialoglauf-Matrix (30 neue Beiträge, 10
-Wiederholungen, Chrome+Yandex) ist offen [S]. Danach v1.0.63: Modularisierung + Build
-(`src/`, `build.mjs`, `docs/`), Tests und Praxis erneut. Details:
-`memory/HANDOVER_v1.0.62.md` und `memory/HANDOVER_v1.0.63.md`.
+**XL-FIX-062 (v1.0.62) und XL-FIX-063 (v1.0.63):** v1.0.62 (Commit `d09f69a`, gepusht)
+strukturelle Medienauflösung, Relay-Identität, Audio-Kombination, sichtbare unaufgelöste
+Poster, keine leeren Dateien durch frühen Picker; 207/207 Tests; fünf gemeldete Beiträge im
+Playwright-Profil geladen. v1.0.63: Modularisierung in `src/` (16 Module), `build.mjs`,
+`docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, 190.163 B, 3.784 Zeilen, 209/209 Tests; im
+Playwright-Profil/Tampermonkey geladen (Europa + M3G3MIKEQ → `Gespeichert`).
+**Offen [S]:** vollständige native Dialogmatrix mit v1.0.62/v1.0.63 in Chrome **und** Yandex,
+30 neue Beiträge, 10 Wiederholungen unter veränderten Bedingungen. Details:
+`memory/HANDOVER_v1.0.62.md`, `memory/HANDOVER_v1.0.63.md`, `docs/ARCHITECTURE.md`.
 
 ## Frühere Aufträge
 

@@ -1,4 +1,4 @@
-# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; lokale Arbeitsfassung v1.0.62, 232.940 B, SHA-256 `731884D0…E9E9`, 207/207 Tests, 2026-12-23; v1.0.63 Modularisierung in Arbeit)
+# xLoader — FACT SHEET (Stand: v1.0.58 veröffentlicht; lokale Arbeitsfassung v1.0.63 modularisiert, 190.163 B, SHA-256 `B2B21BF5…42B8`, 209/209 Tests, 2026-12-23; Review-Branch `review/v1.0.59`)
 
 Dauerhaftes Projektwissen zum xLoader-Userscript. Bei Änderungen immer die
 Stand-Zeile oben aktualisieren. Vollständiger Changelog: Kommentar oben in
@@ -8,7 +8,8 @@ Einträge reichen bis v1.0.4 zurück).
 ## Kerndaten
 
 - **Projekt-Root:** `F:\001_Coding_Projekte\xLoader\`
-- **Arbeitsdatei:** `xLoader.user.js` (Projektstamm, `@version 1.0.61`, **226.701 Bytes**, SHA-256 `9B1E81E59F3F7F544D3A3A4D47F4ADF405E643695580FC6FD3E580FAA3E99388`). Enthält u. a. HLS-Auflösung über den gestarteten Video-Player/Performance-Buffer, OPFS-/Blob-/GM_download-Fallback, frühzeitige Dateitypauswahl nach DOM-Reihenfolge, die Nachbesserungen zu stillen AbortErrors und DOM-HLS, die v1.0.59-Fixes (Zitat-/Selbstzitat-ID, Player-Gruppe), v1.0.60 (Tweet-ID/Handle aus dem eigenen Artikel statt Repost-Hinweis/Antwortformular) sowie v1.0.61 (Artikel nach DOM-Re-Render über die Tweet-ID neu binden). Maßgeblich sind Changelog-Kopf und Handover.
+- **Quellcode/Build (v1.0.63):** `src/` (16 Module: 00-metablock … 15-ui-init), `build.mjs` (Node-Bordmittel, `node build.mjs`, `--check`), `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md` (historischer Changelog ausgelagert), `tests/build.test.cjs`; gebaute `xLoader.user.js` = 190.163 B, 3.784 Zeilen, `@version 1.0.63`, SHA-256 `B2B21BF51FE2C08192DF121667F4D9EF0B57E74CB1A88C86F97F7703BBBE42B8`; 209/209 Tests (207 + 2 Build). Der frühere Arbeitdatei-Eintrag v1.0.61 ist historisch.
+- **Arbeitsdatei (alt, v1.0.61):** `xLoader.user.js` (Projektstamm, `@version 1.0.61`, **226.701 Bytes**, SHA-256 `9B1E81E59F3F7F544D3A3A4D47F4ADF405E643695580FC6FD3E580FAA3E99388`). Enthält u. a. HLS-Auflösung über den gestarteten Video-Player/Performance-Buffer, OPFS-/Blob-/GM_download-Fallback, frühzeitige Dateitypauswahl nach DOM-Reihenfolge, die Nachbesserungen zu stillen AbortErrors und DOM-HLS, die v1.0.59-Fixes (Zitat-/Selbstzitat-ID, Player-Gruppe), v1.0.60 (Tweet-ID/Handle aus dem eigenen Artikel statt Repost-Hinweis/Antwortformular) sowie v1.0.61 (Artikel nach DOM-Re-Render über die Tweet-ID neu binden). Maßgeblich sind Changelog-Kopf und Handover.
 - **Versionsarchive:** seit v1.0.24 `Ausgabe/xLoader-v1.0.X.user.js`, ältere Archive `xLoader-v1.0.X.js`. `Ausgabe/` bleibt gitignored und wird nie committet.
 - **Git-Repo:** `immerzu/xLoader` (Branch `main`) — Git-Autor **immerzu** (repo-local `user.name`/`user.email` setzen, NICHT global ändern).
 - **Greasy Fork:** Skript **589456** (`https://greasyfork.org/de/scripts/589456-xloader`), Account `immerzu`.
@@ -16,13 +17,20 @@ Einträge reichen bis v1.0.4 zurück).
 - **Auto-Update im Skript:** `@updateURL`/`@downloadURL` = raw GitHub `main`.
 - **Install-Link:** `https://raw.githubusercontent.com/immerzu/xLoader/main/xLoader.user.js` (Tampermonkey bietet Installation an).
 - **Zweck:** Ein Downloadbutton pro Tweet mit Medien. Unterstützte Browser wählen das erste Ziel vor dem Streaming-Transfer; fehlende Benutzeraktivierung/API nutzt GM_download. Prefetch reduziert die Metadatensuche.
-- **Aktueller Arbeitsstand:** Veröffentlicht ist v1.0.58 (2026-12-20, Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58; Details `HANDOVER_v1.0.58.md`). Lokale Arbeitsfassung ist **v1.0.62** (2026-12-23, Review-Branch, nicht veröffentlicht): 232.940 B, SHA-256 `731884D097FBC5D707C24C5B0306D1658AFC904458FDFCC71A9741B31419E9E9`, 207/207 Tests; Details `HANDOVER_v1.0.62.md`. v1.0.63 (Modularisierung) folgt.
+- **Aktueller Arbeitsstand:** Veröffentlicht ist v1.0.58 (2026-12-20, Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58; Details `HANDOVER_v1.0.58.md`). Lokale Arbeitsfassung ist **v1.0.63** (2026-12-23, Review-Branch, nicht veröffentlicht): 190.163 B, SHA-256 `B2B21BF51FE2C08192DF121667F4D9EF0B57E74CB1A88C86F97F7703BBBE42B8`, 209/209 Tests, 16 Module; Details `HANDOVER_v1.0.63.md` und `docs/ARCHITECTURE.md`. v1.0.62 (232.940 B, 207 Tests) ist im selben Stand enthalten und im Gitverlauf (`d09f69a`).
 - **Geprüfte Arbeitsfassung v1.0.59 (Review-Branch `review/v1.0.59`, nicht veröffentlicht, durch v1.0.60 abgelöst):** 221.112 B, SHA-256 `CEEC1069E7CB565A62FBB4FBCF36CBDA3CB3E5EDF24A687CF7648B4931681854`, 190/190 Tests; Fixes: Zitat-Badge-/Selbst-Zitat-ID & Handle (Mehrheits-/Letzter-Link-Regel, `aria-hidden`-Overlays ignoriert), Player-Gruppe `div[role=group][aria-label="Video"]`; 31 Beiträge praktisch geprüft (48 Dateien, 685.712.956 B, 0 Decode-Fehler; Details `HANDOVER_v1.0.59.md`).
 - **Arbeitsbaum:** Branch `review/v1.0.59` (auf `origin` mit dem v1.0.59-Stand gepusht); v1.0.60/v1.0.61 liegen uncommittet im Arbeitsbaum (`xLoader.user.js`, `tests/fixes.test.cjs`, `tests/download-flow.test.cjs`); `origin/main` bleibt `85c3ac8` (v1.0.58 veröffentlicht). Weiterhin projektfremd/unversioniert `xcodex-costs.user.js`; keine Veröffentlichung/Tags/Releases.
 
-## Arbeits- und Release-Stand (veröffentlicht v1.0.58; lokal v1.0.62; v1.0.63 in Arbeit)
+## Arbeits- und Release-Stand (veröffentlicht v1.0.58; lokal v1.0.63 modularisiert)
 
-- **Lokale Arbeitsfassung v1.0.62, 2026-12-23 (Review-Branch `review/v1.0.59`, nicht veröffentlicht): strukturelle Medienauflösung, Identität, Audio, keine leeren Dateien.**
+- **Lokale Arbeitsfassung v1.0.63, 2026-12-23 (Review-Branch `review/v1.0.59`, nicht veröffentlicht): Modularisierung + Build.**
+  - `src/` mit 16 Modulen (Metablock, Konfiguration/Logging, Netzwerk-Validierung, MP4/TS/HLS, HLS-Netzwerk, HLS-Download, DOM-Medien, X-API, Cache, Identitaet, Picker/Stream, Einstellungen, UI-Verhalten, Medien-Resolver, Downloadsteuerung, UI/Init); `build.mjs` (Node-Bordmittel) baut `xLoader.user.js` zeichengetreu ohne Minifizierung; `--check` prüft Reproduzierbarkeit.
+  - Historischer Changelog (622 Zeilen) nach `docs/CHANGELOG.md`; Architektur in `docs/ARCHITECTURE.md`. Gebaut: 190.163 B, 3.784 Zeilen, SHA-256 `B2B21BF51FE2C08192DF121667F4D9EF0B57E74CB1A88C86F97F7703BBBE42B8`; Archiv `Ausgabe/xLoader-v1.0.63.user.js` identisch. Keine Funktion entfernt, keine Laufzeit-Imports.
+  - **Tests:** 209/209 (207 bestehende + 2 Build-Tests in `tests/build.test.cjs`).
+  - **Praxis:** v1.0.63 im Playwright-Profil/Tampermonkey installiert (`xLoader v1.0.63 aktiv`); Europa `2135461259642282060` und M3G3MIKEQ `2135230258609590488` → `Gespeichert`. Vollständige native Dialogmatrix (Chrome+Yandex, 30 neue Beiträge, 10 Wiederholungen) weiterhin offen [S].
+  - **Git:** v1.0.62 Commit `d09f69a`; v1.0.63 Commit folgt (Review-Branch, kein main/Tag/Release/GF).
+
+- **Lokale Arbeitsfassung v1.0.62, 2026-12-23 (Review-Branch `review/v1.0.59`, nicht veröffentlicht, durch v1.0.63 abgelöst): strukturelle Medienauflösung, Identität, Audio, keine leeren Dateien.**
   - `reactTweetInfo` (Relay-Permalink/`__id`) für eindeutige Tweet-ID/Handle; `resolvePosterVideoUrls` wiederholbar (15 s Deadline, 3 Klicks, aktueller Artikel je Runde, kein stilles catch); Audio-Playlist `/pl/mp4a/` + Kombination Variante+Audio ohne Master; `mergeDomItems.unresolved` wird in `onDownloadClick` als sichtbarer Fehler gezählt; kein früher Speichern-Dialog mehr (Picker erst nach Auflösung); `hlsFetch` mit 2 begrenzten Netzwerk-Retries.
   - **Tests:** 207/207 in 12 Dateien (fixes 39: +F20a–c, F21, F23; hls-fallback 13, hls-sources 6, progressive-media 19; download-flow 49 an Picker-nach-Auflösung angepasst).
   - **Praxis:** Playwright-Profil mit v1.0.62; alle fünf gemeldeten Beiträge (Stephen_1Q, lana231023, europa, M3G3MIKEQ__17, maikpi70) → `Gespeichert`. Native Dialoge mit v1.0.60/61 in Chrome/Yandex-Kopie belegt; vollständige native Matrix mit v1.0.62 (30 neue Beiträge, 10 Wiederholungen, Chrome+Yandex) offen [S].
