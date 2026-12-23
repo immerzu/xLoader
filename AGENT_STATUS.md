@@ -15,7 +15,12 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-001 — M1 Baseline und Abhängigkeitsmatrix (abgeschlossen; M2–M6 offen):**
+**XL-ROBUST-001 — Fortschritt: M1–M2 abgeschlossen; M3–M6 offen.** M2-Testkorpus
+`tests/robustness.test.cjs` (15 Fälle) gegen Baseline v1.0.67: 9 rot (R01–R07, R10, R11)
+als TDD-Gates, 6 grün; Dokumentation `docs/ROBUSTNESS_M2_CORPUS.md`, Handoff Sitzung 003.
+M1-Befund und Plan wie folgt:
+
+**M1 Baseline und Abhängigkeitsmatrix (abgeschlossen):**
 Branch `review/robustness-v1.0.68` auf `2178b0e840ae7413e4ab2850842216b662823e7b`.
 Baseline unverändert v1.0.67: Build 16 Module/200.582 B/3.964 Zeilen, Syntax OK,
 **225/225 Tests**, SHA-256 `6CAF5E2AA6B9D4DD60DD3C8AE166A5B7895A59105D1B9F07EE3573E2B6DDAAA2`;

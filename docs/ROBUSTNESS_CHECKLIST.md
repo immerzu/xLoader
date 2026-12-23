@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1 abgeschlossen, M2–M6 offen; Planung M0 abgeschlossen.
+Status: 23.12.2026 – M1–M2 abgeschlossen (M2-Korpus erwartungsgemäß 9 rot), M3–M6 offen; Planung M0 abgeschlossen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -19,11 +19,11 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C01.5 Ergebnis/Belege/Checkliste/Handoff sichern und pushen; Agent A reviewt. Beleg: M1-Commit/Push auf `review/robustness-v1.0.68`; Remote-Prüfung im Journal/Handoff.
 
 ## M2 – Testkorpus
-- [ ] C02.1 Positive/negative DOM-/Identitäts-/Aktionsleisten-/Re-Render-Fixtures festlegen.
-- [ ] C02.2 Metadaten-/Netz-/HLS-/Audio-/Cache- und Download-Varianten definieren.
-- [ ] C02.3 Relevante Einzel- und kombinierte Änderungen am Altstand testen; konkrete rote Fälle belegen.
-- [ ] C02.4 Aktuelle Baseline-Messungen und reproduzierbare Testdaten gesichert; keine privaten oder großen Inhalte.
-- [ ] C02.5 Testkorpus/Ergebnis/Checkliste/Handoff committen und pushen; Agent A reviewt.
+- [x] C02.1 Positive/negative DOM-/Identitäts-/Aktionsleisten-/Re-Render-Fixtures festlegen. Beleg: R01–R05 in `tests/robustness.test.cjs` (fremde/ausgeblendete/verschachtelte Gruppen, Relay-/Status-Signal, Buttonloses Recheck-Verhalten).
+- [x] C02.2 Metadaten-/Netz-/HLS-/Audio-/Cache- und Download-Varianten definieren. Beleg: R06–R15 plus bestehende Pflichtmatrix (`hls-sources` 15, `hls-fallback` 13, `fixes` F24–F26, `download-flow` 49, `watchdog` 19, `hardening` 23).
+- [x] C02.3 Relevante Einzel- und kombinierte Änderungen am Altstand testen; konkrete rote Fälle belegen. Beleg: identische Baseline `6CAF5E2A…AAA2` aus Commit `2178b0e`: **9 rot** (R01–R07, R10, R11), **6 grün** (R08, R09, R12–R15); bestehende 225/225 grün.
+- [x] C02.4 Aktuelle Baseline-Messungen und reproduzierbare Testdaten gesichert; keine privaten oder großen Inhalte. Beleg: `docs/ROBUSTNESS_M2_CORPUS.md`; kleine synthetische Fixtures, Logs außerhalb des Repos.
+- [x] C02.5 Testkorpus/Ergebnis/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: M2-Commit/Push `review/robustness-v1.0.68`; rote Tests sind beabsichtigte TDD-Gates für M3/M4.
 
 ## M3 – Identität und DOM
 - [ ] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität.

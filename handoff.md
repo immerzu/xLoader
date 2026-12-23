@@ -80,6 +80,38 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ---
 
+## Sitzung 003 – 23.12.2026 – Agent B – M2
+
+### Was wurde gelernt?
+- Neuer Korpus `tests/robustness.test.cjs`: 15 kleine Fixtures (positive/negative Kontrollen, Einzel- und Kombinationsänderungen). Gegen Baseline v1.0.67 (`6CAF5E2A…AAA2`, aus Commit `2178b0e`): **9 rot, 6 grün**; bisherige Suite unverändert 225/225 grün.
+- Rot: R01 fremde Engagement-Gruppe im eingebetteten Artikel, R02 `aria-hidden`-Gruppe, R03 Marker unter Zusatz-Wrapper, R04 `getTweetId` liefert `Date.now()`-Pseudoid, R05 `processTweet` injiziert trotzdem, R06 `video[poster]` ohne Bild, R07 GIF-Poster, R10 leere `extended_entities` verdeckt volle `mediaDetails`, R11 `media_details` snake_case.
+- Grün als Gegenkontrollen: R08 Poster-Dedup, R09 unzulässige Poster, R12 unbekanntes Schema/fremde Variante, R13 Master-Vorrang, R14 Audio-Kombination/missingAudio, R15 Sicherheits-Allowlist.
+
+### Entscheidungen
+- Rot-Tests werden als beabsichtigte TDD-Gates auf Review-Branch gepusht; keine Abschwächung bestehender Tests. M3 schließt R01–R05, M4 schließt R06/R07/R10/R11 (plus ggf. Rücksicherung).
+- Kein Verhaltensumbau über belegte Lücken hinaus; HLS-/Audio-/Transfer-Sicherungen bleiben unverändert Pflicht.
+
+### Annahmen/Risiken
+- Kleine Schema-Aliase sind tolerierbare, konservative Erweiterungen; unbekannte/fremde Quellen bleiben abgelehnt. Rote Tests verhindern versehentliches Grün-Halten des Altstands.
+
+### Aktueller Stand
+- M2 abgeschlossen (C02.1–C02.5), M3–M6 offen. Produktversion/Build in diesem Paket unverändert v1.0.67; nur Test-/Doku-Änderungen.
+- Baseline/Auswertung: `docs/ROBUSTNESS_M2_CORPUS.md`; M2-Commit/Push auf `review/robustness-v1.0.68`.
+
+### Nächste konkrete Schritte
+1. M3: `findActionBar` auf eigenen Artikel/`aria-hidden`/Marker-Wrapper begrenzen; `getTweetId` ohne erfundene ID; `processTweet`/Klick ohne ID kontrolliert behandeln. R01–R05 rot→grün, Suite vollständig.
+2. M4: `video[poster]` in DOM-Quellen, API-Sources nicht durch leere Listen verdecken, `media_details` unterstützen. R06/R07/R10/R11 rot→grün.
+3. M5/M6: Diagnose, Lastmessungen, Matrix, Playwright-Praxis, Build 1.0.68.
+
+### Offene Fragen/Blocker
+- Keine. Native Dialoge/Stille-Gegencheck bleiben bekannte [S]-Lücken für M6/M7.
+
+### Nachweise
+- Kompaktes M2-Dokument, Testdatei, Baseline-Testlog extern `%TEMP%\opencode\xl-robust-001\m2-baseline-tests.txt`.
+- M2-Commit/Push `review/robustness-v1.0.68` (Hash im Journal).
+
+---
+
 ## Vorlage für jede folgende Sitzung
 ### Sitzung NNN – Datum – Agent – Meilenstein
 **Gelernt:** Befunde, Fundstellen, Tests, Quellen, Gegenbelege.
