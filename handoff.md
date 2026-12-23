@@ -355,3 +355,19 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 
 ### Nachweise
 - Externe Logs `%TEMP%\opencode\xl-robust-003\` (`ra6-baseline-final2.txt`, `ra6-kandidat-4.txt`, `ra6-suite-final.txt`); Build-Archiv `Ausgabe/xLoader-v1.0.70.user.js`; Commit/Push auf `review/robustness-v1.0.68`.
+
+## Sitzung 010 – 23.12.2026 – Agent A – M7-Wiederholung v1.0.70
+
+**Gelernt:** GitHub-Review-HEAD `1370be235e7ffc89b5f79ef2e6e025463407de17`, Main `96879f5740bc445f1c64f681018246270cb9be80` unabhängig bestätigt. R-A6-Diff und relevante Quellpfade geprüft. Zentraler kanonischer Tweet-Besitzer trennt in den belegten Fällen Struktur-Wrapper von eigenständigen alternativen Tweet-Containern; Scan, Aktionsleiste, Klick, Mutation, Medien-/Player- und Identitätszuordnung nutzen ihn. Neu-Korpus gegen 1.0.69 unabhängig 5 rot/3 grün, gegen 1.0.70 8/8 grün. Gesamtsuite unter Node v24.24.0: alle 17 Testdateien Exit 0, 268/268 anhand Test- und PASS-Zählung. Build --check und Syntax OK, 16 Module, 215.799 Bytes, 4.266 Zeilen, SHA-256 `8D2D26E4D99ECB25B163C5DA44ED133165F27853CDA5FA3CD05354D83E22A6B0`. Lokales Ausgabe-Archiv nicht im Git-Tree; dessen Bytegleichheit und der Live-Foto-Test sind Agent-B-Nachweise, nicht unabhängig wiederholt.
+
+**Entscheidung:** R-A6 technisch bestätigt; kein neuer konkreter Reparaturauftrag aus dieser Prüfung. Empfehlung: Abnahme des geprüften Kandidaten nach ausdrücklicher Nutzerentscheidung über verbleibende [S]-Prüflücken. Kein Main-Merge/Tag/Release/GF ohne separate Freigabe.
+
+**Annahmen/Risiken:** Synthetische Korpora belegen Robustheit gegenüber getesteten Varianten, keine Garantie gegen zukünftige X-Änderungen. Native Speicherdialogmatrix Chrome/Yandex 30/10 und nativer Dialog-Gegencheck, Browser-Stille-Gegencheck, tiefere Realbrowser-Reihe offen [S]. Live-Video/GIF/Abbruch und n=3 Performance stammen aus älteren Review-Builds; 1.0.70 live nur Start/Foto nach Agent B. Kein offener Punkt als bestanden gewertet.
+
+**Aktueller Stand:** Agent-A-Codeprüfung abgeschlossen, C06.5/C07.2/C07.4 und M8 offen. Checkliste/Handoff aktualisiert. Keine Änderung des Userscripts; Review-Branch ausschließlich Doku-Fortschreibung; keine .github-Workflows im Review-Tree und keine Push-Runs für geprüften Code-Commit gefunden.
+
+**Nächste Schritte:** Nutzerentscheidung zu verbleibenden Prüflücken und technischer Abnahme. Bei ausdrücklicher Veröffentlichungsfreigabe M8 separat. Keine weitere Reparaturserie ohne belegten Bedarf.
+
+**Offene Fragen:** Akzeptiert der Nutzer die dokumentierten Prüflücken oder sollen die fehlenden Prüfungen mit erforderlichem Zugriff nachgeholt werden?
+
+**Nachweise:** https://github.com/immerzu/xLoader/compare/7fedc392a934e7709c55ac2c5b681f9fe0f1ea71...1370be235e7ffc89b5f79ef2e6e025463407de17

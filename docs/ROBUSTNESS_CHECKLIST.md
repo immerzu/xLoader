@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – Review 1.0.70: R-A6 behoben (kanonischer Tweet-Besitzer), 268/268 Tests, Build/Praxis belegt; technische Abnahme M7 und M8 offen, C06.5 [S].
+Status: 23.12.2026 – Review 1.0.70: R-A6 unabhängig bestätigt; Agent-A-Codeprüfung und 268/268 Tests erfolgreich. M7-Nutzerentscheidung zu [S]-Prüflücken und M8 offen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -44,17 +44,17 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C05.4 Ergebnisse/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: `docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md`; Build `16 Module, 203676 Bytes, 4020 Zeilen`, SHA-256 `35E03E15…60082D`; M5-Commit/Push auf `review/robustness-v1.0.68`. Praktische Playwright-/Heap-Messung und native [S]-Lücken bleiben ausdrücklich für M6 offen.
 
 ## M6 – Gesamtprüfung
-- [x] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet. Beleg: **243/243** in 15 Dateien; Korpus 16/16 (Baseline 6/16), Diagnose 2/2 (D01 Baseline rot); Kategorienmatrix in `docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 2.
-- [x] C06.2 Build, Syntax, Version, Changelog, Init-Log, Artefakt/Hash geprüft. Beleg: `@version 1.0.68`, v1.0.68-Changelogkopf/`docs/CHANGELOG.md`, Init-Log `xLoader v1.0.68 aktiv` im Live-Log; Build `16 Module, 203888 Bytes, 4023 Zeilen`; `--check` OK, `node --check` Exit 0; SHA-256 `88AF9D1F…27335`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.68.user.js`.
+- [x] C06.1 Alle Pflichtfälle der Testmatrix und Baseline-Regressionen ausgewertet. Beleg: **243/243** in 15 Dateien; Korpus 16/16 (Baseline 6/16), Diagnose 2/2 (D01 Baseline rot); Kategorienmatrix in `docs/ROBUSTNESS_M6_ABSCHLUSS.md` Abschnitt 2. Wiederholung mit 1.0.70: 268/268 in 17 Dateien unabhängig grün.
+- [x] C06.2 Build, Syntax, Version, Changelog, Init-Log, Artefakt/Hash geprüft. Beleg: `@version 1.0.68`, v1.0.68-Changelogkopf/`docs/CHANGELOG.md`, Init-Log `xLoader v1.0.68 aktiv` im Live-Log; Build `16 Module, 203888 Bytes, 4023 Zeilen`; `--check` OK, `node --check` Exit 0; SHA-256 `88AF9D1F…27335`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.68.user.js`. Aktueller Kandidat 1.0.70 unabhängig bestätigt: 16 Module, 215.799 B, 4.266 Zeilen, SHA-256 `8D2D26E4D99ECB25B163C5DA44ED133165F27853CDA5FA3CD05354D83E22A6B0`; `--check`/Syntax erfolgreich. Lokales Ausgabe-Archiv nicht im Git-Tree, Übereinstimmung laut Agent B.
 - [x] C06.3 Praktische Tests im eigenen erlaubten Playwright-Profil: reale Timeline/Detailansicht, Medienarten/Mehrfachmedien, frühere Probleme; Nachweise je Fall. Beleg: 1.0.68: Startseite 12 Artikel/7 Buttons, Foto (176.242 B JPEG 1200×857, 3× identisch), Video (1.370.389 B H.264+AAC, ffmpeg Exit 0). 1.0.69: Startlog bestätigt neuen Selektor; GIF/Mehrfach live 2 Dateien (`@yeodangjeodang_…_1.mp4` 436.881 B, `_2.mp4` 318.742 B; H.264 800×744/800×800, 3,5/2,52 s, ohne Audio, ffmpeg Exit 0); Abbruch live (`sch79258/…` Popup/Ja → Titel frei, kein Toast/Datei/Download); Realbrowser 1.0.67 vs. 1.0.69 (3 Kaltläufe: Button-Median 862→654 ms, Heap 108,2→127,4 MB innerhalb M1-Grenze, Requests 112=112); 1.0.70: Startlog, Detail-Foto 176.242 B (SHA `4C50A845…4C32D`) gespeichert. Details `docs/ROBUSTNESS_002_A5_PRAXIS.md`, `docs/ROBUSTNESS_003_R-A6.md`, `docs/ROBUSTNESS_M6_ABSCHLUSS.md`. Stille/native Dialoge getrennt in C06.5 offen [S].
 - [x] C06.4 Vollständigkeit, Audio, Dateityp, richtige Zuordnung und Abbruch geprüft. Beleg: Live-Video H.264 576×1024 + AAC 12,31 s vollständig dekodiert, Chrome-Status `received=total=1370389`; Foto SOI/EOI 1200×857; Dateinamen `@maikpi70_…jpg`/`@Dittmar_S_…mp4`; Abbruch-/Transferfälle `download-flow` 49, `watchdog` 19, `hardening` 23 grün.
 - [ ] C06.5 Native Dialogmatrix und Stille-Gegencheck separat belegt oder dokumentiert offen und Nutzerentscheidung eingeholt, soweit nötig. Beleg: ausdrücklich offen [S] (`docs/ROBUSTNESS_002_A5_PRAXIS.md` Abschnitt 4): native Dialogmatrix (Chrome+Yandex, 30 Beiträge, 10 Wiederholungen) und nativer Dialog-Gegencheck nicht durchgeführt, da Playwright die Dateiauswahl abfängt und für native Dialoge/Yandex gesonderte Freigabe/Zugriff nötig wäre; Stille-Browser-Gegencheck nicht möglich, da kein verifiziertes stilles Live-X-Video vorlag (Synthetik F24–F26 grün). Auswirkung: native Dialoge und echte Stille-Erkennung bleiben [S]; Nutzerentscheidung/Freigabe für M7/M8 erforderlich, keine [S]-Lücke als bestanden gewertet.
 - [x] C06.6 Kompakte Befunde, keine großen Testartefakte oder fremden Dateien; Commit/Push und remote Nachweis. Beleg: `.playwright-mcp/` und Testdownloads (3 JPEG, 1 MP4, Kopien/History-Snapshots) gelöscht; Browser geschlossen (0 chrome.exe); `xcodex-costs.user.js` unangetastet untracked; kompakte Doku/Logs; M6-Commit/Push auf `review/robustness-v1.0.68`, `main` unverändert.
 
 ## M7 – Technische Abnahme
-- [x] C07.1 Agent A prüfte GitHub-Diff, Codepfade, Build, Hash und 15 Testdateien (243/243); Korpus Baseline 6/16, Kandidat 16/16. Drei zusätzliche synthetische Prüffälle rot (R-A1 bis R-A3). Erneuter Review nach Korrektur erforderlich.
+- [x] C07.1 Agent A: Review-HEAD `1370be235e7ffc89b5f79ef2e6e025463407de17`, Diff/Quellpfade R-A6, reproduzierbarer Build, Syntax, SHA-256 und 17 Testdateien (268/268) unabhängig geprüft. Neuer Korpus gegen 1.0.69: 5 rot/3 grün; gegen 1.0.70: 8/8 grün. Kein weiterer konkreter Codebefund im geprüften Umfang. Lokales Ausgabe-Archiv und Live-Praxis nur durch Agent B belegt.
 - [ ] C07.2 DoD vollständig belegt; kritische Befunde geschlossen, übrige Abweichungen ausdrücklich akzeptiert.
-- [ ] C07.3 Aktualisierte Checkliste, Handoff, Projekt-/Versionsdoku gepusht, Main unverändert.
+- [x] C07.3 Aktualisierte Checkliste, Handoff und Projekt-/Versionsdoku im Review-Branch; Main unverändert. Agent-A-Review in Handoff ergänzt; Remote-Nachweis im Git-Commit/Vergleich.
 - [ ] C07.4 Nutzerabnahme ausdrücklich erfolgt.
 
 ### M7 Review-Befunde (23.12.2026)
@@ -75,3 +75,5 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 
 ## Änderungsjournal der Checkliste
 - 23.12.2026: Initial erstellt. C00.5 nach unabhängiger GitHub-Prüfung geschlossen. Keine Codearbeit begonnen.
+
+- 23.12.2026: Agent A schließt gezielte M7-Codeprüfung für 1.0.70; R-A6 unabhängig rot/grün bestätigt. C06.5/C07.2/C07.4 und M8 offen, Nutzerentscheidung erforderlich.
