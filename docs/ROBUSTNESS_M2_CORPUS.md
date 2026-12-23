@@ -24,6 +24,7 @@ Alle Fixtures sind klein, synthetisch und ohne Nutzer-/Sessiondaten; sie laufen 
 | R13 | HLS-Master + Variante + Audio | Master bevorzugt | grün |
 | R14 | HLS-Variante+Audio / Variante allein | kombinieren bzw. `missingAudio=true` nur Notnagel | grün |
 | R15 | HTTP, Fremdhost, Profilbild, `card_img` | Allowlist: ablehnen außer zulässigem `card_img` | grün |
+| R16 | Klick auf Button, Artikel ohne Status-/Relay-Signal | sichtbarer Fehler, kein Download, kein Task-Leak | **ROT** (`Date.now()`-ID, Download gestartet) |
 
 ## 2. Vergleichsstände und quantitative Baseline
 

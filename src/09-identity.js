@@ -71,8 +71,9 @@
                 var perm = t.permalink || {};
                 var href = String(perm.href || perm.canonicalUrl || '');
                 var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
-                var id = perm.restId ? String(perm.restId) : (hm ? hm[2] : null);
-                if (!id && typeof t.__id === 'string' && t.__id) {
+                var id = perm.restId ? String(perm.restId) : null;
+                if (!id || !/^\d+$/.test(id)) id = hm ? hm[2] : null;
+                if ((!id || !/^\d+$/.test(String(id))) && typeof t.__id === 'string' && t.__id) {
                     try {
                         if (typeof atob === 'function') {
                             var dm = atob(t.__id).match(/^Tweet:(\d+)$/);
@@ -80,8 +81,8 @@
                         }
                     } catch (e) {}
                 }
-                if (!id) continue;
-                return { id: id, handle: (hm && hm[2] === id) ? hm[1] : null };
+                if (!id || !/^\d+$/.test(String(id))) continue;
+                return { id: String(id), handle: (hm && hm[2] === String(id)) ? hm[1] : null };
             }
         } catch (e) { /* X kann die internen Props aendern: regulaerer Fallback. */ }
         return null;
@@ -199,7 +200,9 @@
             var mm2 = (links[j].getAttribute('href') || '').match(/\/status\/(\d+)/);
             if (mm2) return mm2[1];
         }
-        return String(Date.now());
+        // Keine erfundene Ersatz-ID (frueher Date.now()): ohne belastbares
+        // Signal wird der Tweet kontrolliert abgelehnt.
+        return null;
     }
 
     /**

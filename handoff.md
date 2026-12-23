@@ -110,6 +110,38 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 - Kompaktes M2-Dokument, Testdatei, Baseline-Testlog extern `%TEMP%\opencode\xl-robust-001\m2-baseline-tests.txt`.
 - M2-Commit/Push `review/robustness-v1.0.68` (Hash im Journal).
 
+## Sitzung 004 – 23.12.2026 – Agent B – M3
+
+### Was wurde gelernt?
+- R16 nachgemessen: Baseline v1.0.67 **10/16 rot** (R01–R07, R10, R11, R16), 6 grün.
+- Kernlücken bestätigt: `findActionBar` wählte Gruppen aus eingebetteten Artikeln/`aria-hidden` und fand Marker nur direkt am Elternknoten; `getTweetId` erfand `Date.now()`-ID; `processTweet`/`onDownloadClick` liefen ohne belastbare ID weiter.
+- Nach Fix: Robustheitskorpus **12/16 grün**; rot nur noch R06/R07 (DOM-`video[poster]`) und R10/R11 (API-Schema `mediaDetails`/`media_details`). Alle **225/225 Bestandstests** grün.
+
+### Entscheidungen
+- Keine neue UI/Interaktion: Klick ohne ID nutzt vorhandenes `flashError` und bricht vor jeder Task-/Button-Bindung ab; `log.warn` ohne Secrets.
+- Identität: Relay-Fragment bleibt führend, aber nur numerisch gültige IDs; sonst Statuslink-/Medien-/Zeit-/Mehrheitspfade, endgültig `null` statt Ersatz-ID. Recheck bleibt bei max. 3.
+- Aktionsleiste: Besitzprüfung über `closest(CONFIG.tweetSelector)`, `aria-hidden`-Ausschluss, Marker-Aufstieg max. 4 Ebenen mit Stopp am Tweet; Video-/Press-/bereits-eigene-Button-Prüfungen unverändert.
+
+### Annahmen/Risiken
+- Artikel dauerhaft ohne ID erhalten bewusst keinen Button (max. 3 Rechecks + Warnung).
+- Gruppen ohne `closest`-Ergebnis (Portal/äußerstes Element) bleiben zulässig; im echten DOM haben Gruppen einen `article`-Besitzer.
+
+### Aktueller Stand
+- M3 abgeschlossen (C03.1–C03.4); M4–M6 offen. Version unverändert 1.0.67; Build lokal `202311 B / 3994 Zeilen` noch nicht versioniert.
+- Doku: `docs/ROBUSTNESS_M3_IDENTITAET.md`; M2-Doku um R16 ergänzt. Commit/Push `review/robustness-v1.0.68`.
+
+### Nächste konkrete Schritte
+1. M4: `video[poster]` in DOM-Medien sammeln/normalisieren; API-Medienquellen unabhängig auswerten (leere Listen nicht als Treffer), `mediaDetails`/`media_details`/`video_info` tolerieren.
+2. R06/R07/R10/R11 rot→grün, alle 16 Korpusfälle + 225 Bestandstests; HLS-/Audio-/Cache-/Transferpfade unverändert gegenprüfen.
+3. Danach M5-Diagnose/Last und M6-Gesamtprüfung mit Build 1.0.68.
+
+### Offene Fragen/Blocker
+- Keine. Native Dialoge/Stille-Gegencheck bleiben offene [S]-Punkte für M6/M7.
+
+### Nachweise
+- Änderungen `src/09-identity.js`, `src/14-download-control.js`, `src/15-ui-init.js`, Build `xLoader.user.js`, `tests/robustness.test.cjs` (R16).
+- Logs extern `%TEMP%\opencode\xl-robust-001\m2-r16-baseline.txt`, `m3-kandidat-1.txt`, `m3-suite.txt`.
+
 ---
 
 ## Vorlage für jede folgende Sitzung

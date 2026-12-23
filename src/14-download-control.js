@@ -119,6 +119,12 @@
      */
     async function onDownloadClick(tweet, btn) {
         var tweetId = getTweetId(tweet);
+        if (!tweetId) {
+            var idError = 'Beitrags-ID nicht erkennbar – Download nicht möglich.';
+            log.warn(idError);
+            if (btn) flashError(btn, idError);
+            return;
+        }
         var active = runningDownloads.get(btn) || runningDownloadsByTweet.get(tweetId);
         if (active) {
             bindRunningDownloadButton(active, btn);

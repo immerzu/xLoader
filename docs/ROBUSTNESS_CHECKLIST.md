@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1–M2 abgeschlossen (M2-Korpus erwartungsgemäß 9 rot), M3–M6 offen; Planung M0 abgeschlossen.
+Status: 23.12.2026 – M1–M3 abgeschlossen, M4–M6 offen; Planung M0 abgeschlossen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -26,10 +26,10 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C02.5 Testkorpus/Ergebnis/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: M2-Commit/Push `review/robustness-v1.0.68`; rote Tests sind beabsichtigte TDD-Gates für M3/M4.
 
 ## M3 – Identität und DOM
-- [ ] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität.
-- [ ] C03.2 Robustere Aktionsleisten-/Button-Integration; unveränderte Bedienung, keine Duplikate/Fremdklicks.
-- [ ] C03.3 Navigation, Re-Rendering, virtualisierte und verschachtelte Beiträge geprüft.
-- [ ] C03.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt.
+- [x] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität. Beleg: `getTweetId` liefert ohne Signal `null` (kein `Date.now()`); `reactTweetInfo` akzeptiert nur numerische IDs; R04, R05, R16 rot→grün (`docs/ROBUSTNESS_M3_IDENTITAET.md`, Logs extern).
+- [x] C03.2 Robustere Aktionsleisten-/Button-Integration; unveränderte Bedienung, keine Duplikate/Fremdklicks. Beleg: `findActionBar` prüft Artikelbesitz (`closest`), `aria-hidden`, Marker-Aufstieg max. 4 Ebenen; R01–R03 rot→grün; Button-Klon/Capture unverändert; R08/R09/R12–R15 grün.
+- [x] C03.3 Navigation, Re-Rendering, virtualisierte und verschachtelte Beiträge geprüft. Beleg: bestehende Tests F18/F21/F23/F2 in `fixes.test.cjs` sowie `action-bar`/`button-click`/`progress-badge` alle grün; `processTweet`-ID-Guards für bestehende/neue Buttons.
+- [x] C03.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Kandidat 12/16 Korpus grün (rot nur M4-Gates R06/R07/R10/R11), **225/225 Bestandstests**, Build `16 Module, 202311 Bytes, 3994 Zeilen`, `node --check` Exit 0; M3-Commit/Push auf `review/robustness-v1.0.68`.
 
 ## M4 – Medienquellen
 - [ ] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt.

@@ -1838,8 +1838,9 @@
                 var perm = t.permalink || {};
                 var href = String(perm.href || perm.canonicalUrl || '');
                 var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
-                var id = perm.restId ? String(perm.restId) : (hm ? hm[2] : null);
-                if (!id && typeof t.__id === 'string' && t.__id) {
+                var id = perm.restId ? String(perm.restId) : null;
+                if (!id || !/^\d+$/.test(id)) id = hm ? hm[2] : null;
+                if ((!id || !/^\d+$/.test(String(id))) && typeof t.__id === 'string' && t.__id) {
                     try {
                         if (typeof atob === 'function') {
                             var dm = atob(t.__id).match(/^Tweet:(\d+)$/);
@@ -1847,8 +1848,8 @@
                         }
                     } catch (e) {}
                 }
-                if (!id) continue;
-                return { id: id, handle: (hm && hm[2] === id) ? hm[1] : null };
+                if (!id || !/^\d+$/.test(String(id))) continue;
+                return { id: String(id), handle: (hm && hm[2] === String(id)) ? hm[1] : null };
             }
         } catch (e) { /* X kann die internen Props aendern: regulaerer Fallback. */ }
         return null;
@@ -1966,7 +1967,9 @@
             var mm2 = (links[j].getAttribute('href') || '').match(/\/status\/(\d+)/);
             if (mm2) return mm2[1];
         }
-        return String(Date.now());
+        // Keine erfundene Ersatz-ID (frueher Date.now()): ohne belastbares
+        // Signal wird der Tweet kontrolliert abgelehnt.
+        return null;
     }
 
     /**
@@ -3379,6 +3382,12 @@
      */
     async function onDownloadClick(tweet, btn) {
         var tweetId = getTweetId(tweet);
+        if (!tweetId) {
+            var idError = 'Beitrags-ID nicht erkennbar – Download nicht möglich.';
+            log.warn(idError);
+            if (btn) flashError(btn, idError);
+            return;
+        }
         var active = runningDownloads.get(btn) || runningDownloadsByTweet.get(tweetId);
         if (active) {
             bindRunningDownloadButton(active, btn);
@@ -3650,6 +3659,13 @@
         var fallback = null;
         function usableBar(bar) {
             if (!bar) return false;
+            // Gruppen eines eingebetteten Artikels (z. B. Zitat) gehoeren zum
+            // inneren Tweet, nicht zur Aktionsleiste des aeusseren Artikels.
+            if (typeof bar.closest === 'function') {
+                var owner = bar.closest(CONFIG.tweetSelector);
+                if (owner && owner !== tweet) return false;
+            }
+            if (bar.getAttribute && bar.getAttribute('aria-hidden') === 'true') return false;
             if (bar.querySelector('button[' + CONFIG.btnAttribute + ']')) return false;
             // Video-Overlay-Gruppen NIE als Aktionsleiste verwenden: Fehlt im
             // ersten Render kurz das aria-label der Antwortleiste, wuerde der
@@ -3676,8 +3692,12 @@
         var markers = tweet.querySelectorAll(
             '[data-engagement-action="reply"], [data-engagement-action="retweet"], [data-engagement-action="like"]');
         for (var m = 0; m < markers.length; m++) {
+            // Marker koennen unter einem zusaetzlichen Wrapper liegen; hoechstens
+            // vier Ebenen bis zur Leiste aufsteigen, nie in den Tweet selbst.
             var container = markers[m].parentElement;
-            if (usableBar(container)) return container;
+            for (var up = 0; container && container !== tweet && up < 4; up++, container = container.parentElement) {
+                if (usableBar(container)) return container;
+            }
         }
         return null;
     }
@@ -3761,7 +3781,8 @@
         // Klicks behandelt handleXLoaderClickCapture (Capture-Listener auf
         // document) — ueberlebt X-Re-Render und geklonte Buttons.
         actionBar.appendChild(clone);
-        var activeTask = runningDownloadsByTweet.get(getTweetId(tweet));
+        var createdId = getTweetId(tweet);
+        var activeTask = createdId ? runningDownloadsByTweet.get(createdId) : null;
         if (activeTask) bindRunningDownloadButton(activeTask, btn);
         return btn;
     }
@@ -3850,6 +3871,7 @@
             // werden. Den laufenden Zustand deshalb auch in diesem Pfad erneut
             // anwenden statt die Verarbeitung sofort zu beenden.
             var currentTweetId = getTweetId(tweet);
+            if (!currentTweetId) return;
             var mappedTask = runningDownloads.get(existingButton);
             if (mappedTask && mappedTask.tweetId !== currentTweetId) {
                 // X kann denselben Artikel/Knopf für einen anderen Timeline-
@@ -3863,6 +3885,14 @@
         }
 
         if (hasMediaIndicator(tweet)) {
+            // Ohne eindeutig validierte Beitrags-ID keinen Button und keinen
+            // Prefetch anlegen: sonst wuerde eine erfundene ID Downloads von
+            // fremden/inexistenten Beitraegen ausloesen.
+            if (!getTweetId(tweet)) {
+                log.warn('Beitrags-ID nicht erkennbar – Download-Button uebersprungen.');
+                scheduleTweetRecheck(tweet);
+                return;
+            }
             var btn = createButton(tweet);
             if (btn) {
                 log.info('Download-Button eingefügt für Tweet ' + getTweetId(tweet));

@@ -22,6 +22,7 @@ const B_API = slice('// ============================ X-API', '// ===============
 const B_NAMES = slice('function getHandle(tweet)', 'function sanitizeFilenamePart');
 const B_ACTION = slice('function findActionBar(', 'function createButton(');
 const B_PROCESS = slice('function processTweet(', 'function scanInitial(');
+const B_CLICK = slice('async function onDownloadClick(', '// ============================ Button-Injektion');
 const B_HLS = slice('function hlsMasterPlaylistUrl(', 'async function resolvePosterVideoUrls');
 
 const CONFIG_BASE = {
@@ -248,6 +249,47 @@ test('R05 UI: processTweet injiziert ohne belastbare Beitrags-ID keinen Button u
   assert.strictEqual(created, 0);
   assert.strictEqual(prefetched, 0);
   assert.strictEqual(rechecks, 1);
+});
+
+test('R16 UI/Diagnose: Klick ohne belastbare Beitrags-ID endet sichtbar ohne Download', async () => {
+  const warnings = [], errors = [], downloads = [];
+  const ctx = context({
+    getTweetId() { return null; },
+    log: { info() {}, warn(m) { warnings.push(m); }, error(m) { errors.push(m); } },
+    flashError(btn, msg) { btn._flashed = msg; },
+    runningDownloads: new WeakMap(),
+    runningDownloadsByTweet: new Map(),
+    bindRunningDownloadButton(task, btn) { runningDownloadsSet(ctx, task, btn); },
+    getHandle() { return 'u'; },
+    renderedTweetMedia() { return []; },
+    getCachedItems() { return null; },
+    broadcastFromDom() { return null; },
+    loadItemsLive() { return Promise.resolve({ items: [{ url: 'https://pbs.twimg.com/media/ID.jpg', ext: 'jpg' }], apiStatus: null }); },
+    ensureNotCancelled() {},
+    setTaskProgress() {},
+    findMediaElement() { return null; },
+    findConnectedTweetById() { return null; },
+    firstDomMediaExtension() { return null; },
+    mergeDomItems(t, items) { return Promise.resolve(items); },
+    selectDownloadFile() { return Promise.resolve(null); },
+    formatFilename(t, d) { return '@' + d.handle + '_' + d.id + '.' + d.ext; },
+    getFilenameTemplate() { return ''; },
+    sanitizeFilenamePart(v) { return v; },
+    saveAsMode: 'first',
+    downloadUrl(url, name) { downloads.push(name); return Promise.resolve(); },
+    hideProgress() {},
+    setBusy() {},
+    closeCancelPopup() {},
+    isCancellation() { return false; }
+  }, [B_CLICK]);
+  function runningDownloadsSet(c, task, btn) { c.runningDownloads.set(btn, task); }
+  const btn = { disabled: false, title: '', classList: { add() {}, remove() {} } };
+  let thrown = null;
+  try { await ctx.onDownloadClick({}, btn); } catch (e) { thrown = e; }
+  assert.ifError(thrown);
+  assert.strictEqual(downloads.length, 0);
+  assert.match(String(btn._flashed || ''), /Beitrags-ID nicht erkennbar/);
+  assert.ok(warnings.some(w => /Beitrags-ID nicht erkennbar/.test(w)));
 });
 
 // ===================== M2-B: DOM-Medien / Poster =====================
