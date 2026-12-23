@@ -1,5 +1,12 @@
 # xLoader — Changelog
 
+## v1.0.65 — HLS-Quellen bei Performance-Puffer-Verlust erhalten
+
+- `src/13-media-resolver.js`: Ein `PerformanceObserver` beobachtet ab Skriptstart Ressourcen-Einträge (`type: 'resource'`, `buffered: true`) und merkt sich progressive MP4-/HLS-Master-, Video- und Audio-Playlists je Media-ID (maximal 240 IDs; zuletzt beobachteter Master wird bevorzugt). `collectVideoSourcesMap` führt aktuelle Performance-Einträge mit den beobachteten Quellen zusammen.
+- Hintergrund: Der Resource-Timing-Puffer ist auf wenige hundert Einträge begrenzt. Bei bereits laufendem Video und fehlenden HLS-Einträgen fand v1.0.64 keine Quelle mehr (`Keine Medien ... ungefunden`), obwohl der Player weiterlief. Mit den persistierten Beobachtungen wird die vollständige Quelle weiter aufgelöst.
+- Tests: `tests/hls-sources.test.cjs` erweitert um zwei Regressionen für Puffer-Verlust und Master-Aktualisierung (hls-sources 6→8, gesamt **218/218** in 13 Dateien).
+- Build: 196.634 Bytes, 3.890 Zeilen, SHA-256 `AAFCD1D19DCD30AAF9C28A291FC9CA8F67535CB89C4A9D31EADC895C2A03101D`; `xLoader.user.js` = `Ausgabe/xLoader-v1.0.65.user.js`. Nachweise: `memory/HANDOVER_v1.0.65.md`.
+
 ## v1.0.64 — missingAudio ausgewertet
 
 - `originalVideoConfirmedSilent` in `src/13-media-resolver.js`: Eine Video-Variante ohne Master/Audio-Playlist gilt nur dann als vollständig, wenn das Original nachweislich stumm ist (Video dekodiert, keine Audiodaten, keine AudioTracks/mozHasAudio). Fehlen die Zähler, bleibt `missingAudio=true`.

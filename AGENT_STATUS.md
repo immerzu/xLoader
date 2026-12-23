@@ -16,21 +16,31 @@ Auftrag/Freigabe.
 
 ## Aktueller Auftrag
 
-**XL-FIX-064-R1 — v1.0.64 nachvollziehbar sichern (abgeschlossen):** Vorhandene
-uncommittete Änderungen geprüft und auf `review/v1.0.59` gesichert. **v1.0.64**
-wertet `missingAudio` aus: reine Video-Varianten werden nur bei nachweislich
-stillem Original gespeichert; sonst kein Picker, keine Datei, kein falscher
-Erfolg, sondern sichtbarer Fehler `Audiospur nicht aufgelöst (nur Videovariante)`.
-**192.984 B, 3.824 Zeilen, SHA-256
-`77B1EE77A750F3CF23B22C70C59AAEB419364EE99C15C2A2847E5141C3B2E2AF`,
-216/216 Tests** in 13 Dateien; Build und Syntax OK; `xLoader.user.js` und
-`Ausgabe/xLoader-v1.0.64.user.js` identisch. Details:
-`memory/HANDOVER_v1.0.64.md`. **Offen [S]:** vollständige native Dialogmatrix
-(Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen); die Stille-Erkennung ist
-nur per Regressionstest abgesichert, kein neuer Browser-Gegencheck in dieser
-Sitzung. `xcodex-costs.user.js` bleibt projektfremd/unversioniert.
+**XL-FIX-065 — Medien-Downloads bei fehlendem Performance-Puffer nachhaltig sichern (abgeschlossen):**
+Im Playwright-Browser war **v1.0.64** aktiv (Startlog). Die beiden gemeldeten Beiträge
+`DrLuetke/2135619419560693859` und `sch79258/2135442852725375055` luden im frischen
+Playwright-Downloadpfad bereits mit v1.0.64 vollständig und valide (H.264+AAC, Decode 0).
+Reproduzierbar war die Störung bei bereits laufendem Video und fehlenden HLS-Einträgen im
+flüchtigen Resource-Timing-Puffer (natürliche Grenze 250 Einträge; im Test per
+`performance.clearResourceTimings()` nachgestellt): v1.0.64 meldete `Keine Medien ...` und
+erzeugte keine Datei. **Fix v1.0.65:** persistenter `PerformanceObserver` ab Skriptstart
+merkt sich Master-/Video-/Audio-Playlists je Media-ID (max. 240 IDs, zuletzt beobachteter
+Master bevorzugt); `collectVideoSourcesMap` führt Live-Puffer und Beobachtungen zusammen.
+**196.634 B, 3.890 Zeilen, SHA-256
+`AAFCD1D19DCD30AAF9C28A291FC9CA8F67535CB89C4A9D31EADC895C2A03101D`, 218/218 Tests**
+in 13 Dateien; im Playwright-Profil/Tampermonkey ist v1.0.65 aktiv (Startlog + Dashboard).
+Beide Beiträge nach Puffer-Verlust erneut geladen: 2.127.397 B bzw. 105.675.012 B,
+H.264+AAC, vollständige Dauer, Decode 0, Hashes identisch mit den Referenzdateien aus
+v1.0.64. Details: `memory/HANDOVER_v1.0.65.md`. **Offen [S]:** nativer Speicherdialog
+(Playwright fängt den Picker ab; Validierung gilt für den Playwright-Fallbackpfad),
+vollständige native Dialogmatrix und Browser-Gegencheck der Stille-Erkennung.
+`xcodex-costs.user.js` bleibt projektfremd/unversioniert.
 
 ## Frühere Aufträge
+
+**XL-FIX-064-R1 (v1.0.64):** `missingAudio` ausgewertet; 192.984 B, SHA-256
+`77B1EE77…E2AF`, 216/216 Tests, auf `review/v1.0.59` gesichert. Details
+`memory/HANDOVER_v1.0.64.md`.
 
 **XL-FIX-062 (v1.0.62) und XL-FIX-063 (v1.0.63):** v1.0.62 (Commit `d09f69a`, gepusht)
 strukturelle Medienauflösung, Relay-Identität, Audio-Kombination, sichtbare unaufgelöste
@@ -85,6 +95,35 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 `memory/HANDOVER_v1.0.59.md`. Veröffentlicht bleibt v1.0.58 (`main` `85c3ac8`).
 
 ## Erledigt
+
+- 2026-12-23: **XL-FIX-065 – v1.0.65: HLS-Quellen überleben Performance-Puffer-Verlust.**
+  - **Aktiv geprüft:** Playwright-Profil, Tampermonkey 5.5.1, Startlog `xLoader v1.0.64 aktiv`.
+  - **Gemeldete Fälle:** Beide Beiträge im frischen Playwright-Pfad mit v1.0.64 vollständig
+    geladen (2.127.397 B / 105.675.012 B; H.264+AAC, 30,93 s / 479,42 s, Decode 0). Die
+    gemeldete Störung im frischen Zustand nicht reproduziert; keinen falschen Fehler behauptet.
+  - **Reproduzierte Ursache:** Bei bereits laufendem Video und fehlenden HLS-Einträgen im
+    Resource-Timing-Puffer (250er-Grenze; per `clearResourceTimings()` nachgestellt) fand
+    v1.0.64 keine Quelle: `Keine Medien für Tweet ... gefunden`, keine Datei. Der Player war
+    `paused:false`, der Puffer hatte 0 Video-Einträge.
+  - **Fix:** `PerformanceObserver` ab Skriptstart (resource, buffered) mit begrenztem Cache
+    (240 IDs) in `src/13-media-resolver.js`; neueste Master-URL bevorzugt;
+    `collectVideoSourcesMap` mischt Live-Puffer und persistierte Beobachtungen.
+  - **Build/Tests:** `node build.mjs --check` OK (16 Module, 196.634 B, 3.890 Zeilen),
+    `node --check` OK, 13 Testdateien **218/218** bestanden, 0 Fehler; hls-sources 8
+    (+2 Regressionen). SHA-256 `AAFCD1D19DCD30AAF9C28A291FC9CA8F67535CB89C4A9D31EADC895C2A03101D`;
+    `Ausgabe/xLoader-v1.0.65.user.js` byteidentisch.
+  - **Playwright-Praxis v1.0.65:** Tampermonkey-Dashboard 1.0.65, Startlog v1.0.65. Beide
+    Beiträge nach laufendem Video + geleertem Performance-Puffer per Playwright-Klick geladen:
+    `DrLuetke` 2.127.397 B (SHA-256 `EB39E848…8787E`, H.264 576×1024 + AAC, 30,933 s),
+    `sch79258` 105.675.012 B (SHA-256 `18C38510…647C`, H.264 1920×1080 + AAC, 479,419 s);
+    beide ffmpeg-Dekodierung Exit 0, keine Nullbytes, Hashes identisch mit v1.0.64-Referenzen.
+    **Pfad:** Playwright-Downloadfallback (File-Chooser abgefangen, OPFS/GM_download →
+    Playwright-Artefakt, danach zur Prüfung nach `%TEMP%\opencode\xloader-fix-test` kopiert);
+    **kein nativer Speicherdialog** [S].
+  - **Git/Doku:** `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`, `README.md`,
+    `memory/HANDOVER_v1.0.65.md`, `memory/FACT.md`, `memory/MEMORY.md`, `memory/JOURNAL.jsonl`;
+    Commit/Push auf `review/v1.0.59` (kein main/Tag/Release/GF). Browser bleibt mit einem Tab
+    auf `DrLuetke` offen; Yandex und `E:\Downloads\!rar` unangetastet.
 
 - 2026-12-23: **XL-FIX-064-R1 – v1.0.64 geprüft, dokumentiert und auf `review/v1.0.59` gesichert.**
   - **Korrekturen:** `originalVideoConfirmedSilent` in `src/13-media-resolver.js` erkennt
@@ -483,8 +522,8 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Offene Aufgaben
 
-- **v1.0.64 (Review-Branch `review/v1.0.59`, nicht veröffentlicht):** Auf GitHub gesichert; weitere Veröffentlichung/Tag/Release/GF nur auf ausdrücklichen Auftrag. Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen) sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.64.md`.
-- **v1.0.63 und ältere Zwischenstände (durch v1.0.64 abgelöst):** auf `review/v1.0.59` versioniert; Details in den jeweiligen Handover-Dateien.
+- **v1.0.65 (Review-Branch `review/v1.0.59`, nicht veröffentlicht):** Auf GitHub gesichert; weitere Veröffentlichung/Tag/Release/GF nur auf ausdrücklichen Auftrag. Offen bleibt die vollständige native Dialogmatrix (Chrome + Yandex, 30 neue Beiträge, 10 Wiederholungen), der native Speicherdialog-Gegencheck für die beiden gemeldeten Beiträge sowie ein Browser-Gegencheck der Stille-Erkennung an echten stummen und tonspurigen Video-Varianten [S]. Details `memory/HANDOVER_v1.0.65.md`.
+- **v1.0.64 und ältere Zwischenstände (durch v1.0.65 abgelöst):** auf `review/v1.0.59` versioniert; Details in den jeweiligen Handover-Dateien.
 - **v1.0.58 ist veröffentlicht** (GitHub-Commit `23a31fd`, Tag/Release `v1.0.58`, Greasy Fork 1.0.58); offen aus dieser Veröffentlichung nur der nicht abgeschlossene vollständige byteweise GF-Inhaltsvergleich (Automatik-Sync, Version 1.0.58 und Quelltextansicht sind bestätigt; auf „Stop!“ abgebrochen).
 - **Nur automatisiert belegt (nicht live provoziert):** Der eigene 60-s-Timeout von `hlsFetchBrowser` und fremde `AbortError`s sind durch VM-Regressionstests abgesichert; im Praxislauf wurde kein künstlicher Timeout erzeugt. Der echte Dialogabbruch (Escape) mit v1.0.58 ist praktisch bestätigt (`busy:null`, keine Datei, kein Fallback). Der DOM-`.m3u8`-Fix ist per Regressionstest belegt; ob X derzeit irgendwo `<video src="…m3u8">` rendert, wurde nicht live beobachtet. [S]
 - **Bekannte Grenzen (unverändert):** Picker-Platzhalter werden nicht nachträglich gelöscht (Schutz bestehender Dateien); unaufgelöste Video-Poster werden in `mergeDomItems` übersprungen (kein Fehler-Toast bei teilweise unaufgelösten Mehrfachmedien); komplett nicht auflösbare Videoquelle → `GM_download`-Fallback; `card_img`/`pscp`/Broadcast/TS bewusst ohne frühen DOM-Picker (TS meldet ggf. sichtbar `HLS_CONTAINER_MISMATCH` beim 1. Klick und lädt beim 2. als `.ts`). `downloadHlsFallback` nutzt OPFS-Temp und entfernt sie 60 s nach dem Download (bei Absturz evtl. `xl-tmp-*`); ohne OPFS greift der Blob-Puffer im RAM (v1.0.55; bis 6,1 GB WS bei 2,32 GB). Sehr lange Einzelvideos (445 MB, 108 MB, 1,25 GB, 2,32 GB) wurden in der v1.0.58-Sitzung nicht erneut geladen; die vollständigen Nachweise aus v1.0.54–v1.0.56 bleiben Referenz.
@@ -504,7 +543,33 @@ not_succeeded` bei Beitrag 10 (nicht reproduzierbar). Details:
 
 ## Nächster konkreter Schritt
 
-v1.0.64 ist auf `review/v1.0.59` gesichert; veröffentlicht bleibt v1.0.58. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+v1.0.65 ist auf `review/v1.0.59` gesichert; veröffentlicht bleibt v1.0.58. Keine weitere Pflichtarbeit ohne neuen Auftrag. Bei künftigen X-Änderungen zuerst Startprotokoll/Button und echte Medien-Downloads mit der aktuellen veröffentlichten Fassung prüfen; die offene native Dialogmatrix nicht als erledigt werten.
+
+## Belege — v1.0.65 (2026-12-23)
+
+- **Build:** `node build.mjs --check` OK (16 Module, 196.634 B, 3.890 Zeilen);
+  `node --check xLoader.user.js` OK; SHA-256
+  `AAFCD1D19DCD30AAF9C28A291FC9CA8F67535CB89C4A9D31EADC895C2A03101D`;
+  `xLoader.user.js` = `Ausgabe/xLoader-v1.0.65.user.js`. [V]
+- **Tests:** 13 Testdateien einzeln, **218/218 bestanden, 0 Fehler** (Node.js v26.12.1,
+  2026-12-23): action-bar 11, build 2, button-click 7, dom-media 12, download-flow 49,
+  fixes 46, hardening 23, hls-fallback 13, hls-fragment 5, hls-sources 8, progress-badge 4,
+  progressive-media 19, watchdog 19. Neue Regressionen: Puffer-Verlust hält beobachtete
+  HLS-Quellen; zuletzt beobachteter Master bleibt erhalten (je `tests/hls-sources.test.cjs`). [V]
+- **Playwright-Profil:** Tampermonkey-Dashboard zeigt `xLoader 1.0.65`, 196 KB, zuletzt
+  aktualisiert; Startlog `xLoader v1.0.65 aktiv — überwache article …`. [V]
+- **Praxisfälle (Playwright-Downloadpfad, kein nativer Dialog):** Nach laufendem Video
+  (`paused:false`, ca. 2,9 s) und `performance.clearResourceTimings()` (0 Video-Einträge)
+  jeweils Download per Klick ausgelöst, Meldung `Gespeichert` und Datei im Playwright-
+  Artefaktordner validiert:
+  `@DrLuetke_2135619419560693859_1.mp4` 2.127.397 B, SHA-256
+  `EB39E848177502CD8DC8207738FD25EF4E946403C17842B1842DC670D8D8787E`, H.264 576×1024
+  + AAC, 30,933 s; `@sch79258_2135442852725375055_1.mp4` 105.675.012 B, SHA-256
+  `18C385108B8B4A4619DEF6A9157F94860EFD8A791E1C2B60FDE0E0AB3050647C`, H.264 1920×1080
+  + AAC, 479,419 s; beide ffmpeg-Dekodierung Exit 0; vorher/nachher byteidentisch. [V]
+- **Grenze:** Native Speicherdialoge werden von Playwright abgefangen; beide Downloads
+  liefen über den Browser-Download-Fallback (OPFS-Temp + GM_download/Playwright-Artefakt).
+  Native Dialogmatrix bleibt [S]. [V]
 
 ## Belege — v1.0.64 (2026-12-23)
 

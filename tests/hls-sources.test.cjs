@@ -19,12 +19,49 @@ function load(entries) {
     URL,
     performance: { getEntriesByType: () => entries.map(name => ({ name })) },
     hlsUrl(url) { try { var u = new URL(url); return u.protocol === 'https:' && /\.m3u8$/i.test(u.pathname); } catch (e) { return false; } },
-    isProgressiveVideoUrl(url) { try { var u = new URL(url); return u.protocol === 'https:' && /\.mp4$/i.test(u.pathname); } catch (e) { return false; } },
+    isProgressiveVideoUrl(url) { try { var u = new URL(url); return u.protocol === 'https:' && u.hostname === 'video.twimg.com' && (/\/vid\/(?:[a-z][a-z0-9_-]*\/)?\d+x\d+\/[^/]+\.mp4$/i.test(u.pathname) || /^\/tweet_video\/[^/]+\.mp4$/i.test(u.pathname)); } catch (e) { return false; } },
     mediaIdOf(url) { var m = String(url || '').match(/(?:amplify_video|ext_tw_video|tweet_video)[^/]*\/([A-Za-z0-9_-]+)/); return m ? m[1] : null; }
   };
   vm.createContext(ctx);
   vm.runInContext(source.slice(start, end), ctx);
   return ctx;
+}
+
+function loadWithObserver(initialEntries) {
+  const start = source.indexOf('function hlsMasterPlaylistUrl(');
+  const end = source.indexOf('function clickVideoPlayerToPlay(');
+  assert.ok(start > -1 && end > start, 'HLS-Helfer nicht gefunden');
+  let entries = initialEntries.slice();
+  let callback = null;
+  let options = null;
+  class FakePerformanceObserver {
+    constructor(cb) { callback = cb; }
+    observe(opts) { options = opts; }
+  }
+  const ctx = {
+    URL,
+    window: { PerformanceObserver: FakePerformanceObserver },
+    document: {},
+    PerformanceObserver: FakePerformanceObserver,
+    performance: {
+      getEntriesByType: () => entries.map(name => ({ name })),
+      clearResourceTimings() { entries = []; }
+    },
+    hlsUrl(url) { try { var u = new URL(url); return u.protocol === 'https:' && /\.m3u8$/i.test(u.pathname); } catch (e) { return false; } },
+    isProgressiveVideoUrl(url) { try { var u = new URL(url); return u.protocol === 'https:' && u.hostname === 'video.twimg.com' && (/\/vid\/(?:[a-z][a-z0-9_-]*\/)?\d+x\d+\/[^/]+\.mp4$/i.test(u.pathname) || /^\/tweet_video\/[^/]+\.mp4$/i.test(u.pathname)); } catch (e) { return false; } },
+    mediaIdOf(url) { var m = String(url || '').match(/(?:amplify_video|ext_tw_video|tweet_video)[^/]*\/([A-Za-z0-9_-]+)/); return m ? m[1] : null; }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(source.slice(start, end), ctx);
+  return {
+    ctx,
+    observeOptions: () => options,
+    deliver(names) {
+      entries = entries.concat(names);
+      callback({ getEntries: () => names.map(name => ({ name })) });
+    },
+    clear() { entries = []; }
+  };
 }
 
 const ID = '2133780168271351808';
@@ -97,4 +134,37 @@ test('unbekannte Media-ID liefert leere Quelle', () => {
   assert.strictEqual(src.master, null);
   assert.strictEqual(src.variant, null);
   assert.strictEqual(src.progressive, null);
+});
+
+test('PerformanceObserver: HLS-Quellen bleiben nach Puffer-Verlust erhalten', () => {
+  const h = loadWithObserver([]);
+  assert.strictEqual(h.observeOptions().type, 'resource');
+  assert.strictEqual(h.observeOptions().buffered, true);
+
+  h.deliver(BUFFER);
+  h.clear();
+  assert.strictEqual(h.ctx.performance.getEntriesByType('resource').length, 0);
+
+  const src = h.ctx.collectVideoSourcesMap()[ID];
+  assert.ok(src, 'beobachtete Quelle fehlt');
+  assert.strictEqual(src.master, BASE + '/pl/XRZ2NxE79E1nD6Bb.m3u8?tag=29&v=f89');
+  assert.strictEqual(src.variant, BASE + '/pl/avc1/320x568/_y_-f-ujSDNAamof.m3u8');
+  assert.strictEqual(src.audio, BASE + '/pl/mp4a/32000/YnrGhgAFDAwj9EmK.m3u8');
+  const pick = h.ctx.pickVideoSource(src, false);
+  assert.strictEqual(pick.url, src.master);
+  assert.strictEqual(pick.missingAudio, false);
+});
+
+test('PerformanceObserver: zuletzt beobachteter Master bleibt nach Puffer-Verlust erhalten', () => {
+  const h = loadWithObserver([]);
+  const oldMaster = BASE + '/pl/old.m3u8?tag=29&tp=1';
+  const newMaster = BASE + '/pl/new.m3u8?tag=30&tp=1';
+  const variant = BASE + '/pl/avc1/720x1280/BHpZ9mgw2UKBsq0B.m3u8';
+  h.deliver([oldMaster]);
+  h.deliver([newMaster, variant]);
+  h.clear();
+
+  const src = h.ctx.collectVideoSourcesMap()[ID];
+  assert.strictEqual(src.master, newMaster);
+  assert.strictEqual(src.variant, variant);
 });

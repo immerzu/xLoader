@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.64
+// @version      1.0.65
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,12 +29,14 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.64 — missingAudio ausgewertet (keine unvollstaendigen Videos als Erfolg)
- *  - Video-Variante ohne Master/Audio wird nur noch gespeichert, wenn das
- *    Originalvideo nachweislich stumm ist (Video dekodiert, keine Audiodaten,
- *    keine AudioTracks; Chrome/Chromium-Zaehler). Sonst missingAudio=true:
- *    onDownloadClick legt keine Datei an, laedt nicht und meldet sichtbar
- *    "Audiospur nicht aufgelöst (nur Videovariante)".
- *  - Build unveraendert aus src/ (16 Module) via build.mjs; v1.0.63-Struktur.
+ * xLoader v1.0.65 — HLS-Quellen dauerhaft beobachten (Performance-Puffer-Verlust)
+ *  - Ein PerformanceObserver merkt sich ab Skriptstart gefundene progressive
+ *    MP4-/HLS-Master-, Video- und Audio-Playlists je Media-ID (begrenzt auf
+ *    240 IDs). Werden Eintraege waehrend laufender Wiedergabe oder in langen
+ *    SPA-Sitzungen aus dem Resource-Timing-Puffer verdraengt, bleiben die
+ *    Quellen fuer collectVideoSourcesMap verfuegbar.
+ *  - Damit findet ein Download auch bei bereits laufendem Video wieder die
+ *    vollstaendige Quelle statt faelschlich "Keine Medien" zu melden.
+ *  - Build unveraendert aus src/ (16 Module) via build.mjs.
  *  - Historischer Changelog: docs/CHANGELOG.md; Architektur: docs/ARCHITECTURE.md.
  */

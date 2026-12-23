@@ -43,19 +43,36 @@
     }
     function collectVideoSourcesMap() {
         var map = {};
-        if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return map;
-        var entries = performance.getEntriesByType('resource');
-        for (var i = 0; i < entries.length; i++) {
-            var u = entries[i] && entries[i].name;
-            if (!u) continue;
-            var id = mediaIdOf(u);
-            if (!id) continue;
-            var slot = map[id] || (map[id] = { progressive: null, master: null, variant: null, audio: null });
-            if (!slot.progressive && isProgressiveVideoUrl(u)) { slot.progressive = u; continue; }
-            if (!hlsUrl(u)) continue;
-            if (hlsMasterPlaylistUrl(u)) { if (!slot.master) slot.master = u; }
-            else if (hlsAudioPlaylistUrl(u)) { if (!slot.audio) slot.audio = u; }
-            else if (hlsVideoVariantUrl(u)) { if (!slot.variant) slot.variant = u; }
+        if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
+            var entries = performance.getEntriesByType('resource');
+            for (var i = 0; i < entries.length; i++) {
+                var u = entries[i] && entries[i].name;
+                if (!u) continue;
+                var id = mediaIdOf(u);
+                if (!id) continue;
+                var slot = map[id] || (map[id] = { progressive: null, master: null, variant: null, audio: null });
+                if (!slot.progressive && isProgressiveVideoUrl(u)) { slot.progressive = u; continue; }
+                if (!hlsUrl(u)) continue;
+                if (hlsMasterPlaylistUrl(u)) { if (!slot.master) slot.master = u; }
+                else if (hlsAudioPlaylistUrl(u)) { if (!slot.audio) slot.audio = u; }
+                else if (hlsVideoVariantUrl(u)) { if (!slot.variant) slot.variant = u; }
+            }
+        }
+        // Der Resource-Timing-Puffer ist auf wenige hundert Eintraege begrenzt
+        // und kann waehrend laufender Wiedergabe oder in langen SPA-Sitzungen
+        // HLS-Playlists verdraengen. Bereits beobachtete Quellen bleiben daher
+        // zusaetzlich erhalten, damit ein spaeter Klick sie noch findet.
+        if (typeof hlsObservedById !== 'undefined' && hlsObservedById) {
+            for (var observedId in hlsObservedById) {
+                if (!Object.prototype.hasOwnProperty.call(hlsObservedById, observedId)) continue;
+                var seen = hlsObservedById[observedId];
+                if (!seen) continue;
+                var target = map[observedId] || (map[observedId] = { progressive: null, master: null, variant: null, audio: null });
+                if (!target.progressive && seen.progressive) target.progressive = seen.progressive;
+                if (!target.master && seen.master) target.master = seen.master;
+                if (!target.variant && seen.variant) target.variant = seen.variant;
+                if (!target.audio && seen.audio) target.audio = seen.audio;
+            }
         }
         return map;
     }
@@ -78,6 +95,53 @@
         var slot = (mediaId && map[mediaId]) || null;
         return slot || { progressive: null, master: null, variant: null, audio: null };
     }
+    var hlsObservedById = Object.create(null);
+    var hlsObservedOrder = [];
+    var hlsResourceObserver = null;
+    var HLS_OBSERVED_LIMIT = 240;
+
+    function rememberObservedHlsUrl(url) {
+        if (typeof url !== 'string' || !url) return;
+        var id = mediaIdOf(url);
+        if (!id) return;
+        var progressive = isProgressiveVideoUrl(url);
+        var playlist = hlsUrl(url);
+        if (!progressive && !playlist) return;
+        var slot = hlsObservedById[id];
+        if (!slot) {
+            slot = hlsObservedById[id] = { progressive: null, master: null, variant: null, audio: null };
+            hlsObservedOrder.push(id);
+            while (hlsObservedOrder.length > HLS_OBSERVED_LIMIT) {
+                var oldest = hlsObservedOrder.shift();
+                if (oldest && oldest !== id) delete hlsObservedById[oldest];
+            }
+        }
+        if (progressive) { if (!slot.progressive) slot.progressive = url; return; }
+        // Master-URLs tragen zeitlich begrenzte Tokens; die zuletzt beobachtete
+        // URL ist daher die beste Rueckfallebene nach einem Puffer-Verlust.
+        if (hlsMasterPlaylistUrl(url)) { slot.master = url; }
+        else if (hlsAudioPlaylistUrl(url)) { if (!slot.audio) slot.audio = url; }
+        else if (hlsVideoVariantUrl(url)) { if (!slot.variant) slot.variant = url; }
+    }
+
+    function ensureHlsResourceObserver() {
+        if (hlsResourceObserver || typeof window === 'undefined' || typeof document === 'undefined') return;
+        var Observer = (typeof window.PerformanceObserver === 'function') ? window.PerformanceObserver :
+            (typeof PerformanceObserver === 'function' ? PerformanceObserver : null);
+        if (!Observer) return;
+        try {
+            hlsResourceObserver = new Observer(function (list) {
+                var items = list && typeof list.getEntries === 'function' ? list.getEntries() : [];
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i] && items[i].name) rememberObservedHlsUrl(items[i].name);
+                }
+            });
+            try { hlsResourceObserver.observe({ type: 'resource', buffered: true }); }
+            catch (e) { hlsResourceObserver.observe({ entryTypes: ['resource'] }); }
+        } catch (e2) { hlsResourceObserver = null; }
+    }
+    ensureHlsResourceObserver();
+
     function clickVideoPlayerToPlay(player) {
         if (!player) return false;
         // Neues X-Web-Frontend: Der sichtbare Abspielen-Button in der Video-
