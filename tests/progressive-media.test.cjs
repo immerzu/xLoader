@@ -8,6 +8,7 @@ const src=fs.readFileSync(path.join(__dirname,'../xLoader.user.js'),'utf8');
 const ctx={URL,extFromUrl:()=> 'jpg',hlsUrl:url=>/\.m3u8(?:\?|$)/i.test(url),allowedImageUrl:url=>/^https:\/\/pbs\.twimg\.com\/(?:media|card_img|amplify_video_thumb|ext_tw_video_thumb|tweet_video_thumb)\//.test(url)};
 vm.createContext(ctx);
 vm.runInContext(src.slice(src.indexOf('function allowedImageUrl('),src.indexOf('function responseHeader('))+src.slice(src.indexOf('function isProgressiveVideoUrl('),src.indexOf('function isMediaUrl('))+src.slice(src.indexOf('function collectTweetObjects('),src.indexOf('function fetchLiveBearerToken(')),ctx);
+vm.runInContext(src.slice(src.indexOf('function mediaIdOf('),src.indexOf('// ============================ Download-Mechanismus')),ctx);
 ctx.isMediaUrl=url=>ctx.isProgressiveVideoUrl(url);
 const base='https://video.twimg.com/amplify_video/2112656490213281793/';
 for(const suffix of ['vid/avc1/0/0/1280x720/init.mp4','vid/avc1/0/3000/1280x720/part.m4s','pl/master.m3u8','pl/master.mpd','aud/mp4a/0/0/128000/init.mp4']){

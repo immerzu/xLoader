@@ -319,12 +319,13 @@
     function apiMediaFromTweet(tweetObj) {
         if (!tweetObj || typeof tweetObj !== 'object') return [];
         var legacy = tweetObj.legacy || tweetObj;
-        var media = [];
-        var seenUrls = {};
+        var entries = [];
+        var entryByIdentity = {};
         // Quellen unabhaengig sammeln: eine leere oder nur teilweise gefuellte
         // Liste (z. B. leeres extended_entities.media) darf vollstaendige
-        // mediaDetails/media_details nicht verdecken. Dedupliziert wird ueber
-        // die normalisierte URL; jede Quelle durchlaeuft dieselbe Allowlist.
+        // mediaDetails/media_details nicht verdecken. Jede Quelle durchlaeuft
+        // dieselbe Allowlist; pro logischer Medienidentitaet wird die beste
+        // zulaessige Variante deterministisch ausgewaehlt.
         var sources = [];
         function addSource(list) {
             if (!Array.isArray(list) || !list.length) return;
@@ -339,10 +340,44 @@
         addSource(legacy.entities && legacy.entities.media);
         addSource(tweetObj.entities && tweetObj.entities.media);
 
-        function addItem(item) {
-            if (!item || !item.url || seenUrls[item.url]) return;
-            seenUrls[item.url] = true;
-            media.push(item);
+        function mediaIdentity(url) {
+            var videoId = mediaIdOf(url);
+            if (videoId) return 'video:' + videoId;
+            try {
+                var parsed = new URL(url);
+                var pm = parsed.pathname.match(/^\/(?:media|card_img)\/([^/]+)/);
+                if (pm) return 'image:' + pm[1].replace(/\.(?:jpe?g|png|webp|gif)$/i, '');
+            } catch (e) {}
+            return 'url:' + String(url).split('?')[0].split('#')[0];
+        }
+        function rankOf(item, meta) {
+            var hls = !!(meta && meta.hls);
+            var bitrate = Number(meta && meta.bitrate) || 0;
+            var area = 0;
+            var match = String(item.url).match(/\/(\d{2,5})x(\d{2,5})\//);
+            if (match) area = Number(match[1]) * Number(match[2]);
+            return { hls: hls, bitrate: bitrate, area: area };
+        }
+        function isBetter(candidate, current) {
+            if (candidate.hls !== current.hls) return !candidate.hls;
+            if (candidate.bitrate && current.bitrate && candidate.bitrate !== current.bitrate) {
+                return candidate.bitrate > current.bitrate;
+            }
+            if (candidate.area !== current.area) return candidate.area > current.area;
+            if (candidate.bitrate !== current.bitrate) return candidate.bitrate > current.bitrate;
+            return false;
+        }
+        function addItem(item, meta) {
+            if (!item || !item.url) return;
+            var rank = rankOf(item, meta);
+            var key = mediaIdentity(item.url);
+            var existing = entryByIdentity[key];
+            if (existing) {
+                if (isBetter(rank, existing.rank)) { existing.item = item; existing.rank = rank; }
+                return;
+            }
+            entryByIdentity[key] = { item: item, rank: rank };
+            entries.push(entryByIdentity[key]);
         }
 
         for (var s = 0; s < sources.length; s++) {
@@ -357,7 +392,7 @@
                 if (isPhoto && m.media_url_https) {
                     var imageUrl = originalImageUrl(m.media_url_https);
                     if (imageUrl && downloadableImageUrl(imageUrl)) {
-                        addItem({ url: imageUrl, ext: extFromUrl(imageUrl) || 'jpg' });
+                        addItem({ url: imageUrl, ext: extFromUrl(imageUrl) || 'jpg' }, { hls: false, bitrate: 0 });
                     }
                 } else if (isVideo) {
                     var variants = (info && (info.variants || [])) || [];
@@ -371,10 +406,15 @@
                             if (!best || bitrate > bestBitrate) { best = v; bestBitrate = bitrate; }
                         } else if (hlsUrl(v.url) && !playlist) playlist = v;
                     }
-                    if (best || playlist) addItem({ url: (best || playlist).url, ext: 'mp4', hls: !best });
+                    if (best || playlist) {
+                        var chosen = best || playlist;
+                        addItem({ url: chosen.url, ext: 'mp4', hls: !best },
+                            { hls: !best, bitrate: best ? bestBitrate : 0 });
+                    }
                 }
             }
         }
+        var media = entries.map(function (entry) { return entry.item; });
         // Gezielt Card-Medien ergänzen, ohne bereits vorhandene MP4 doppelt
         // herunterzuladen. Ein echtes Tweet-Video hat dabei Vorrang.
         var cardItems = cardMediaFromTweet(tweetObj);
@@ -417,6 +457,38 @@
         return result;
     }
 
+    /**
+     * Widerspruechliche Identitaetssignale in einem Tweet-Objekt erkennen.
+     * Muss inhaltlich zu tweetIdentitySignals in 09-identity.js passen;
+     * dieser Block wird von Einzeltests ohne Modul 09 extrahiert.
+     */
+    function tweetIdentityConflicted(tweetObj) {
+        if (!tweetObj || typeof tweetObj !== 'object') return false;
+        var ids = [];
+        function addId(value) {
+            if (value === null || value === undefined) return;
+            var text = String(value);
+            if (/^\d+$/.test(text) && ids.indexOf(text) === -1) ids.push(text);
+        }
+        var perm = tweetObj.permalink || {};
+        addId(perm.restId);
+        var href = String(perm.href || perm.canonicalUrl || '');
+        var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
+        if (hm) addId(hm[2]);
+        if (typeof tweetObj.__id === 'string' && tweetObj.__id) {
+            try {
+                if (typeof atob === 'function') {
+                    var dm = atob(tweetObj.__id).match(/^Tweet:(\d+)$/);
+                    if (dm) addId(dm[1]);
+                }
+            } catch (e) {}
+        }
+        addId(tweetObj.rest_id);
+        addId(tweetObj.id_str);
+        if (tweetObj.legacy && typeof tweetObj.legacy === 'object') addId(tweetObj.legacy.id_str);
+        return ids.length > 1;
+    }
+
     function renderedTweetMedia(tweet, statusId) {
         // Ausschließlich den Ziel-Tweet lesen, nicht dessen Nachbarn/Replies.
         // React-Metadaten sind optional; kein Eingriff in X oder dessen APIs.
@@ -426,6 +498,7 @@
             for (var depth = 0; fiber && depth < 30; depth++, fiber = fiber.return) {
                 var value = fiber.memoizedProps && fiber.memoizedProps.tweet;
                 if (!value) continue;
+                if (tweetIdentityConflicted(value)) continue;
                 var legacy = value.legacy || value;
                 if (String(value.rest_id || legacy.id_str || legacy.id) !== String(statusId)) continue;
                 var media = apiMediaFromTweet(value);

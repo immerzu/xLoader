@@ -1,5 +1,15 @@
 # xLoader — Changelog
 
+## v1.0.69 — Reviewbefunde R-A1 bis R-A4 behoben (Review, nicht veröffentlicht)
+
+- **R-A1:** `apiMediaFromTweet` dedupliziert über logische Medienidentität (Video-ID/Foto-ID) statt nur über URL; pro Medium wird die beste zulässige Variante gewählt (progressiv vor HLS, höhere Bitrate/Auflösung). Echte Mehrfachmedien bleiben erhalten.
+- **R-A2:** Widersprüchliche Identitätssignale (`permalink.restId`, Permalink-Href, `__id`, direkte ID-Felder) werden verworfen (`getTweetId` → `null`, `getHandle` → `unknown`, keine Button-/Download-Nutzung); `renderedTweetMedia` verwirft widersprüchliche Tweet-Props ebenfalls. Konsistente Signale bleiben gültig.
+- **R-A3:** `mergeDomItems` dedupliziert direkte Medienquellen und Poster derselben Media-ID sowie doppelte Poster; echte mehrere Poster werden weiterhin beide aufgelöst.
+- **R-A4:** `CONFIG.tweetSelector` unterstützt neben `article` auch `[role="article"]` und `[data-testid="tweet"]`; Identitäts-/Medienprüfungen bleiben vorgeschaltet.
+- Tests: neuer Korpus `tests/robustness-002.test.cjs` 17/17 (Baseline v1.0.68: 4/17, 13 rot); gesamt **260/260** in 16 Dateien. Details `docs/ROBUSTNESS_002_FIXES.md`.
+- Build: **208.831 Bytes, 4.139 Zeilen**, 16 Module, SHA-256 `A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`; `Ausgabe/xLoader-v1.0.69.user.js` identisch.
+- Offene Praxisprüfungen R-A5 (GIF/Mehrfachmedien, Abbruch, Stille, native Dialoge, Realbrowser-Performance) und M7/M8 offen; `main` unverändert.
+
 ## v1.0.68 — robuste Beitragserkennung, Medienquellen und Diagnose (Review, nicht veröffentlicht)
 
 - Aktionsleiste/Identität (`src/15-ui-init.js`, `src/09-identity.js`): Engagement-Gruppen eingebetteter Artikel, `aria-hidden`- und Video-/Press-Gruppen werden ausgeschlossen; Engagement-Marker unter zusätzlichem Wrapper werden bis max. 4 Ebenen erkannt. IDs werden nur numerisch validiert; ohne belastbares Signal gibt es keinen Button/Prefetch und beim Klick einen sichtbaren Abbruch (`Beitrags-ID nicht erkennbar`) statt einer erfundenen ID/Datei.

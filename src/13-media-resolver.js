@@ -480,41 +480,62 @@
         ensureNotCancelled(signal);
         var result = items.slice();
         var unresolved = [];
+        function sameMedia(urlA, urlB) {
+            if (!urlA || !urlB) return false;
+            var idA = mediaIdOf(urlA);
+            var idB = mediaIdOf(urlB);
+            if (idA && idB && idA === idB) return true;
+            return normBase(urlA) === normBase(urlB);
+        }
+        function isDuplicateResult(url) {
+            for (var k = 0; k < result.length; k++) {
+                if (sameMedia(url, result[k].url)) return true;
+            }
+            return false;
+        }
+        function pushUnique(item) {
+            if (!item || !item.url || isDuplicateResult(item.url)) return false;
+            result.push(item);
+            return true;
+        }
         var performanceItems = performanceHlsFromTweet(tweet);
         for (var perf = 0; perf < performanceItems.length; perf++) {
-            var perfId = mediaIdOf(performanceItems[perf].url);
-            if (!result.some(function (item) { return item.url === performanceItems[perf].url ||
-                (perfId && perfId === mediaIdOf(item.url)); })) result.push(performanceItems[perf]);
+            pushUnique(performanceItems[perf]);
         }
         var rendered = renderedTweetMedia(tweet, getTweetId(tweet));
         for (var r = 0; r < rendered.length; r++) {
-            var renderedId = mediaIdOf(rendered[r].url);
-            var duplicateRendered = result.some(function (item) {
-                return item.url === rendered[r].url ||
-                    (renderedId && mediaIdOf(item.url) === renderedId);
-            });
-            if (!duplicateRendered) result.push(rendered[r]);
+            pushUnique(rendered[r]);
         }
         var domUrls = extractDomMedia(tweet);
+        // Direkte Quellen (MP4, HLS, tweet_video) haben Vorrang vor der
+        // Aufloesung desselben Posters. Poster derselben Media-ID werden nur
+        // einmal zur Aufloesung vorgemerkt.
+        var directIds = {};
+        for (var pre = 0; pre < domUrls.length; pre++) {
+            var preUrl = domUrls[pre];
+            var preId = mediaIdOf(preUrl);
+            if (!preId) continue;
+            var preNeedsResolve = preUrl.indexOf('.mp4') === -1 &&
+                preUrl.indexOf('tweet_video/') === -1 && !hlsUrl(preUrl);
+            if (!preNeedsResolve) directIds[preId] = true;
+        }
         var pending = [];
         var resolveIds = [];
 
         for (var d = 0; d < domUrls.length; d++) {
             var domUrl = domUrls[d];
             var domId = mediaIdOf(domUrl);
-            var domBase = normBase(domUrl);
-            var duplicate = false;
-            for (var k = 0; k < result.length; k++) {
-                var it = result[k];
-                if ((domId && domId === mediaIdOf(it.url)) || domBase === normBase(it.url)) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (duplicate) continue;
+            if (isDuplicateResult(domUrl)) continue;
             // GIFs liegen bereits als MP4 vor; direkte HLS-Playlists sind
             // Quellen, keine Poster. Nur echte Video-Poster auflösen.
-            var needsResolve = !!domId && domUrl.indexOf('.mp4') === -1 && domUrl.indexOf('tweet_video/') === -1 && !hlsUrl(domUrl);
+            var needsResolve = !!domId && domUrl.indexOf('.mp4') === -1 &&
+                domUrl.indexOf('tweet_video/') === -1 && !hlsUrl(domUrl);
+            if (needsResolve && directIds[domId]) continue;
+            var pendingDuplicate = false;
+            for (var q = 0; q < pending.length; q++) {
+                if (sameMedia(domUrl, pending[q].url)) { pendingDuplicate = true; break; }
+            }
+            if (pendingDuplicate) continue;
             pending.push({ url: domUrl, id: needsResolve ? domId : null });
             if (needsResolve && resolveIds.indexOf(domId) === -1) resolveIds.push(domId);
         }
@@ -531,18 +552,18 @@
                     if (hit.missingAudio) hitItem.missingAudio = true;
                     if (hit.silent) hitItem.silent = true;
                 }
-                result.push(hitItem);
+                pushUnique(hitItem);
             } else if (hlsUrl(item.url)) {
                 // HLS-Playlist aus dem DOM ist eine Videoquelle (fMP4 -> mp4),
                 // kein Bild. extFromUrl wuerde hier sonst faelschlich jpg liefern.
-                result.push({ url: item.url, ext: 'mp4', hls: true });
+                pushUnique({ url: item.url, ext: 'mp4', hls: true });
             } else if (item.id) {
                 // Unaufgeloester Videoposter: nicht still ueberspringen,
                 // sondern als fehlendes Medium melden (onDownloadClick zaehlt
                 // unresolved als Fehler und meldet ihn sichtbar).
                 unresolved.push({ id: item.id, url: item.url, reason: 'Videoquelle nicht auflösbar' });
             } else if (!isVideoPosterUrl(item.url)) {
-                result.push({ url: item.url, ext: extFromUrl(item.url) });
+                pushUnique({ url: item.url, ext: extFromUrl(item.url) });
             }
         }
         Object.defineProperty(result, 'unresolved', { value: unresolved, enumerable: false });

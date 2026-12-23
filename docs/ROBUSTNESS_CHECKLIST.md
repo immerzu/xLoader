@@ -1,7 +1,7 @@
 # xLoader – Fortlaufende Robustheits-Checkliste
 
 Referenz: [Entwicklungsplan](ROBUSTNESS_PLAN.md) • [handoff.md](../handoff.md)
-Status: 23.12.2026 – M1–M6 durchgeführt; M7-Review: drei neue Prüfbefunde, Abnahme zurückgestellt; M8 offen. Review-Build 1.0.68 unverändert, nicht veröffentlicht.
+Status: 23.12.2026 – M1–M6 durchgeführt; M7-Befunde R-A1–R-A4 behoben (Review-Build 1.0.69, nicht veröffentlicht); R-A5 und M7/M8 offen.
 Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache und Verantwortlichem direkt ergänzen. Nach jedem Paket aktualisieren und committen/pushen; neue Punkte fortlaufend nummerieren. Keine fehlenden Tests als Erfolg markieren.
 
 ## M0 – Planung und Schutz
@@ -26,13 +26,13 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [x] C02.5 Testkorpus/Ergebnis/Checkliste/Handoff committen und pushen; Agent A reviewt. Beleg: M2-Commit/Push `review/robustness-v1.0.68`; rote Tests sind beabsichtigte TDD-Gates für M3/M4.
 
 ## M3 – Identität und DOM
-- [ ] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität. Beleg: `getTweetId` liefert ohne Signal `null` (kein `Date.now()`); `reactTweetInfo` akzeptiert nur numerische IDs; R04, R05, R16 rot→grün (`docs/ROBUSTNESS_M3_IDENTITAET.md`, Logs extern).
+- [x] C03.1 Sichere alternative Beitragserkennung und eindeutig validierte Identität. Beleg: `getTweetId` liefert ohne Signal `null` (kein `Date.now()`); `reactTweetInfo`/`tweetIdentitySignals` verwerfen widersprüchliche Relay-/Permalink-/`__id`-/Direkt-IDs (R-A2; `getTweetId` null, `getHandle` unknown, `renderedTweetMedia` verwirft); R04, R05, R16, R-A2 rot→grün (R-A2: 5 neue Fälle, Baseline rot, Kandidat grün; `docs/ROBUSTNESS_002_FIXES.md`).
 - [x] C03.2 Robustere Aktionsleisten-/Button-Integration; unveränderte Bedienung, keine Duplikate/Fremdklicks. Beleg: `findActionBar` prüft Artikelbesitz (`closest`), `aria-hidden`, Marker-Aufstieg max. 4 Ebenen; R01–R03 rot→grün; Button-Klon/Capture unverändert; R08/R09/R12–R15 grün.
 - [x] C03.3 Navigation, Re-Rendering, virtualisierte und verschachtelte Beiträge geprüft. Beleg: bestehende Tests F18/F21/F23/F2 in `fixes.test.cjs` sowie `action-bar`/`button-click`/`progress-badge` alle grün; `processTweet`-ID-Guards für bestehende/neue Buttons.
 - [x] C03.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Kandidat 12/16 Korpus grün (rot nur M4-Gates R06/R07/R10/R11), **225/225 Bestandstests**, Build `16 Module, 202311 Bytes, 3994 Zeilen`, `node --check` Exit 0; M3-Commit/Push auf `review/robustness-v1.0.68`.
 
 ## M4 – Medienquellen
-- [ ] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt. Beleg: `apiMediaFromTweet` sammelt nichtleere Quellen unabhängig und dedupliziert per normalisierter URL; DOM-`video[poster]` ergänzt; R06/R07/R10/R11 rot→grün, 16/16 Korpus (`docs/ROBUSTNESS_M4_MEDIEN.md`).
+- [x] C04.1 Fallbacks unabhängig, eindeutig zugeordnet und auf belegten Bedarf beschränkt. Beleg: `apiMediaFromTweet` sammelt nichtleere Quellen unabhängig, wählt pro logischer Medien-ID (Video/Foto) die beste zulässige Variante (R-A1 rot→grün, echte Mehrfachmedien erhalten); `mergeDomItems` dedupliziert direkte Quelle + Poster bzw. doppelte Poster (R-A3 rot→grün, mehrere Poster erhalten); DOM-`video[poster]` ergänzt; 17/17 R-A-Korpus (`docs/ROBUSTNESS_002_FIXES.md`).
 - [x] C04.2 Veränderte/fehlende Metadaten und temporäre URLs, begrenzte Requests/Retry. Beleg: `media_details`/`mediaDetails`, `video_info`/`videoInfo`, `content_type`/`contentType`, `bitrate`/`bit_rate`; Allowlist und bestehende Refresh-/Retry-Grenzen unverändert; R09/R12/R15 grün, `fixes`/`download-flow` unverändert grün.
 - [x] C04.3 HLS-Chronologie, Puffer-Verlust, Parallelläufe, vollständiges Audio/Stille, kein falsch positives Speichern. Beleg: `hls-sources` 15, `hls-fallback` 13, `hls-fragment` 5, R13/R14 grün; Module 03–05/13 nicht geändert; Audio-/Stille-Pfade unverändert.
 - [x] C04.4 Relevante Rot→Grün-Tests und vollständige Regressionen, Doku/Handoff, Commit/Push; Agent A reviewt. Beleg: Baseline 6/16 vs. Kandidat 16/16, Gesamt **241/241** in 14 Dateien, Build `16 Module, 203672 Bytes, 4020 Zeilen`, `node --check` Exit 0, SHA-256 `2FA6CBFE…65BE8`; M4-Commit/Push auf `review/robustness-v1.0.68`.
@@ -58,11 +58,12 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - [ ] C07.4 Nutzerabnahme ausdrücklich erfolgt.
 
 ### M7 Review-Befunde (23.12.2026)
-- [ ] R-A1: apiMediaFromTweet sammelt zwei unterschiedliche progressive URLs derselben Media-ID aus extended_entities und mediaDetails. Altstand 1 Medium, 1.0.68 2; nach Medienidentität deduplizieren, beste zulässige Quelle deterministisch auswählen. Echtes Mehrfachmedium erhalten.
-- [ ] R-A2: reactTweetInfo akzeptiert widersprüchliche numerische restId 9001 und href /author/status/9002; beide Versionen liefern 9001. Bei widersprüchlichen Signalen nur unabhängig belegte Identität verwenden, sonst kontrolliert ablehnen. Keine falschen Downloads.
-- [ ] R-A3: video mit direktem MP4-src und passendem Poster erzeugt bei mergeDomItems mit zunächst leeren items zwei gleiche MP4-Einträge (synthetische Posterauflösung liefert dieselbe URL); Altstand 1, Kandidat 2. Als ein logisches Medium behandeln.
-- [ ] R-A4: C03.1 weiterhin nicht vollständig nachgewiesen; CONFIG.tweetSelector bleibt ausschließlich article, kein alternativer semantischer Beitragscontainer. Gezielte Mutation ohne article prüfen; sichere Unterstützung soweit eindeutige Identität/Abgrenzung belegt.
-- [ ] R-A5: C06.3/C06.5 und Realbrowser-Baseline offen: fehlende Live-Fälle nachholen, soweit gemäß Browserregeln möglich; verbleibende Lücken vor Abnahme zur Nutzerentscheidung vorlegen.
+- [x] R-A1: `apiMediaFromTweet` sammelt zwei unterschiedliche URLs derselben Media-ID. Behoben in `src/07-x-api.js`: Identität `video:<mediaId>`/`image:<id>`, beste zulässige Variante (progressiv vor HLS, Bitrate/Auflösung) statt zwei Einträge; echte Mehrfachmedien bleiben (R-A1 3 Fälle: 2 rot→grün, 1 Kontrolle grün; `tests/robustness-002.test.cjs`).
+- [x] R-A2: `reactTweetInfo` akzeptierte restId 9001 + Permalink 9002. Behoben in `src/09-identity.js`/`07-x-api.js`: widersprüchliche Signale ⇒ Konflikt, `getTweetId` null, `getHandle` unknown, `renderedTweetMedia` verworfen; `processTweet` ohne Button/Prefetch. R-A2 5 Fälle (Baseline: 4 rot, 1 Kontrolle grün; Kandidat alle grün).
+- [x] R-A3: Video mit direktem MP4 + Poster erzeugte über `mergeDomItems` zwei gleiche MP4-Einträge. Behoben in `src/13-media-resolver.js`: `sameMedia`/`pushUnique`, direkte Quelle verdrängt Posterauflösung, doppelte Poster einmalig; echte 2 Poster bleiben 2 (R-A3 4 Fälle: 3 rot→grün, 1 Kontrolle grün).
+- [x] R-A4: C03.1/C04.1-Ergänzung: `CONFIG.tweetSelector` war nur `article`. Jetzt `article, [role="article"], [data-testid="tweet"]`; Scan/MutationObserver/Helper nutzen den Selektor, Identitäts-/Medien-Guards bleiben. R-A4 5 Fälle (Baseline 2 Kontrollen grün/3 rot, Kandidat 5/5; Baseline-Korpus gesamt 4/17, Kandidat 17/17).
+- [ ] R-A5: C06.3/C06.5 und Realbrowser-Baseline offen: fehlende Live-Fälle nachholen, soweit gemäß Browserregeln möglich; verbleibende Lücken vor Abnahme zur Nutzerentscheidung vorlegen. Status siehe gesonderter A5-Abschnitt unten.
+- [x] R-A1–R-A4 Build/Regression: Version 1.0.69, Build `16 Module, 208831 Bytes, 4139 Zeilen`, SHA-256 `A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`, `Ausgabe/xLoader-v1.0.69.user.js` identisch; Gesamtsuite **260/260** in 16 Dateien; Details `docs/ROBUSTNESS_002_FIXES.md`.
 
 ## M8 – Veröffentlichung (separat, nur nach Freigabe)
 - [ ] C08.1 Ausdrücklicher Veröffentlichungsauftrag inkl. Main/Tag/Release/GF.

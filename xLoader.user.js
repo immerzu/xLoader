@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xLoader
 // @namespace    https://github.com/immerzu/xLoader
-// @version      1.0.68
+// @version      1.0.69
 // @description  Lädt Bilder, Videos, GIFs und unterstützte HLS-Aufzeichnungen von X.com/Twitter herunter. Schnelle Dateiauswahl vor dem Streaming, zuverlässige Medienauflösung in Timeline und Einzelansicht, Fortschritt, Abbruchbestätigung, GM_download-Fallback und Dateinamenoptionen.
 // @description:en Downloads images, videos, GIFs and supported HLS recordings from X.com/Twitter. Fast file selection before streaming, reliable media resolution in timelines and individual posts, progress, cancel confirmation, GM_download fallback and filename options.
 // @description:ru Загружает изображения, видео, GIF и поддерживаемые записи HLS с X.com/Twitter. Быстрый выбор файла до потоковой передачи, надёжное определение медиа в ленте и отдельном посте, прогресс, подтверждение отмены, резервный GM_download и настройка имён файлов.
@@ -29,18 +29,15 @@
 // ==/UserScript==
 
 /*
- * xLoader v1.0.68 — robuste Beitragserkennung, Medienquellen und Diagnose
- *  - Aktionsleiste: Gruppen eingebetteter Artikel, aria-hidden-/Video-/Press-
- *    Gruppen werden ausgeschlossen; Engagement-Marker unter zusaetzlichem
- *    Wrapper (max. 4 Ebenen, Stopp am Tweet) werden erkannt.
- *  - Identitaet: nur numerisch validierte Status-/Relay-IDs; ohne belastbares
- *    Signal weder Button noch Prefetch und beim Klick sichtbarer Abbruch
- *    (Beitrags-ID nicht erkennbar) statt erfundener Datei/ID.
- *  - Medien: video[poster] als DOM-Quelle (GIF-Poster -> MP4); API-Quellen
- *    unabhaengig sammeln/deduplizieren, mediaDetails/media_details und
- *    video_info/Feld-Aliase tolerant; ungueltige/fremde URLs bleiben abgelehnt.
- *  - Diagnose: Live-Token-Fehler ohne Script-URL/Signatur; 243/243 Tests in
- *    15 Dateien (225 Bestand, 16 Kompatibilitaetskorpus, 2 Diagnose).
+ * xLoader v1.0.69 — Reviewbefunde R-A1 bis R-A4 behoben
+ *  - API-Medien: gleiche logische Media-ID (Video/Foto) wird ueber Quellen
+ *    hinweg einmal gewaehlt (progressiv vor HLS, hoehere Bitrate/Aufloesung).
+ *  - Identitaet: widerspruechliche Relay-ID/Permalink-Href/__id/direkte IDs
+ *    werden verworfen statt geraten; konsistente Signale bleiben gueltig.
+ *  - DOM-Merge: direkte MP4-/HLS-Quelle plus Poster bzw. doppelte Poster
+ *    derselben Media-ID erzeugen nur ein Medium; echte Mehrfachmedien bleiben.
+ *  - Beitragscontainer: article, [role="article"], [data-testid="tweet"];
+ *    Identitaets-/Medienpruefungen bleiben vorgeschaltet.
  *    Build aus src/ (16 Module) via build.mjs.
  */
 (function () {
@@ -52,7 +49,7 @@
         // Neues X-Web-Frontend (Dez 2026) rendert Tweets als nacktes <article>
         // (teils in div[role="article"][data-href]); das alte data-testid ist
         // dort vollstaendig entfernt. Beide Formen liegen als <article> vor.
-        tweetSelector: 'article',
+        tweetSelector: 'article, [role="article"], [data-testid="tweet"]',
         actionBarSelector: 'div[role="group"]',
         // Kandidaten für Medien-URLs im DOM (Fallback für Bilder)
         mediaSelectors: ['img', 'video', 'source'],
@@ -1422,12 +1419,13 @@
     function apiMediaFromTweet(tweetObj) {
         if (!tweetObj || typeof tweetObj !== 'object') return [];
         var legacy = tweetObj.legacy || tweetObj;
-        var media = [];
-        var seenUrls = {};
+        var entries = [];
+        var entryByIdentity = {};
         // Quellen unabhaengig sammeln: eine leere oder nur teilweise gefuellte
         // Liste (z. B. leeres extended_entities.media) darf vollstaendige
-        // mediaDetails/media_details nicht verdecken. Dedupliziert wird ueber
-        // die normalisierte URL; jede Quelle durchlaeuft dieselbe Allowlist.
+        // mediaDetails/media_details nicht verdecken. Jede Quelle durchlaeuft
+        // dieselbe Allowlist; pro logischer Medienidentitaet wird die beste
+        // zulaessige Variante deterministisch ausgewaehlt.
         var sources = [];
         function addSource(list) {
             if (!Array.isArray(list) || !list.length) return;
@@ -1442,10 +1440,44 @@
         addSource(legacy.entities && legacy.entities.media);
         addSource(tweetObj.entities && tweetObj.entities.media);
 
-        function addItem(item) {
-            if (!item || !item.url || seenUrls[item.url]) return;
-            seenUrls[item.url] = true;
-            media.push(item);
+        function mediaIdentity(url) {
+            var videoId = mediaIdOf(url);
+            if (videoId) return 'video:' + videoId;
+            try {
+                var parsed = new URL(url);
+                var pm = parsed.pathname.match(/^\/(?:media|card_img)\/([^/]+)/);
+                if (pm) return 'image:' + pm[1].replace(/\.(?:jpe?g|png|webp|gif)$/i, '');
+            } catch (e) {}
+            return 'url:' + String(url).split('?')[0].split('#')[0];
+        }
+        function rankOf(item, meta) {
+            var hls = !!(meta && meta.hls);
+            var bitrate = Number(meta && meta.bitrate) || 0;
+            var area = 0;
+            var match = String(item.url).match(/\/(\d{2,5})x(\d{2,5})\//);
+            if (match) area = Number(match[1]) * Number(match[2]);
+            return { hls: hls, bitrate: bitrate, area: area };
+        }
+        function isBetter(candidate, current) {
+            if (candidate.hls !== current.hls) return !candidate.hls;
+            if (candidate.bitrate && current.bitrate && candidate.bitrate !== current.bitrate) {
+                return candidate.bitrate > current.bitrate;
+            }
+            if (candidate.area !== current.area) return candidate.area > current.area;
+            if (candidate.bitrate !== current.bitrate) return candidate.bitrate > current.bitrate;
+            return false;
+        }
+        function addItem(item, meta) {
+            if (!item || !item.url) return;
+            var rank = rankOf(item, meta);
+            var key = mediaIdentity(item.url);
+            var existing = entryByIdentity[key];
+            if (existing) {
+                if (isBetter(rank, existing.rank)) { existing.item = item; existing.rank = rank; }
+                return;
+            }
+            entryByIdentity[key] = { item: item, rank: rank };
+            entries.push(entryByIdentity[key]);
         }
 
         for (var s = 0; s < sources.length; s++) {
@@ -1460,7 +1492,7 @@
                 if (isPhoto && m.media_url_https) {
                     var imageUrl = originalImageUrl(m.media_url_https);
                     if (imageUrl && downloadableImageUrl(imageUrl)) {
-                        addItem({ url: imageUrl, ext: extFromUrl(imageUrl) || 'jpg' });
+                        addItem({ url: imageUrl, ext: extFromUrl(imageUrl) || 'jpg' }, { hls: false, bitrate: 0 });
                     }
                 } else if (isVideo) {
                     var variants = (info && (info.variants || [])) || [];
@@ -1474,10 +1506,15 @@
                             if (!best || bitrate > bestBitrate) { best = v; bestBitrate = bitrate; }
                         } else if (hlsUrl(v.url) && !playlist) playlist = v;
                     }
-                    if (best || playlist) addItem({ url: (best || playlist).url, ext: 'mp4', hls: !best });
+                    if (best || playlist) {
+                        var chosen = best || playlist;
+                        addItem({ url: chosen.url, ext: 'mp4', hls: !best },
+                            { hls: !best, bitrate: best ? bestBitrate : 0 });
+                    }
                 }
             }
         }
+        var media = entries.map(function (entry) { return entry.item; });
         // Gezielt Card-Medien ergänzen, ohne bereits vorhandene MP4 doppelt
         // herunterzuladen. Ein echtes Tweet-Video hat dabei Vorrang.
         var cardItems = cardMediaFromTweet(tweetObj);
@@ -1520,6 +1557,38 @@
         return result;
     }
 
+    /**
+     * Widerspruechliche Identitaetssignale in einem Tweet-Objekt erkennen.
+     * Muss inhaltlich zu tweetIdentitySignals in 09-identity.js passen;
+     * dieser Block wird von Einzeltests ohne Modul 09 extrahiert.
+     */
+    function tweetIdentityConflicted(tweetObj) {
+        if (!tweetObj || typeof tweetObj !== 'object') return false;
+        var ids = [];
+        function addId(value) {
+            if (value === null || value === undefined) return;
+            var text = String(value);
+            if (/^\d+$/.test(text) && ids.indexOf(text) === -1) ids.push(text);
+        }
+        var perm = tweetObj.permalink || {};
+        addId(perm.restId);
+        var href = String(perm.href || perm.canonicalUrl || '');
+        var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
+        if (hm) addId(hm[2]);
+        if (typeof tweetObj.__id === 'string' && tweetObj.__id) {
+            try {
+                if (typeof atob === 'function') {
+                    var dm = atob(tweetObj.__id).match(/^Tweet:(\d+)$/);
+                    if (dm) addId(dm[1]);
+                }
+            } catch (e) {}
+        }
+        addId(tweetObj.rest_id);
+        addId(tweetObj.id_str);
+        if (tweetObj.legacy && typeof tweetObj.legacy === 'object') addId(tweetObj.legacy.id_str);
+        return ids.length > 1;
+    }
+
     function renderedTweetMedia(tweet, statusId) {
         // Ausschließlich den Ziel-Tweet lesen, nicht dessen Nachbarn/Replies.
         // React-Metadaten sind optional; kein Eingriff in X oder dessen APIs.
@@ -1529,6 +1598,7 @@
             for (var depth = 0; fiber && depth < 30; depth++, fiber = fiber.return) {
                 var value = fiber.memoizedProps && fiber.memoizedProps.tweet;
                 if (!value) continue;
+                if (tweetIdentityConflicted(value)) continue;
                 var legacy = value.legacy || value;
                 if (String(value.rest_id || legacy.id_str || legacy.id) !== String(statusId)) continue;
                 var media = apiMediaFromTweet(value);
@@ -1800,6 +1870,7 @@
         // Neues X-Web-DOM: Relay-Fragment liefert den Autor des Artikels
         // unabhaengig von Link-Reihenfolge, Repost-Hinweis oder Zitat-Badge.
         var reactInfo = reactTweetInfo(tweet);
+        if (reactInfo && reactInfo.conflict) return 'unknown';
         if (reactInfo && reactInfo.handle) return reactInfo.handle;
         // Bevorzugt den Tweet, in dem das Medien-Element liegt: bei
         // eingebetteten Tweets gehört der Dateiname zu deren Autor (getTweetId
@@ -1849,11 +1920,44 @@
     }
 
     /**
+     * Sammelt alle vorhandenen numerischen Identitaetssignale eines Tweet-
+     * Objekts (Relay-permalink, Permalink-Href, __id, direkte ID-Felder).
+     * Widersprechen sie sich, ist keine eindeutige Zuordnung moeglich.
+     */
+    function tweetIdentitySignals(t) {
+        var ids = [];
+        var hrefHandle = null, hrefId = null;
+        function addId(value) {
+            if (value === null || value === undefined) return;
+            var text = String(value);
+            if (!/^\d+$/.test(text)) return;
+            if (ids.indexOf(text) === -1) ids.push(text);
+        }
+        if (!t || typeof t !== 'object') return { ids: ids, hrefHandle: null, hrefId: null };
+        var perm = t.permalink || {};
+        addId(perm.restId);
+        var href = String(perm.href || perm.canonicalUrl || '');
+        var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
+        if (hm) { hrefHandle = hm[1]; hrefId = hm[2]; addId(hrefId); }
+        if (typeof t.__id === 'string' && t.__id) {
+            try {
+                if (typeof atob === 'function') {
+                    var dm = atob(t.__id).match(/^Tweet:(\d+)$/);
+                    if (dm) addId(dm[1]);
+                }
+            } catch (e) {}
+        }
+        addId(t.rest_id);
+        addId(t.id_str);
+        if (t.legacy && typeof t.legacy === 'object') addId(t.legacy.id_str);
+        return { ids: ids, hrefHandle: hrefHandle, hrefId: hrefId };
+    }
+
+    /**
      * Liest Tweet-ID und Autor aus dem X-Web-Relay-Fragment am Artikel
      * (memoizedProps.tweet). Das permalink-Fragment traegt restId und href
-     * (/handle/status/<id>), __id ist base64 "Tweet:<id>". Damit sind
-     * Reposts, Zitate, Antworten und verschachtelte Artikel eindeutig;
-     * die Link-Heuristik bleibt nur Fallback fuer alte DOM-Varianten.
+     * (/handle/status/<id>), __id ist base64 "Tweet:<id>". Widerspruechliche
+     * Signale werden nicht geraten, sondern als conflict markiert.
      */
     function reactTweetInfo(tweet) {
         if (!tweet || typeof tweet !== 'object') return null;
@@ -1864,21 +1968,11 @@
                 var props = fiber.memoizedProps;
                 var t = props && props.tweet;
                 if (!t || typeof t !== 'object') continue;
-                var perm = t.permalink || {};
-                var href = String(perm.href || perm.canonicalUrl || '');
-                var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
-                var id = perm.restId ? String(perm.restId) : null;
-                if (!id || !/^\d+$/.test(id)) id = hm ? hm[2] : null;
-                if ((!id || !/^\d+$/.test(String(id))) && typeof t.__id === 'string' && t.__id) {
-                    try {
-                        if (typeof atob === 'function') {
-                            var dm = atob(t.__id).match(/^Tweet:(\d+)$/);
-                            if (dm) id = dm[1];
-                        }
-                    } catch (e) {}
-                }
-                if (!id || !/^\d+$/.test(String(id))) continue;
-                return { id: String(id), handle: (hm && hm[2] === String(id)) ? hm[1] : null };
+                var info = tweetIdentitySignals(t);
+                if (info.ids.length > 1) return { id: null, handle: null, conflict: true };
+                if (!info.ids.length) continue;
+                var id = info.ids[0];
+                return { id: id, handle: (info.hrefId === id) ? info.hrefHandle : null };
             }
         } catch (e) { /* X kann die internen Props aendern: regulaerer Fallback. */ }
         return null;
@@ -1926,6 +2020,7 @@
         // 0) Neues X-Web-DOM: Relay-Fragment (permalink.restId / __id) ist die
         //    eindeutige Identitaet des Artikel-Tweets.
         var reactInfo = reactTweetInfo(tweet);
+        if (reactInfo && reactInfo.conflict) return null;
         if (reactInfo && reactInfo.id) return reactInfo.id;
         // 0) Medien-Element: dessen /status/-Link gehört zum Medien-Tweet.
         //    Wichtig bei eingebetteten Tweets (Quoted-/Link-Cards auf Detail-
@@ -3222,41 +3317,62 @@
         ensureNotCancelled(signal);
         var result = items.slice();
         var unresolved = [];
+        function sameMedia(urlA, urlB) {
+            if (!urlA || !urlB) return false;
+            var idA = mediaIdOf(urlA);
+            var idB = mediaIdOf(urlB);
+            if (idA && idB && idA === idB) return true;
+            return normBase(urlA) === normBase(urlB);
+        }
+        function isDuplicateResult(url) {
+            for (var k = 0; k < result.length; k++) {
+                if (sameMedia(url, result[k].url)) return true;
+            }
+            return false;
+        }
+        function pushUnique(item) {
+            if (!item || !item.url || isDuplicateResult(item.url)) return false;
+            result.push(item);
+            return true;
+        }
         var performanceItems = performanceHlsFromTweet(tweet);
         for (var perf = 0; perf < performanceItems.length; perf++) {
-            var perfId = mediaIdOf(performanceItems[perf].url);
-            if (!result.some(function (item) { return item.url === performanceItems[perf].url ||
-                (perfId && perfId === mediaIdOf(item.url)); })) result.push(performanceItems[perf]);
+            pushUnique(performanceItems[perf]);
         }
         var rendered = renderedTweetMedia(tweet, getTweetId(tweet));
         for (var r = 0; r < rendered.length; r++) {
-            var renderedId = mediaIdOf(rendered[r].url);
-            var duplicateRendered = result.some(function (item) {
-                return item.url === rendered[r].url ||
-                    (renderedId && mediaIdOf(item.url) === renderedId);
-            });
-            if (!duplicateRendered) result.push(rendered[r]);
+            pushUnique(rendered[r]);
         }
         var domUrls = extractDomMedia(tweet);
+        // Direkte Quellen (MP4, HLS, tweet_video) haben Vorrang vor der
+        // Aufloesung desselben Posters. Poster derselben Media-ID werden nur
+        // einmal zur Aufloesung vorgemerkt.
+        var directIds = {};
+        for (var pre = 0; pre < domUrls.length; pre++) {
+            var preUrl = domUrls[pre];
+            var preId = mediaIdOf(preUrl);
+            if (!preId) continue;
+            var preNeedsResolve = preUrl.indexOf('.mp4') === -1 &&
+                preUrl.indexOf('tweet_video/') === -1 && !hlsUrl(preUrl);
+            if (!preNeedsResolve) directIds[preId] = true;
+        }
         var pending = [];
         var resolveIds = [];
 
         for (var d = 0; d < domUrls.length; d++) {
             var domUrl = domUrls[d];
             var domId = mediaIdOf(domUrl);
-            var domBase = normBase(domUrl);
-            var duplicate = false;
-            for (var k = 0; k < result.length; k++) {
-                var it = result[k];
-                if ((domId && domId === mediaIdOf(it.url)) || domBase === normBase(it.url)) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (duplicate) continue;
+            if (isDuplicateResult(domUrl)) continue;
             // GIFs liegen bereits als MP4 vor; direkte HLS-Playlists sind
             // Quellen, keine Poster. Nur echte Video-Poster auflösen.
-            var needsResolve = !!domId && domUrl.indexOf('.mp4') === -1 && domUrl.indexOf('tweet_video/') === -1 && !hlsUrl(domUrl);
+            var needsResolve = !!domId && domUrl.indexOf('.mp4') === -1 &&
+                domUrl.indexOf('tweet_video/') === -1 && !hlsUrl(domUrl);
+            if (needsResolve && directIds[domId]) continue;
+            var pendingDuplicate = false;
+            for (var q = 0; q < pending.length; q++) {
+                if (sameMedia(domUrl, pending[q].url)) { pendingDuplicate = true; break; }
+            }
+            if (pendingDuplicate) continue;
             pending.push({ url: domUrl, id: needsResolve ? domId : null });
             if (needsResolve && resolveIds.indexOf(domId) === -1) resolveIds.push(domId);
         }
@@ -3273,18 +3389,18 @@
                     if (hit.missingAudio) hitItem.missingAudio = true;
                     if (hit.silent) hitItem.silent = true;
                 }
-                result.push(hitItem);
+                pushUnique(hitItem);
             } else if (hlsUrl(item.url)) {
                 // HLS-Playlist aus dem DOM ist eine Videoquelle (fMP4 -> mp4),
                 // kein Bild. extFromUrl wuerde hier sonst faelschlich jpg liefern.
-                result.push({ url: item.url, ext: 'mp4', hls: true });
+                pushUnique({ url: item.url, ext: 'mp4', hls: true });
             } else if (item.id) {
                 // Unaufgeloester Videoposter: nicht still ueberspringen,
                 // sondern als fehlendes Medium melden (onDownloadClick zaehlt
                 // unresolved als Fehler und meldet ihn sichtbar).
                 unresolved.push({ id: item.id, url: item.url, reason: 'Videoquelle nicht auflösbar' });
             } else if (!isVideoPosterUrl(item.url)) {
-                result.push({ url: item.url, ext: extFromUrl(item.url) });
+                pushUnique({ url: item.url, ext: extFromUrl(item.url) });
             }
         }
         Object.defineProperty(result, 'unresolved', { value: unresolved, enumerable: false });
@@ -4012,7 +4128,7 @@
         });
         observer.observe(document.body, { childList: true, subtree: true });
 
-        log.info('xLoader v1.0.68 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
+        log.info('xLoader v1.0.69 aktiv — überwache ' + CONFIG.tweetSelector + ' …');
     }
 
     if (document.readyState === 'loading') {

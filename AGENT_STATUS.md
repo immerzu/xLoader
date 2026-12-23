@@ -15,18 +15,18 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**XL-ROBUST-001 — M1–M6 abgeschlossen (Review-Build 1.0.68, nicht veröffentlicht); M7/M8 offen.**
-Version 1.0.68 in Metablock/Changelog/Init-Log/Build-Test; Build 16 Module/**203.888 B/4.023 Zeilen**,
-SHA-256 `88AF9D1F…27335`, `Ausgabe/xLoader-v1.0.68.user.js` identisch. Gesamt **243/243 Tests** in
-15 Dateien (225 Bestand + 16 Korpus + 2 Diagnose). Praxis im eigenen Playwright-Profil:
-Tampermonkey 5.5.1 auf 1.0.68 aktualisiert, Startlog `xLoader v1.0.68 aktiv`; Startseite 12 Artikel/
-7 Buttons ohne Duplikate; Foto 176.242 B JPEG 1200×857 (3× identisch), Video 1.370.389 B H.264+AAC
-(ffmpeg Exit 0). Offen [S]: native Speicherdialogmatrix (Chrome+Yandex), nativer Dialog-Gegencheck,
-Stille-Browser-Gegencheck, quantitative Realbrowser-Baseline-Serie; GIF/Mehrfach/Abbruch nicht
-frisch live wiederholt. Doku `docs/ROBUSTNESS_M6_ABSCHLUSS.md`, `memory/HANDOVER_v1.0.68.md`,
-Handoff Sitzung 007. `main` unverändert `96879f5…`; kein Tag/Release/GF; `xcodex-costs.user.js`
-projektfremd/untracked. Details der M1–M5-Pakete: `docs/ROBUSTNESS_M1_BASELINE.md` bis
-`docs/ROBUSTNESS_M5_DIAGNOSE_PERFORMANCE.md` und `handoff.md` (Sitzungen 002–006).
+**XL-ROBUST-002 — R-A1–R-A4 behoben (Review-Build 1.0.69, nicht veröffentlicht); R-A5/M7/M8 offen.**
+Ausgangscommit `8768efb4…` (M7-Review). Neuer Korpus `tests/robustness-002.test.cjs`
+(17 Fälle): Baseline v1.0.68 4/17 grün (13 rot), Kandidat **17/17**; Gesamt **260/260**
+in 16 Dateien. Version **1.0.69**; Build 16 Module/**208.831 B/4.139 Zeilen**, SHA-256
+`A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`,
+`Ausgabe/xLoader-v1.0.69.user.js` identisch. Fixes: R-A1 API-Medienidentität/beste
+Variante, R-A2 Konfliktprüfung Identität (`null`/`unknown`), R-A3 DOM-Merge-Dedup,
+R-A4 `article, [role="article"], [data-testid="tweet"]`. Doku
+`docs/ROBUSTNESS_002_FIXES.md`. Offen R-A5 (GIF/Mehrfachmedien, Abbruch, Stille, native
+Dialoge, Realbrowser-Performance) sowie M7/M8. `main` unverändert `96879f5…`;
+`xcodex-costs.user.js` projektfremd/untracked. Details M1–M6 in den `ROBUSTNESS_*`-Dokumenten
+und `handoff.md`.
 
 ## Frühere Aufträge
 

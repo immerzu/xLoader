@@ -4,6 +4,7 @@
         // Neues X-Web-DOM: Relay-Fragment liefert den Autor des Artikels
         // unabhaengig von Link-Reihenfolge, Repost-Hinweis oder Zitat-Badge.
         var reactInfo = reactTweetInfo(tweet);
+        if (reactInfo && reactInfo.conflict) return 'unknown';
         if (reactInfo && reactInfo.handle) return reactInfo.handle;
         // Bevorzugt den Tweet, in dem das Medien-Element liegt: bei
         // eingebetteten Tweets gehört der Dateiname zu deren Autor (getTweetId
@@ -53,11 +54,44 @@
     }
 
     /**
+     * Sammelt alle vorhandenen numerischen Identitaetssignale eines Tweet-
+     * Objekts (Relay-permalink, Permalink-Href, __id, direkte ID-Felder).
+     * Widersprechen sie sich, ist keine eindeutige Zuordnung moeglich.
+     */
+    function tweetIdentitySignals(t) {
+        var ids = [];
+        var hrefHandle = null, hrefId = null;
+        function addId(value) {
+            if (value === null || value === undefined) return;
+            var text = String(value);
+            if (!/^\d+$/.test(text)) return;
+            if (ids.indexOf(text) === -1) ids.push(text);
+        }
+        if (!t || typeof t !== 'object') return { ids: ids, hrefHandle: null, hrefId: null };
+        var perm = t.permalink || {};
+        addId(perm.restId);
+        var href = String(perm.href || perm.canonicalUrl || '');
+        var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
+        if (hm) { hrefHandle = hm[1]; hrefId = hm[2]; addId(hrefId); }
+        if (typeof t.__id === 'string' && t.__id) {
+            try {
+                if (typeof atob === 'function') {
+                    var dm = atob(t.__id).match(/^Tweet:(\d+)$/);
+                    if (dm) addId(dm[1]);
+                }
+            } catch (e) {}
+        }
+        addId(t.rest_id);
+        addId(t.id_str);
+        if (t.legacy && typeof t.legacy === 'object') addId(t.legacy.id_str);
+        return { ids: ids, hrefHandle: hrefHandle, hrefId: hrefId };
+    }
+
+    /**
      * Liest Tweet-ID und Autor aus dem X-Web-Relay-Fragment am Artikel
      * (memoizedProps.tweet). Das permalink-Fragment traegt restId und href
-     * (/handle/status/<id>), __id ist base64 "Tweet:<id>". Damit sind
-     * Reposts, Zitate, Antworten und verschachtelte Artikel eindeutig;
-     * die Link-Heuristik bleibt nur Fallback fuer alte DOM-Varianten.
+     * (/handle/status/<id>), __id ist base64 "Tweet:<id>". Widerspruechliche
+     * Signale werden nicht geraten, sondern als conflict markiert.
      */
     function reactTweetInfo(tweet) {
         if (!tweet || typeof tweet !== 'object') return null;
@@ -68,21 +102,11 @@
                 var props = fiber.memoizedProps;
                 var t = props && props.tweet;
                 if (!t || typeof t !== 'object') continue;
-                var perm = t.permalink || {};
-                var href = String(perm.href || perm.canonicalUrl || '');
-                var hm = href.match(/(?:^|\/)([A-Za-z0-9_]+)\/status\/(\d+)/);
-                var id = perm.restId ? String(perm.restId) : null;
-                if (!id || !/^\d+$/.test(id)) id = hm ? hm[2] : null;
-                if ((!id || !/^\d+$/.test(String(id))) && typeof t.__id === 'string' && t.__id) {
-                    try {
-                        if (typeof atob === 'function') {
-                            var dm = atob(t.__id).match(/^Tweet:(\d+)$/);
-                            if (dm) id = dm[1];
-                        }
-                    } catch (e) {}
-                }
-                if (!id || !/^\d+$/.test(String(id))) continue;
-                return { id: String(id), handle: (hm && hm[2] === String(id)) ? hm[1] : null };
+                var info = tweetIdentitySignals(t);
+                if (info.ids.length > 1) return { id: null, handle: null, conflict: true };
+                if (!info.ids.length) continue;
+                var id = info.ids[0];
+                return { id: id, handle: (info.hrefId === id) ? info.hrefHandle : null };
             }
         } catch (e) { /* X kann die internen Props aendern: regulaerer Fallback. */ }
         return null;
@@ -130,6 +154,7 @@
         // 0) Neues X-Web-DOM: Relay-Fragment (permalink.restId / __id) ist die
         //    eindeutige Identitaet des Artikel-Tweets.
         var reactInfo = reactTweetInfo(tweet);
+        if (reactInfo && reactInfo.conflict) return null;
         if (reactInfo && reactInfo.id) return reactInfo.id;
         // 0) Medien-Element: dessen /status/-Link gehört zum Medien-Tweet.
         //    Wichtig bei eingebetteten Tweets (Quoted-/Link-Cards auf Detail-

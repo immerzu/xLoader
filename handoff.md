@@ -269,3 +269,33 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 **Offene Fragen:** Restliche Browserprüflücken nur mit ausdrücklich akzeptierter Abweichung abnehmbar; bei notwendigem Zugriff auf andere Profile vorher Nutzerfreigabe einholen.
 
 **Nachweise:** https://github.com/immerzu/xLoader/compare/2178b0e...2daedfd479e8a5fadf47a8eff1cde23d91811a1e; isolierte Tests mit neuem und altem Skript aus GitHub, erwartete Medienanzahl 1 vs. 2 (R-A1/R-A3), erwartete Ablehnung vs. 9001 (R-A2). Kein Live-Test durch Agent A.
+
+## Sitzung 008 – 23.12.2026 – Agent B – XL-ROBUST-002 (R-A1–R-A4)
+
+### Was wurde gelernt?
+- Ausgangsstand nach Agent-A-M7: `8768efb4ecff15edcb6da7aa97d81614f720e82f` auf `review/robustness-v1.0.68`; `main` weiter `96879f5740bc445f1c64f681018246270cb9be80`; Archiv v1.0.69 frei.
+- Neuer Korpus `tests/robustness-002.test.cjs` (17 Fälle) gegen Baseline v1.0.68: **4 grün (Kontrollen), 13 rot**; Kandidat **17/17 grün** (`ra-baseline-final2.txt`, `ra-kandidat-2.txt`).
+- R-A1 behoben: `apiMediaFromTweet` wählt pro logischer Medienidentität (Video-ID/Foto-ID) eine zulässige Bestvariante (progressiv vor HLS, Bitrate/Auflösung); echte Mehrfachmedien bleiben.
+- R-A2 behoben: widersprüchliche IDs (`restId`, Permalink-Href, `__id`, direkte ID-Felder) ⇒ Konflikt; `getTweetId` null, `getHandle` unknown, `renderedTweetMedia` verwirft; konsistente Signale bleiben.
+- R-A3 behoben: `mergeDomItems` dedupliziert direkte Quelle + Poster derselben Media-ID und doppelte Poster; mehrere verschiedene Poster bleiben erhalten.
+- R-A4 behoben: `CONFIG.tweetSelector` nun `article, [role="article"], [data-testid="tweet"]`; Scan/MutationObserver/Helper nutzen den Selektor, Identitäts-/Medien-Guards bleiben.
+- Version 1.0.69 gebaut: **208.831 B / 4.139 Zeilen**, `node build.mjs --check` OK, `node --check` Exit 0, SHA-256 `A52CA1E2524C9C259B80BB4BD254AE0044FA01C0174ED48B6C592DB2FBEB544C`; `Ausgabe/xLoader-v1.0.69.user.js` byteidentisch.
+- Gesamtsuite **260/260** in 16 Dateien (Baseline 225 + R-Korpus 16 + R-A-Korpus 17 + Diagnose 2); `progressive-media`-Testkontext lädt zusätzlich die unveränderte echte `mediaIdOf`-Funktion (keine Assertion abgeschwächt).
+
+### Entscheidungen
+- Kleinste gezielte Härtung an den drei Datenpfaden und der Containerauswahl; keine UI-/Grant-/Downloadpfad-Änderung, keine Zugriffs-/Host-Erweiterung.
+- Version 1.0.69 als Review-Build auf demselben Branch; kein Main-Merge/Tag/Release/GF.
+
+### Annahmen/Risiken
+- Synthetische Fälle belegen die Verträge; R-A4 ist Vorsorge für künftige DOM-Änderungen. Die Konfliktfeldliste ist in `09-identity.js` und dem lokalen 07-Helfer bewusst doppelt (getrennte Test-Slices) und muss synchron gepflegt werden.
+- R-A5-Praxisprüfungen (GIF/Mehrfachmedien, Abbruch, Stille, native Dialoge, quantitative Realbrowser-Serie) stehen noch aus.
+
+### Aktueller Stand
+- R-A1–R-A4 behoben, Code/Build/Doku/Checkliste aktualisiert; R-A5, M7-Wiederholung und M8 offen. Details `docs/ROBUSTNESS_002_FIXES.md`.
+- Nächster Schritt: R-A5 soweit im erlaubten Rahmen praktisch prüfen, verbleibende [S]-Lücken dokumentieren, danach finalen Commit/Push.
+
+### Offene Fragen/Blocker
+- Native Dialogmatrix/Stille/quantitative Realbrowser-Serie bleiben [S] und benötigen ggf. Nutzerentscheidung; kein Zugriff auf fremde Profile.
+
+### Nachweise
+- Externe Logs `%TEMP%\opencode\xl-robust-002\ra-baseline-final2.txt`, `ra-kandidat-2.txt`, `fix-suite-final.txt`; Build-Archiv `Ausgabe/xLoader-v1.0.69.user.js`; Commit/Push auf `review/robustness-v1.0.68`.

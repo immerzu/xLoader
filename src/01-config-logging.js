@@ -7,7 +7,7 @@
         // Neues X-Web-Frontend (Dez 2026) rendert Tweets als nacktes <article>
         // (teils in div[role="article"][data-href]); das alte data-testid ist
         // dort vollstaendig entfernt. Beide Formen liegen als <article> vor.
-        tweetSelector: 'article',
+        tweetSelector: 'article, [role="article"], [data-testid="tweet"]',
         actionBarSelector: 'div[role="group"]',
         // Kandidaten für Medien-URLs im DOM (Fallback für Bilder)
         mediaSelectors: ['img', 'video', 'source'],
