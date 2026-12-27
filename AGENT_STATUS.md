@@ -5,7 +5,7 @@ Laufender Arbeitsstand. Bei Sitzungsbeginn zuerst diese Datei lesen, danach
 und `memory/FACT.md`. Marker: `[V]` verifiziert, `[M]` manuell/Nutzerbestätigung,
 `[S]` unsicher oder ungeprüft.
 
-Stand: 2026-12-23
+Stand: 2026-12-27
 
 ## Gesamtziel
 
@@ -15,7 +15,7 @@ Greasy Fork 1.0.67), lokale Tests grün, Doku/Git/Online-Stand konsistent.
 
 ## Aktueller Auftrag
 
-**Projektpflege und Synchronisierung (23.12.2026, abgeschlossen):** Branch `review/robustness-v1.0.68` per Fast-Forward auf Agent-A-Review `67f5db538a782c25d13dd67c6f34786f2263b5c9` synchronisiert; keine Codeänderung. README (Entwicklungsstand v1.0.70 vs. veröffentlicht v1.0.67, 268/268, Versions-/Testlisten), `docs/ARCHITECTURE.md`, `memory/FACT.md`, `memory/MEMORY.md`, Checklisten-Journal und Handoff Sitzung 011 aktualisiert. Bestand geprüft: keine `.playwright-mcp/`, `_tmp_*`, `node_modules` oder Testresultate im Projekt; `Ausgabe/` mit 2.447.501 B (6 Archive v1.0.65–v1.0.70 + kompakte historische Nachweise inkl. eines bewusst erhaltenen 1-MB-Nativklick-Belegs v1.0.64) unter dem 10-MiB-Rahmen; `xcodex-costs.user.js` bytegleich untracked (SHA-256 `E391BBEBBFD92EAA0C35A135E144AA7173F36E874A94DC0788655BB848E63F62`). Build/Tests: 16 Module, 215.799 B, 4.266 Zeilen, `--check`/Syntax OK, **268/268** in 17 Dateien. Lokaler Doku-Commit; **kein Push** (keine ausdrückliche Push-Freigabe in diesem Auftrag). Offen [S]: C06.5 native Dialogmatrix/Stille/tiefere Realbrowser-Reihe; C07.2/C07.4/M8; Nutzerentscheidung.
+**Projektpflege und Synchronisierung (23.12.2026, abgeschlossen):** Branch `review/robustness-v1.0.68` per Fast-Forward auf Agent-A-Review `67f5db538a782c25d13dd67c6f34786f2263b5c9` synchronisiert; keine Codeänderung. README (Entwicklungsstand v1.0.70 vs. veröffentlicht v1.0.67, 268/268, Versions-/Testlisten), `docs/ARCHITECTURE.md`, `memory/FACT.md`, `memory/MEMORY.md`, Checklisten-Journal und Handoff Sitzung 011 aktualisiert. Bestand geprüft: keine `.playwright-mcp/`, `_tmp_*`, `node_modules` oder Testresultate im Projekt; `Ausgabe/` mit 2.447.501 B (6 Archive v1.0.65–v1.0.70 + kompakte historische Nachweise inkl. eines bewusst erhaltenen 1-MB-Nativklick-Belegs v1.0.64) unter dem 10-MiB-Rahmen; `xcodex-costs.user.js` bytegleich untracked (SHA-256 `E391BBEBBFD92EAA0C35A135E144AA7173F36E874A94DC0788655BB848E63F62`). Build/Tests: 16 Module, 215.799 B, 4.266 Zeilen, `--check`/Syntax OK, **268/268** in 17 Dateien. Doku-Commit `58f479ef1222db18bec739b5b66e5b283e8ca488` nach ausdrücklicher Freigabe auf `origin/review/robustness-v1.0.68` gepusht (Remote-HEAD bestätigt); `main`/Tag/Release/GF unverändert. Online-Prüfung 27.12.2026: GitHub-Repo-Metadaten (Beschreibung/Homepage/Wiki/Pages/Topics), Branches, Releases bis v1.0.67, 0 offene Issues/PRs geprüft – keine veraltete öffentliche Angabe, keine Online-Änderung nötig; Konsistenzverweise (Push-Status, Branch-Tip, Einstiegsindex) nachgezogen. Offen [S]: C06.5 native Dialogmatrix/Stille/tiefere Realbrowser-Reihe; C07.2/C07.4/M8; Nutzerentscheidung.
 
 ## Vorheriger Auftrag
 

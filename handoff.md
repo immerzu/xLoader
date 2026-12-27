@@ -389,3 +389,7 @@ Je Sitzung neuen Abschnitt nach demselben Schema ergänzen; vorhandene Einträge
 **Offene Fragen:** Push-Freigabe für diesen Doku-Commit; Nutzerentscheidung zu [S]-Abweichungen und M8.
 
 **Nachweise:** `git log -1` (lokaler Projektpflege-Commit), `git status -sb` (nur `xcodex-costs.user.js` untracked), `node build.mjs --check`, Gesamtsuite 268/268, `docs/ARCHITECTURE.md`, `README.md`, `memory/FACT.md`.
+
+## Nachtrag Sitzung 011 – 27.12.2026 – Push und Online-/Indexabgleich
+
+Doku-Commit `58f479ef1222db18bec739b5b66e5b283e8ca488` wurde nach ausdrücklicher Nutzerfreigabe auf `origin/review/robustness-v1.0.68` gepusht (Remote-HEAD bestätigt; `main` unverändert `96879f57…`). Ergänzende Prüfung der Online-Ablagen: GitHub-Repo-Beschreibung aktuell/versionsneutral, Homepage leer, Wiki ohne Inhalt (API 404), Pages aus, 0 offene Issues/PRs, Releases nur bis zur veröffentlichten v1.0.67; keine Online-Änderung erforderlich. Kleine Konsistenzkorrekturen in AGENT_STATUS, Checklisten-Journal, FACT, MEMORY und README (Push-Status, Branch-Tip `58f479e`, Einstiegsindex v1.0.70) folgen als Doku-Commit; keine Code-/Versionsänderung. Offene [S]-Prüflücken und M8 bleiben unverändert.

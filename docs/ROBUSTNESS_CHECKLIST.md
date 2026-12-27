@@ -77,4 +77,5 @@ Regel: [x] nur mit Nachweis; [ ] offen; Blocker/Abweichung mit Datum, Ursache un
 - 23.12.2026: Initial erstellt. C00.5 nach unabhängiger GitHub-Prüfung geschlossen. Keine Codearbeit begonnen.
 
 - 23.12.2026: Agent A schließt gezielte M7-Codeprüfung für 1.0.70; R-A6 unabhängig rot/grün bestätigt. C06.5/C07.2/C07.4 und M8 offen, Nutzerentscheidung erforderlich.
-- 23.12.2026: Projektpflege – Branch auf Agent-A-Review `67f5db5` synchronisiert; README/ARCHITEKTUR/FACT/Status/Handoff an Review-Kandidat 1.0.70 und veröffentlichte v1.0.67 angepasst; Build/Tests unverändert grün (268/268), lokaler Doku-Commit, kein Push.
+- 23.12.2026: Projektpflege – Branch auf Agent-A-Review `67f5db5` synchronisiert; README/ARCHITEKTUR/FACT/Status/Handoff an Review-Kandidat 1.0.70 und veröffentlichte v1.0.67 angepasst; Build/Tests unverändert grün (268/268); Doku-Commit `58f479e` nach ausdrücklicher Freigabe gepusht (Remote bestätigt).
+- 27.12.2026: Online-/Indexabgleich – GitHub-Metadaten/Branches/Releases/Issues/PRs/Wiki/Pages geprüft (keine veraltete Online-Angabe); Push-Status, Branch-Tip `58f479e` und Einstiegsindex v1.0.70 in Doku/Memory nachgezogen; [S]-Prüflücken und M8 unverändert offen.
